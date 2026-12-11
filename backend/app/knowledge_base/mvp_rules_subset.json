@@ -1,0 +1,616 @@
+{
+  "rule_set_version": "2026.12.09-mvp-v1",
+  "description": "Initial MVP rule subset extracted from official Government of India Legal Metrology (Packaged Commodities) Rules, 2011 and effective amendments up to 2026-12-09. Marked PENDING_LEGAL_REVIEW until reviewed by human legal authority against preserved official PDFs.",
+  "rules": [
+    {
+      "rule_id": "LM-PCR-R3-SCOPE",
+      "rule_number_subrule": "Rule 3",
+      "rule_title": "Chapter II Applicability & Statutory Exclusions",
+      "requirement_type": "EXEMPTION_SCOPE",
+      "legal_requirement": "Provisions of Chapter II (Retail Package Declarations) do not apply to: (a) packages containing quantity > 25 kg or > 25 litre; (b) cement, fertilizer and agricultural farm produce sold in bags above 50 kg; and (c) packaged commodities meant for industrial consumers or institutional consumers bearing 'not for retail sale' (per Rule 2(bc)).",
+      "applicable_product_category": ["all_retail_prepackaged"],
+      "excluded_categories": ["bulk_over_25kg_25l", "cement_fertilizer_agri_over_50kg", "industrial_consumer", "institutional_consumer"],
+      "required_declaration": "applicability_scope_check",
+      "validation_condition": {
+        "mode": "scope_gate",
+        "statutory": true,
+        "logic": "If product_context.is_industrial_or_institutional == True OR net_quantity > 25kg/25L (or >50kg for cement/fertilizer/agri bag), mark Chapter II rules NOT_APPLICABLE instead of FAIL."
+      },
+      "effective_from_date": "2018-01-01",
+      "effective_until_date": null,
+      "official_source_url": "https://consumeraffairs.gov.in/public/upload/files/8(xii)_0_1732871346.pdf",
+      "source_document_name": "02_PCR_2017_Amendment.pdf (G.S.R. 629(E), dt. 23.06.2017; Principal: 01_PCR_2011_Principal.pdf G.S.R. 202(E))",
+      "source_page_number": "Principal p. 41; 2017 Amendment p. 9",
+      "notification_number": "G.S.R. 629(E)",
+      "publication_date": "2017-06-23",
+      "verification_status": "PENDING_LEGAL_REVIEW",
+      "version": 1,
+      "is_active": true,
+      "amendment_history": [
+        {
+          "notification_number": "G.S.R. 202(E)",
+          "publication_date": "2011-03-07",
+          "effective_date": "2011-04-01",
+          "source_document_name": "01_PCR_2011_Principal.pdf",
+          "source_page_number": "p. 41",
+          "summary": "Original Rule 3 applicability exclusions."
+        },
+        {
+          "notification_number": "G.S.R. 629(E)",
+          "publication_date": "2017-06-23",
+          "effective_date": "2018-01-01",
+          "source_document_name": "02_PCR_2017_Amendment.pdf",
+          "source_page_number": "p. 9",
+          "summary": "Substituted Rule 3 clarifying >25kg/25L, >50kg cement/fertilizer/agri bags, and industrial/institutional consumers."
+        }
+      ]
+    },
+    {
+      "rule_id": "LM-PCR-R6-1A",
+      "rule_number_subrule": "Rule 6(1)(a) read with Rule 10(1) Explanation 1",
+      "rule_title": "Name and Complete Address of Manufacturer / Packer / Importer",
+      "requirement_type": "STATUTORY",
+      "legal_requirement": "Every retail package must bear the name and complete address (factory/registered postal address, street/premises, city, State, and PIN Code) of the manufacturer, or packer if different, or importer for imported packages. For food articles, FSSAI Act, 2006 and rules thereunder apply per Explanation III.",
+      "applicable_product_category": ["retail_non_food", "imported_retail", "cosmetics_toiletries", "electronics", "ecommerce_retail"],
+      "excluded_categories": ["food_fssai_governed", "small_pack_le_10g_10ml_non_pan_masala", "medical_devices"],
+      "required_declaration": "manufacturer_packer_importer_address",
+      "validation_condition": {
+        "mode": "field_presence_and_pattern",
+        "statutory": true,
+        "logic": "If category == food_article -> MANUAL LEGAL REVIEW / defer to FSSAI Act 2006 (Explanation III). Otherwise require non-empty manufacturer/packer/importer entity name + postal address + 6-digit Indian PIN code ([1-9][0-9]{5}). If capacity <= 10 cm3 (Rule 10(1) first proviso), identifiable mark/inscription suffices -> MANUAL_VERIFY."
+      },
+      "effective_from_date": "2018-01-01",
+      "effective_until_date": null,
+      "official_source_url": "https://consumeraffairs.gov.in/public/upload/files/8(xii)_0_1732871346.pdf",
+      "source_document_name": "01_PCR_2011_Principal.pdf (G.S.R. 202(E)) & 02_PCR_2017_Amendment.pdf (G.S.R. 629(E))",
+      "source_page_number": "Principal pp. 42-43, 50-51; 2017 Amendment pp. 10, 12",
+      "notification_number": "G.S.R. 629(E)",
+      "publication_date": "2017-06-23",
+      "verification_status": "PENDING_LEGAL_REVIEW",
+      "version": 1,
+      "is_active": true,
+      "amendment_history": [
+        {
+          "notification_number": "G.S.R. 202(E)",
+          "publication_date": "2011-03-07",
+          "effective_date": "2011-04-01",
+          "source_document_name": "01_PCR_2011_Principal.pdf",
+          "source_page_number": "pp. 42-43, 50-51",
+          "summary": "Mandatory name & address of manufacturer/packer/importer."
+        },
+        {
+          "notification_number": "G.S.R. 629(E)",
+          "publication_date": "2017-06-23",
+          "effective_date": "2018-01-01",
+          "source_document_name": "02_PCR_2017_Amendment.pdf",
+          "source_page_number": "pp. 10, 12",
+          "summary": "Substituted FSSAI Explanation III; expanded small package mark capacity to 10 cm3 and defined 'complete address' including PIN code."
+        }
+      ]
+    },
+    {
+      "rule_id": "LM-PCR-R6-1AA",
+      "rule_number_subrule": "Rule 6(1)(aa)",
+      "rule_title": "Country of Origin / Manufacture / Assembly (Imported Products)",
+      "requirement_type": "STATUTORY",
+      "legal_requirement": "The name of the country of origin or manufacture or assembly in case of imported products shall be mentioned on the package.",
+      "applicable_product_category": ["imported_retail", "ecommerce_imported"],
+      "excluded_categories": ["domestic_indian_origin"],
+      "required_declaration": "country_of_origin",
+      "validation_condition": {
+        "mode": "conditional_field_presence",
+        "statutory": true,
+        "logic": "Applicable ONLY when product_context.is_imported == True (or importer declaration detected). Require explicit country name phrase (e.g., 'Country of Origin: <Country>' or 'Made in <Country>'). Domestic goods -> NOT_APPLICABLE."
+      },
+      "effective_from_date": "2018-01-01",
+      "effective_until_date": null,
+      "official_source_url": "https://consumeraffairs.gov.in/public/upload/files/8(xii)_0_1732871346.pdf",
+      "source_document_name": "02_PCR_2017_Amendment.pdf (G.S.R. 629(E), dt. 23.06.2017)",
+      "source_page_number": "p. 10",
+      "notification_number": "G.S.R. 629(E)",
+      "publication_date": "2017-06-23",
+      "verification_status": "PENDING_LEGAL_REVIEW",
+      "version": 1,
+      "is_active": true,
+      "amendment_history": [
+        {
+          "notification_number": "G.S.R. 629(E)",
+          "publication_date": "2017-06-23",
+          "effective_date": "2018-01-01",
+          "source_document_name": "02_PCR_2017_Amendment.pdf",
+          "source_page_number": "p. 10",
+          "summary": "Inserted clause (aa) requiring Country of Origin on imported packages."
+        }
+      ]
+    },
+    {
+      "rule_id": "LM-PCR-R6-1B",
+      "rule_number_subrule": "Rule 6(1)(b)",
+      "rule_title": "Common or Generic Name of the Commodity",
+      "requirement_type": "STATUTORY",
+      "legal_requirement": "The common or generic names of the commodity contained in the package, and where a package contains more than one product, the name and number or quantity of each product shall be mentioned on the package.",
+      "applicable_product_category": ["retail_food", "retail_non_food", "imported_retail", "cosmetics_toiletries", "electronics"],
+      "excluded_categories": ["small_pack_le_10g_10ml_non_pan_masala", "medical_devices"],
+      "required_declaration": "generic_name",
+      "validation_condition": {
+        "mode": "field_presence",
+        "statutory": true,
+        "logic": "Require identifiable common/generic commodity descriptor distinct from brand name alone; if multi-product/combination package, warn for item-wise name & count verification."
+      },
+      "effective_from_date": "2011-04-01",
+      "effective_until_date": null,
+      "official_source_url": "https://consumeraffairs.gov.in/public/upload/files/8_1732871406.pdf",
+      "source_document_name": "01_PCR_2011_Principal.pdf (G.S.R. 202(E), dt. 07.03.2011)",
+      "source_page_number": "p. 43",
+      "notification_number": "G.S.R. 202(E)",
+      "publication_date": "2011-03-07",
+      "verification_status": "PENDING_LEGAL_REVIEW",
+      "version": 1,
+      "is_active": true,
+      "amendment_history": []
+    },
+    {
+      "rule_id": "LM-PCR-R6-1C",
+      "rule_number_subrule": "Rule 6(1)(c) read with Rule 11 & Rule 13(5)(ii)",
+      "rule_title": "Net Quantity in Standard Units of Weight, Measure or Number",
+      "requirement_type": "STATUTORY",
+      "legal_requirement": "Net quantity in terms of standard unit of weight or measure (g, kg, ml, l, m, cm), or number/unit/piece/pair/set for items sold by number, excluding wrappers. Shall not be qualified by 'when packed' or similar imprecise wording (Rule 11(2)-(3)).",
+      "applicable_product_category": ["retail_food", "retail_non_food", "imported_retail", "cosmetics_toiletries", "electronics", "pan_masala", "small_pack_10g_to_20g"],
+      "excluded_categories": ["small_pack_le_10g_10ml_non_pan_masala", "medical_devices"],
+      "required_declaration": "net_quantity",
+      "validation_condition": {
+        "mode": "unit_and_qualifier_check",
+        "statutory": true,
+        "logic": "Require numeric quantity + standard SI/count unit (g, kg, mg, ml, l, m, cm, N, unit, piece, pair, set). FAIL if 'when packed' or 'approx.' qualifier appears or non-metric-only unit (oz, lb) without metric declaration."
+      },
+      "effective_from_date": "2022-10-01",
+      "effective_until_date": null,
+      "official_source_url": "https://consumeraffairs.gov.in/public/upload/files/230946_1732871433.pdf",
+      "source_document_name": "01_PCR_2011_Principal.pdf (G.S.R. 202(E)) & 04_PCR_2021_Amendment.pdf (G.S.R. 779(E))",
+      "source_page_number": "Principal pp. 43, 51; 2021 Amendment p. 3",
+      "notification_number": "G.S.R. 779(E)",
+      "publication_date": "2021-11-02",
+      "verification_status": "PENDING_LEGAL_REVIEW",
+      "version": 1,
+      "is_active": true,
+      "amendment_history": [
+        {
+          "notification_number": "G.S.R. 202(E)",
+          "publication_date": "2011-03-07",
+          "effective_date": "2011-04-01",
+          "source_document_name": "01_PCR_2011_Principal.pdf",
+          "source_page_number": "pp. 43, 51",
+          "summary": "Original Rule 6(1)(c) and Rule 11 prohibition of 'when packed'."
+        },
+        {
+          "notification_number": "G.S.R. 779(E)",
+          "publication_date": "2021-11-02",
+          "effective_date": "2022-10-01",
+          "source_document_name": "04_PCR_2021_Amendment.pdf",
+          "source_page_number": "p. 3",
+          "summary": "Amended Rule 13(5)(ii) specifying 'number or unit or piece or pair or set' for count items."
+        }
+      ]
+    },
+    {
+      "rule_id": "LM-PCR-R6-1D",
+      "rule_number_subrule": "Rule 6(1)(d)",
+      "rule_title": "Month and Year of Manufacture",
+      "requirement_type": "STATUTORY",
+      "legal_requirement": "The month and year in which the commodity is manufactured shall be mentioned on the package (food articles governed by FSSAI Act; seeds under Seeds Act 1966; spare parts/accessories used solely for warranty servicing not sold to end customers exempt; electronic products/spare parts may declare anywhere legibly on retail package).",
+      "applicable_product_category": ["retail_non_food", "imported_retail", "cosmetics_toiletries", "electronics"],
+      "excluded_categories": ["food_fssai_governed", "small_pack_le_10g_10ml_non_pan_masala", "warranty_only_spare_parts", "medical_devices"],
+      "required_declaration": "mfg_date",
+      "validation_condition": {
+        "mode": "date_format_check",
+        "statutory": true,
+        "logic": "If food_article -> refer to FSSAI proviso (MANUAL LEGAL REVIEW). Else require Month + Year (MM/YYYY, MMM YYYY, or YYYY-MM) linked to MFD/PKD/Manufacturing anchor; must not confuse Expiry alone for Manufacture Date."
+      },
+      "effective_from_date": "2024-04-01",
+      "effective_until_date": null,
+      "official_source_url": "https://consumeraffairs.gov.in/public/upload/files/2023.10.6%20amendment%20in%20PCR_1732871982.pdf",
+      "source_document_name": "01_PCR_2011_Principal.pdf, 04_PCR_2021_Amendment.pdf (G.S.R. 779(E)) & 08_PCR_2023_Amendment_Oct06.pdf (G.S.R. 722(E))",
+      "source_page_number": "Principal pp. 43-45; 2021 Amendment p. 3; 2023 Amendment p. 4",
+      "notification_number": "G.S.R. 722(E)",
+      "publication_date": "2023-10-06",
+      "verification_status": "PENDING_LEGAL_REVIEW",
+      "version": 1,
+      "is_active": true,
+      "amendment_history": [
+        {
+          "notification_number": "G.S.R. 202(E)",
+          "publication_date": "2011-03-07",
+          "effective_date": "2011-04-01",
+          "source_document_name": "01_PCR_2011_Principal.pdf",
+          "source_page_number": "pp. 43-45",
+          "summary": "Original Rule 6(1)(d) declaration of month and year."
+        },
+        {
+          "notification_number": "G.S.R. 779(E)",
+          "publication_date": "2021-11-02",
+          "effective_date": "2022-10-01",
+          "source_document_name": "04_PCR_2021_Amendment.pdf",
+          "source_page_number": "p. 3",
+          "summary": "Omitted 'or pre-packed or imported', retaining month and year of manufacture."
+        },
+        {
+          "notification_number": "G.S.R. 722(E)",
+          "publication_date": "2023-10-06",
+          "effective_date": "2024-04-01",
+          "source_document_name": "08_PCR_2023_Amendment_Oct06.pdf",
+          "source_page_number": "p. 4",
+          "summary": "Inserted provisos for warranty spare parts exemption and electronic product placement."
+        }
+      ]
+    },
+    {
+      "rule_id": "LM-PCR-R6-1DA",
+      "rule_number_subrule": "Rule 6(1)(da)",
+      "rule_title": "Best Before or Use By Date (Perishable / Unfit for Human Consumption)",
+      "requirement_type": "STATUTORY",
+      "legal_requirement": "If a package contains a commodity which may become unfit for human consumption after a period of time, the 'best before or use by the date, month and year' shall also be mentioned on the label (unless provided under another law such as FSSAI).",
+      "applicable_product_category": ["commodities_unfit_after_time", "retail_food", "cosmetics_toiletries"],
+      "excluded_categories": ["durable_non_consumable_electronics", "small_pack_le_10g_10ml_non_pan_masala"],
+      "required_declaration": "best_before_or_use_by_date",
+      "validation_condition": {
+        "mode": "conditional_date_check",
+        "statutory": true,
+        "logic": "Applicable when product_context.may_become_unfit_for_consumption == True (or food/cosmetic). Require DD/MM/YYYY or MM/YYYY with 'Best Before' / 'Use By' / 'Expiry' anchor; if other law applies (e.g., FSSAI), note parallel statutory regime."
+      },
+      "effective_from_date": "2018-01-01",
+      "effective_until_date": null,
+      "official_source_url": "https://consumeraffairs.gov.in/public/upload/files/8(xii)_0_1732871346.pdf",
+      "source_document_name": "02_PCR_2017_Amendment.pdf (G.S.R. 629(E), dt. 23.06.2017)",
+      "source_page_number": "p. 10",
+      "notification_number": "G.S.R. 629(E)",
+      "publication_date": "2017-06-23",
+      "verification_status": "PENDING_LEGAL_REVIEW",
+      "version": 1,
+      "is_active": true,
+      "amendment_history": []
+    },
+    {
+      "rule_id": "LM-PCR-R6-1E",
+      "rule_number_subrule": "Rule 6(1)(e)",
+      "rule_title": "Maximum Retail Sale Price (MRP) Inclusive of All Taxes",
+      "requirement_type": "STATUTORY",
+      "legal_requirement": "Every retail package shall declare the retail sale price of the package, clearly indicating that it is the maximum retail price inclusive of all taxes in Indian currency (amended by G.S.R. 779(E) removing mandatory 50-paise rounding restriction).",
+      "applicable_product_category": ["retail_food", "retail_non_food", "imported_retail", "cosmetics_toiletries", "electronics", "pan_masala", "small_pack_10g_to_20g"],
+      "excluded_categories": ["small_pack_le_10g_10ml_non_pan_masala", "state_excise_liquor_covered", "medical_devices"],
+      "required_declaration": "mrp",
+      "validation_condition": {
+        "mode": "mrp_currency_and_tax_clause",
+        "statutory": true,
+        "logic": "Require numeric price + Indian currency indicator (Rs., INR, ₹) + 'MRP' / 'Maximum Retail Price' AND 'inclusive of all taxes' / 'incl. of all taxes'. FAIL if MRP missing or tax-inclusive clause omitted; WARNING if multiple conflicting MRP values detected."
+      },
+      "effective_from_date": "2022-10-01",
+      "effective_until_date": null,
+      "official_source_url": "https://consumeraffairs.gov.in/public/upload/files/230946_1732871433.pdf",
+      "source_document_name": "01_PCR_2011_Principal.pdf, 02_PCR_2017_Amendment.pdf (G.S.R. 629(E)) & 04_PCR_2021_Amendment.pdf (G.S.R. 779(E))",
+      "source_page_number": "Principal p. 44; 2017 Amendment p. 10; 2021 Amendment p. 3",
+      "notification_number": "G.S.R. 779(E)",
+      "publication_date": "2021-11-02",
+      "verification_status": "PENDING_LEGAL_REVIEW",
+      "version": 1,
+      "is_active": true,
+      "amendment_history": [
+        {
+          "notification_number": "G.S.R. 629(E)",
+          "publication_date": "2017-06-23",
+          "effective_date": "2018-01-01",
+          "source_document_name": "02_PCR_2017_Amendment.pdf",
+          "source_page_number": "p. 10",
+          "summary": "Inserted 'inclusive of all taxes' and rounding illustrations."
+        },
+        {
+          "notification_number": "G.S.R. 779(E)",
+          "publication_date": "2021-11-02",
+          "effective_date": "2022-10-01",
+          "source_document_name": "04_PCR_2021_Amendment.pdf",
+          "source_page_number": "p. 3",
+          "summary": "Substituted 'in Indian currency' in place of 50-paise rounding text."
+        }
+      ]
+    },
+    {
+      "rule_id": "LM-PCR-R6-2",
+      "rule_number_subrule": "Rule 6(2)",
+      "rule_title": "Consumer Care Contact Details",
+      "requirement_type": "STATUTORY",
+      "legal_requirement": "Every package shall bear the name, address, telephone number, and E-mail address, if available, of the person who can be or the office which can be contacted, in case of consumer complaints.",
+      "applicable_product_category": ["retail_food", "retail_non_food", "imported_retail", "cosmetics_toiletries", "electronics"],
+      "excluded_categories": ["small_pack_le_10g_10ml_non_pan_masala", "medical_devices"],
+      "required_declaration": "consumer_care_details",
+      "validation_condition": {
+        "mode": "contact_presence_check",
+        "statutory": true,
+        "logic": "Require Consumer Care anchor + valid telephone/toll-free number OR email + addressable contact entity/office. If email is missing, note 'if available' statutory phrasing -> WARNING rather than hard FAIL if phone+address present."
+      },
+      "effective_from_date": "2011-04-01",
+      "effective_until_date": null,
+      "official_source_url": "https://consumeraffairs.gov.in/public/upload/files/8_1732871406.pdf",
+      "source_document_name": "01_PCR_2011_Principal.pdf (G.S.R. 202(E), dt. 07.03.2011)",
+      "source_page_number": "p. 46",
+      "notification_number": "G.S.R. 202(E)",
+      "publication_date": "2011-03-07",
+      "verification_status": "PENDING_LEGAL_REVIEW",
+      "version": 1,
+      "is_active": true,
+      "amendment_history": []
+    },
+    {
+      "rule_id": "LM-PCR-R6-11",
+      "rule_number_subrule": "Rule 6(11)",
+      "rule_title": "Unit Sale Price Declaration",
+      "requirement_type": "STATUTORY",
+      "legal_requirement": "Unit sale price in rupees rounded off to two decimal places must be declared (per g/kg, cm/m, ml/l, or per number/unit). Exempt when retail sale price equals unit sale price, for alcoholic beverages under State Excise Laws, and for combination, group, or multi-piece packages (per G.S.R. 722(E)).",
+      "applicable_product_category": ["retail_food", "retail_non_food", "imported_retail", "cosmetics_toiletries"],
+      "excluded_categories": ["rsp_equals_unit_sale_price", "combination_group_multipiece_package", "alcoholic_beverages_state_excise", "small_pack_le_10g_10ml_non_pan_masala"],
+      "required_declaration": "unit_sale_price",
+      "validation_condition": {
+        "mode": "unit_sale_price_check",
+        "statutory": true,
+        "logic": "Check exemptions first (net_qty == 1kg / 1L / 1m / 1 unit -> RSP equals USP -> NOT_APPLICABLE; or combination/group/multi-piece package -> NOT_APPLICABLE). Otherwise require 'Rs./₹ <amt> per <g|kg|ml|l|cm|m|unit>'."
+      },
+      "effective_from_date": "2023-01-01",
+      "effective_until_date": null,
+      "official_source_url": "https://consumeraffairs.gov.in/public/upload/files/GSR226_1732871458.pdf",
+      "source_document_name": "05_PCR_2022_Amendment_Mar28.pdf (G.S.R. 226(E)), 07_PCR_2022_Amendment_Nov30.pdf (G.S.R. 859(E)) & 08_PCR_2023_Amendment_Oct06.pdf (G.S.R. 722(E))",
+      "source_page_number": "G.S.R. 226(E) pp. 2-3; G.S.R. 859(E) p. 2; G.S.R. 722(E) p. 4",
+      "notification_number": "G.S.R. 226(E) / G.S.R. 859(E) / G.S.R. 722(E)",
+      "publication_date": "2022-03-28",
+      "verification_status": "PENDING_LEGAL_REVIEW",
+      "version": 1,
+      "is_active": true,
+      "amendment_history": [
+        {
+          "notification_number": "G.S.R. 779(E)",
+          "publication_date": "2021-11-02",
+          "effective_date": "2022-04-01",
+          "source_document_name": "04_PCR_2021_Amendment.pdf",
+          "source_page_number": "p. 3",
+          "summary": "Inserted Rule 6(11) Unit Sale Price."
+        },
+        {
+          "notification_number": "G.S.R. 226(E)",
+          "publication_date": "2022-03-28",
+          "effective_date": "2022-10-01",
+          "source_document_name": "05_PCR_2022_Amendment_Mar28.pdf",
+          "source_page_number": "pp. 2-3",
+          "summary": "Refined USP rounding to 2 decimals & RSP=USP exemption."
+        },
+        {
+          "notification_number": "G.S.R. 859(E)",
+          "publication_date": "2022-11-30",
+          "effective_date": "2023-01-01",
+          "source_document_name": "07_PCR_2022_Amendment_Nov30.pdf",
+          "source_page_number": "p. 2",
+          "summary": "Extended commencement to 1st January 2023."
+        },
+        {
+          "notification_number": "G.S.R. 722(E)",
+          "publication_date": "2023-10-06",
+          "effective_date": "2024-01-01",
+          "source_document_name": "08_PCR_2023_Amendment_Oct06.pdf",
+          "source_page_number": "p. 4",
+          "summary": "Exempted combination, group and multi-piece packages."
+        }
+      ]
+    },
+    {
+      "rule_id": "LM-PCR-R7-FONT",
+      "rule_number_subrule": "Rule 7(2), Rule 7(3), Rule 7(4) & Table-I",
+      "rule_title": "Principal Display Panel Area & Minimum Font Height / Width",
+      "requirement_type": "STATUTORY",
+      "legal_requirement": "Minimum height of numerals and letters on PDP must conform to Table-I based on PDP Area A (cm²): A<=50: 1.0mm (1.5mm blown/molded); 50<A<=100: 2.0mm (3.0mm blown/molded, per Corrigendum G.S.R. 1373(E)); 100<A<=500: 2.5mm (4.0mm); 500<A<=2500: 4.0mm (6.0mm); A>2500: 6.0mm (6.0mm). Width >= 1/3 of height (except 1, i, I, l). Medical devices follow Medical Devices Rules, 2017 (G.S.R. 778(E)).",
+      "applicable_product_category": ["retail_food", "retail_non_food", "imported_retail", "cosmetics_toiletries", "electronics"],
+      "excluded_categories": ["medical_devices", "small_pack_le_10g_10ml_non_pan_masala"],
+      "required_declaration": "pdp_font_height_mm",
+      "validation_condition": {
+        "mode": "calibrated_font_geometry",
+        "statutory": true,
+        "logic": "If calibration_mode == 'none', return WARNING (CALIBRATION_REQUIRED) with pixel heights only — never fabricate mm. If PDP width/height or DPI provided, compute PDP area A (cm²) and verify every mandatory declaration numeral/letter height >= Table-I minimum mm."
+      },
+      "effective_from_date": "2018-01-01",
+      "effective_until_date": null,
+      "official_source_url": "https://consumeraffairs.gov.in/public/upload/files/8(xiii)_0_1732871373.pdf",
+      "source_document_name": "02_PCR_2017_Amendment.pdf (G.S.R. 629(E)) + 03_PCR_2017_Corrigendum.pdf (G.S.R. 1373(E)) + 09_PCR_2025_Amendment_Oct24.pdf (G.S.R. 778(E))",
+      "source_page_number": "2017 Amendment pp. 11-12; 2017 Corrigendum p. 2; 2025 Amendment p. 2",
+      "notification_number": "G.S.R. 1373(E)",
+      "publication_date": "2017-11-07",
+      "verification_status": "PENDING_LEGAL_REVIEW",
+      "version": 1,
+      "is_active": true,
+      "amendment_history": [
+        {
+          "notification_number": "G.S.R. 629(E)",
+          "publication_date": "2017-06-23",
+          "effective_date": "2018-01-01",
+          "source_document_name": "02_PCR_2017_Amendment.pdf",
+          "source_page_number": "pp. 11-12",
+          "summary": "Substituted PDP-area-based Table-I and omitted Table-II."
+        },
+        {
+          "notification_number": "G.S.R. 1373(E)",
+          "publication_date": "2017-11-07",
+          "effective_date": "2018-01-01",
+          "source_document_name": "03_PCR_2017_Corrigendum.pdf",
+          "source_page_number": "p. 2",
+          "summary": "Corrected Table-I Row 2 (50 < A <= 100 cm²) minimum normal height from 1.5mm to 2.0mm."
+        },
+        {
+          "notification_number": "G.S.R. 778(E)",
+          "publication_date": "2025-10-23",
+          "effective_date": "2025-10-23",
+          "source_document_name": "09_PCR_2025_Amendment_Oct24.pdf",
+          "source_page_number": "p. 2",
+          "summary": "Added Medical Devices Rules, 2017 proviso for medical devices."
+        }
+      ]
+    },
+    {
+      "rule_id": "LM-PCR-R9-LEGIBILITY",
+      "rule_number_subrule": "Rule 9(1), Rule 9(3), Rule 9(4)",
+      "rule_title": "Legibility, Prominence, Colour Contrast & Language",
+      "requirement_type": "STATUTORY",
+      "legal_requirement": "Every declaration shall be (a) legible and prominent, (b) numerals of retail sale price & net quantity printed/painted in a colour that contrasts conspicuously with background (exempt if blown/molded on glass/plastic), and (4) in Hindi in Devanagari script or English.",
+      "applicable_product_category": ["retail_food", "retail_non_food", "imported_retail", "cosmetics_toiletries", "electronics"],
+      "excluded_categories": ["blown_molded_glass_plastic_contrast_proviso"],
+      "required_declaration": "contrast_and_legibility",
+      "validation_condition": {
+        "mode": "contrast_and_ocr_quality",
+        "statutory": true,
+        "logic": "Check local WCAG luminance contrast ratio on MRP & Net Quantity bboxes (warn/fail if < 3.0:1 unless blown/molded container flag is set) and verify OCR confidence / image blur thresholds."
+      },
+      "effective_from_date": "2018-01-01",
+      "effective_until_date": null,
+      "official_source_url": "https://consumeraffairs.gov.in/public/upload/files/8_1732871406.pdf",
+      "source_document_name": "01_PCR_2011_Principal.pdf (G.S.R. 202(E)) & 02_PCR_2017_Amendment.pdf (G.S.R. 629(E))",
+      "source_page_number": "Principal pp. 49-50; 2017 Amendment p. 12",
+      "notification_number": "G.S.R. 202(E)",
+      "publication_date": "2011-03-07",
+      "verification_status": "PENDING_LEGAL_REVIEW",
+      "version": 1,
+      "is_active": true,
+      "amendment_history": []
+    },
+    {
+      "rule_id": "LM-PCR-R26-EXEMPT",
+      "rule_number_subrule": "Rule 26(a) (read with 2025 Second Amendment)",
+      "rule_title": "Small Package Exemptions (<=10g/10ml) & Pan Masala Exclusion",
+      "requirement_type": "EXEMPTION_SCOPE",
+      "legal_requirement": "Packages with net weight/measure <= 10g or <= 10ml are exempt from rules (except 10g–20g / 10ml–20ml must declare MRP and Net Quantity). Effective 01.02.2026 (G.S.R. 881(E)), this clause does NOT apply to Pan Masala.",
+      "applicable_product_category": ["small_pack_le_10g_10ml_non_pan_masala", "small_pack_10g_to_20g", "pan_masala"],
+      "excluded_categories": [],
+      "required_declaration": "small_pack_exemption_gate",
+      "validation_condition": {
+        "mode": "exemption_gate",
+        "statutory": true,
+        "logic": "If product_context.is_pan_masala == True, Rule 26(a) exemption does NOT apply (effective 2026-02-01). Otherwise if net_qty <= 10g/10ml, exempt general declarations; if 10g < qty <= 20g (or ml), require MRP + Net Quantity only."
+      },
+      "effective_from_date": "2026-02-01",
+      "effective_until_date": null,
+      "official_source_url": "https://consumeraffairs.gov.in/public/upload/files/2nd%20PCR%20Pan%20Masala_1764736734.pdf",
+      "source_document_name": "01_PCR_2011_Principal.pdf (G.S.R. 202(E)) & 10_PCR_2025_2nd_Amendment_Dec02.pdf (G.S.R. 881(E))",
+      "source_page_number": "Principal p. 68; 2025 2nd Amendment p. 2",
+      "notification_number": "G.S.R. 881(E)",
+      "publication_date": "2025-12-02",
+      "verification_status": "PENDING_LEGAL_REVIEW",
+      "version": 1,
+      "is_active": true,
+      "amendment_history": [
+        {
+          "notification_number": "G.S.R. 202(E)",
+          "publication_date": "2011-03-07",
+          "effective_date": "2011-04-01",
+          "source_document_name": "01_PCR_2011_Principal.pdf",
+          "source_page_number": "p. 68",
+          "summary": "Small package <=10g/10ml exemption and 10-20g/ml MRP+Net Qty proviso."
+        },
+        {
+          "notification_number": "G.S.R. 881(E)",
+          "publication_date": "2025-12-02",
+          "effective_date": "2026-02-01",
+          "source_document_name": "10_PCR_2025_2nd_Amendment_Dec02.pdf",
+          "source_page_number": "p. 2",
+          "summary": "Excluded pan masala from Rule 26(a) small-pack exemption."
+        }
+      ]
+    },
+    {
+      "rule_id": "LM-PCR-R6-4A",
+      "rule_number_subrule": "Rule 6(4A)(a)-(d)",
+      "rule_title": "Permissible Additional Declarations (QR/Barcode, Veg/Non-Veg Dot on Cosmetics)",
+      "requirement_type": "OPTIONAL_PERMISSIBLE",
+      "legal_requirement": "Nothing in Rule 6 precludes declaring (a) Barcode/GTIN/QR Code, (b) e-code, (c) authorized govt scheme logos, or (d) for soap, shampoo, toothpaste, cosmetics & toiletries, a red/brown dot (non-veg origin) or green dot (veg origin) at top of PDP (inserted w.e.f. 21.09.2026).",
+      "applicable_product_category": ["cosmetics_toiletries", "retail_non_food", "retail_food"],
+      "excluded_categories": [],
+      "required_declaration": "barcode_qr_or_veg_dot_optional",
+      "validation_condition": {
+        "mode": "optional_informational",
+        "statutory": false,
+        "logic": "OPTIONAL / PERMISSIBLE ONLY — never mark FAIL if absent. Record detected QR/EAN barcode or cosmetic veg/non-veg origin dot as informational metadata."
+      },
+      "effective_from_date": "2026-09-21",
+      "effective_until_date": null,
+      "official_source_url": "https://consumeraffairs.gov.in/public/upload/files/PCR_4th_Amendment_Red_Green_dot_1790049731.pdf",
+      "source_document_name": "02_PCR_2017_Amendment.pdf (G.S.R. 629(E)) & 14_PCR_2026_4th_Amendment_RedGreenDot.pdf (G.S.R. 826(E))",
+      "source_page_number": "2017 Amendment p. 10; 2026 4th Amendment p. 2",
+      "notification_number": "G.S.R. 826(E)",
+      "publication_date": "2026-09-21",
+      "verification_status": "PENDING_LEGAL_REVIEW",
+      "version": 1,
+      "is_active": true,
+      "amendment_history": []
+    },
+    {
+      "rule_id": "LM-PCR-R6-10A",
+      "rule_number_subrule": "Rule 6(10A)",
+      "rule_title": "E-Commerce Searchable & Sortable Country of Origin Filter (Deferred)",
+      "requirement_type": "STATUTORY",
+      "legal_requirement": "Every e-commerce entity offering imported products shall ensure product listings contain a searchable and sortable filter specifying country of origin. Originally notified for 01.07.2026 (G.S.R. 128(E)), deferred to 01.07.2027 by G.S.R. 312(E).",
+      "applicable_product_category": ["ecommerce_imported"],
+      "excluded_categories": ["physical_retail_label_only"],
+      "required_declaration": "ecommerce_coo_filter",
+      "validation_condition": {
+        "mode": "future_effective_date_gate",
+        "statutory": true,
+        "logic": "Check effective_from_date (2027-07-01). For inspections prior to 2027-07-01, DO NOT enforce as active violation — return NOT_APPLICABLE / NOT_YET_EFFECTIVE."
+      },
+      "effective_from_date": "2027-07-01",
+      "effective_until_date": null,
+      "official_source_url": "https://consumeraffairs.gov.in/public/upload/files/2026.4.27%20PCR%202nd%20COO%20from%201.7.2027_1777348487.pdf",
+      "source_document_name": "12_PCR_2026_2nd_Amendment_Apr27_COO.pdf (G.S.R. 312(E), dt. 27.04.2026; superseding 11_PCR_2026_1st_Amendment_Feb13_COO.pdf G.S.R. 128(E))",
+      "source_page_number": "p. 2",
+      "notification_number": "G.S.R. 312(E)",
+      "publication_date": "2026-04-27",
+      "verification_status": "NOT_YET_EFFECTIVE",
+      "version": 1,
+      "is_active": false,
+      "amendment_history": [
+        {
+          "notification_number": "G.S.R. 128(E)",
+          "publication_date": "2026-02-13",
+          "effective_date": "2026-07-01",
+          "source_document_name": "11_PCR_2026_1st_Amendment_Feb13_COO.pdf",
+          "source_page_number": "p. 2",
+          "summary": "Initial insertion of Rule 6(10A) effective 1 July 2026."
+        },
+        {
+          "notification_number": "G.S.R. 312(E)",
+          "publication_date": "2026-04-27",
+          "effective_date": "2027-07-01",
+          "source_document_name": "12_PCR_2026_2nd_Amendment_Apr27_COO.pdf",
+          "source_page_number": "p. 2",
+          "summary": "Substituted Rule 6(10A), deferring enforcement to 1 July 2027."
+        }
+      ]
+    },
+    {
+      "rule_id": "LM-PCR-R5-OMITTED",
+      "rule_number_subrule": "Rule 5 & Second Schedule (Omitted)",
+      "rule_title": "Recommended Standard Pack Sizes (Omitted)",
+      "requirement_type": "STATUTORY",
+      "legal_requirement": "Rule 5 (mandatory standard pack sizes) was omitted by G.S.R. 779(E) and Second Schedule was omitted by G.S.R. 226(E). Retained as historical record so outdated standard-size restrictions are never enforced on post-2022 packages.",
+      "applicable_product_category": [],
+      "excluded_categories": ["all"],
+      "required_declaration": "none_omitted",
+      "validation_condition": {
+        "mode": "omitted_rule",
+        "statutory": false,
+        "logic": "Rule omitted w.e.f. 2022-10-01. Never enforce standard pack size failures."
+      },
+      "effective_from_date": "2011-04-01",
+      "effective_until_date": "2022-09-30",
+      "official_source_url": "https://consumeraffairs.gov.in/public/upload/files/GSR226_1732871458.pdf",
+      "source_document_name": "04_PCR_2021_Amendment.pdf (G.S.R. 779(E)) & 05_PCR_2022_Amendment_Mar28.pdf (G.S.R. 226(E))",
+      "source_page_number": "Principal p. 42; 2021 Amendment p. 3; 2022 Amendment p. 3",
+      "notification_number": "G.S.R. 779(E) / G.S.R. 226(E)",
+      "publication_date": "2022-03-28",
+      "verification_status": "SUPERSEDED",
+      "version": 1,
+      "is_active": false,
+      "amendment_history": []
+    }
+  ]
+}

@@ -1,0 +1,39 @@
+@import "tailwindcss";
+
+@theme {
+  --color-navy-950: #0A1628;
+  --color-navy-900: #0F1E36;
+  --color-navy-800: #162B4D;
+  --color-navy-700: #1E3A5F;
+  --color-emerald-950: #062822;
+  --color-emerald-800: #0D4B3E;
+  --color-gold-600: #A87E25;
+  --color-gold-500: #C89B3C;
+  --color-gold-400: #DDB75F;
+  --color-gold-100: #FBF5E6;
+}
+
+@keyframes nvFadeSlideUp {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+.nv-fade-in {
+  animation: nvFadeSlideUp 0.2s ease-out both;
+}
+
+.nv-card {
+  background-color: #ffffff;
+  border-radius: 0.75rem;
+  border: 1px solid #e2e8f0;
+  box-shadow: 0 1px 2px rgba(10, 22, 40, 0.04);
+  transition: box-shadow 0.18s ease, border-color 0.18s ease;
+}
+
+.nv-card:hover {
+  box-shadow: 0 4px 12px rgba(10, 22, 40, 0.07);
+}

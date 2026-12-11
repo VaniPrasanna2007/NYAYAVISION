@@ -1,0 +1,32 @@
+# Secrets & local environment files (NEVER commit .env)
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+
+# Python virtual environments & caches
+.venv/
+venv/
+__pycache__/
+*.py[cod]
+*$py.class
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+
+# Node / Frontend
+frontend/node_modules/
+node_modules/
+frontend/dist/
+dist/
+*.tsbuildinfo
+
+# Local inspection media & generated reports (keep folder structure only)
+backend/storage/inspections/
+!backend/storage/.gitkeep
+
+# Logs & OS junk
+*.log
+.DS_Store
+Thumbs.db
