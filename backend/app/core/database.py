@@ -14,7 +14,11 @@ db_state = MongoDB()
 
 
 async def connect_to_mongo() -> AsyncIOMotorDatabase:
-    db_state.client = AsyncIOMotorClient(settings.MONGODB_URI)
+    db_state.client = AsyncIOMotorClient(
+        settings.MONGODB_URI,
+        serverSelectionTimeoutMS=5000,
+        connectTimeoutMS=5000,
+    )
     db_state.db = db_state.client[settings.MONGODB_DB]
     await ensure_indexes(db_state.db)
     return db_state.db

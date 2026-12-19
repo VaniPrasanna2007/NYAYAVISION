@@ -376,3 +376,42 @@ def test_role_scoped_login_viewer_registration_validation_and_demo_hint(monkeypa
             client.patch("/api/v1/admin/settings", headers=admin_h, json={"allow_self_registration": init_reg})
             db = MongoClient(settings.MONGODB_URI)[settings.MONGODB_DB]
             db["users"].delete_many({"email": {"$in": created_emails}})
+
+
+def test_db_outage_returns_503_json_instead_of_500_and_all_three_roles_login():
+    from pymongo.errors import PyMongoError
+
+    with TestClient(app) as client:
+        for role_email, role_pw, role_name in [
+            ("inspector@nyayavision.in", "Inspector@2026!", "inspector"),
+            ("reviewer@nyayavision.in", "Reviewer@2026!", "reviewer"),
+            ("viewer@nyayavision.in", "Viewer@2026!", "viewer"),
+        ]:
+            login_res = client.post(
+                "/api/v1/auth/login",
+                json={"email": role_email, "password": role_pw, "expected_role": role_name},
+            )
+            assert login_res.status_code == 200, login_res.text
+            token = login_res.json()["access_token"]
+            me_res = client.get("/api/v1/auth/me", headers={"Authorization": f"Bearer {token}"})
+            assert me_res.status_code == 200
+            assert me_res.json()["role"] == role_name
+
+    class _BrokenUsers:
+        async def find_one(self, *_args, **_kwargs):
+            raise PyMongoError("simulated outage")
+
+    class _BrokenDB:
+        users = _BrokenUsers()
+
+    app.dependency_overrides[__import__("app.core.database", fromlist=["get_database"]).get_database] = lambda: _BrokenDB()
+    try:
+        with TestClient(app, raise_server_exceptions=False) as err_client:
+            res = err_client.post(
+                "/api/v1/auth/login",
+                json={"email": "viewer@nyayavision.in", "password": "Viewer@2026!", "expected_role": "viewer"},
+            )
+            assert res.status_code == 503
+            assert "database" in res.json()["detail"].lower()
+    finally:
+        app.dependency_overrides.clear()

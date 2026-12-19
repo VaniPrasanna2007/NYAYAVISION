@@ -73,17 +73,22 @@ async function request<T>(path: string, init: RequestInit = {}): Promise<T> {
   const res = await fetch(`/api/v1${path}`, { ...init, headers });
   if (res.status === 401 && path !== '/auth/login' && path !== '/auth/register') {
     setStoredToken(null);
-    if (onSessionExpiredCallback) {
+    if (path !== '/auth/me' && onSessionExpiredCallback) {
       onSessionExpiredCallback('Your session has expired or was logged out. Please sign in again.');
     }
   }
   if (!res.ok) {
-    let message = `Request failed (${res.status})`;
+    let message =
+      res.status >= 502
+        ? 'NYAYA VISION backend service is temporarily unavailable. Please verify the API and MongoDB are running.'
+        : `Request failed (${res.status})`;
     try {
       const err = await res.json();
       message = err.detail || err.message || message;
     } catch {
-      // ignore non-json
+      if (res.status === 500) {
+        message = 'Unable to reach NYAYA VISION backend server or database. Please verify both services are running.';
+      }
     }
     throw new Error(message);
   }

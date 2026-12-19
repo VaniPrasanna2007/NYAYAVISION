@@ -1,8 +1,10 @@
 from contextlib import asynccontextmanager
 
-from fastapi import APIRouter, Depends, FastAPI
+from fastapi import APIRouter, Depends, FastAPI, Request, status
 from fastapi.middleware.cors import CORSMiddleware
+from fastapi.responses import JSONResponse
 from motor.motor_asyncio import AsyncIOMotorDatabase
+from pymongo.errors import PyMongoError
 
 from app.api.v1 import admin, analytics, auth, evidence, inspections, ocr, products, reports, rules, sahayak
 from app.core.config import settings
@@ -23,6 +25,27 @@ app = FastAPI(
     version="0.1.0",
     lifespan=lifespan,
 )
+
+
+@app.exception_handler(PyMongoError)
+async def pymongo_exception_handler(_request: Request, _exc: PyMongoError) -> JSONResponse:
+    return JSONResponse(
+        status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
+        content={"detail": "Database service is temporarily unavailable. Please verify MongoDB is running."},
+    )
+
+
+@app.exception_handler(RuntimeError)
+async def runtime_db_exception_handler(_request: Request, exc: RuntimeError) -> JSONResponse:
+    if "mongodb" in str(exc).lower():
+        return JSONResponse(
+            status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
+            content={"detail": "Database connection is not initialized. Please try again shortly."},
+        )
+    return JSONResponse(
+        status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
+        content={"detail": "Unexpected server error occurred."},
+    )
 
 app.add_middleware(
     CORSMiddleware,

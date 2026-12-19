@@ -29,13 +29,13 @@ def _doc_to_public(doc: Dict[str, Any]) -> UserPublic:
     return UserPublic(
         id=str(doc["_id"]),
         email=doc["email"],
-        full_name=doc["full_name"],
+        full_name=doc.get("full_name") or doc["email"],
         role=UserRole(doc["role"]),
         department=doc.get("department"),
-        is_active=doc["is_active"],
+        is_active=bool(doc.get("is_active", True)),
         preferred_language=pref_lang,
         voice_output_enabled=bool(doc.get("voice_output_enabled", True)),
-        created_at=doc["created_at"],
+        created_at=doc.get("created_at") or datetime.now(timezone.utc),
         last_login_at=doc.get("last_login_at"),
     )
 
@@ -135,7 +135,8 @@ async def login(payload: LoginRequest, db: AsyncIOMotorDatabase = Depends(get_da
     email = payload.email.lower().strip()
     now = datetime.now(timezone.utc)
     user_doc = await db.users.find_one({"email": email})
-    if not user_doc or not verify_password(payload.password, user_doc["password_hash"]):
+    pw_hash = (user_doc or {}).get("password_hash")
+    if not user_doc or not pw_hash or not verify_password(payload.password, pw_hash):
         await db.audit_logs.insert_one({
             "actor_email": email,
             "action": "AUTH_LOGIN_FAILED",
