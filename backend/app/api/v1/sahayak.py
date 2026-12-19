@@ -134,6 +134,7 @@ async def post_message(
     language: Optional[str] = Form(default=None),
     sides_json: str = Form(default="[]"),
     product_name_hint: Optional[str] = Form(default=None),
+    client_request_id: Optional[str] = Form(default=None),
     files: List[UploadFile] = File(default=[]),
     current_user: UserPublic = Depends(require_roles([UserRole.VIEWER, UserRole.ADMIN])),
     db: AsyncIOMotorDatabase = Depends(get_database),
@@ -165,6 +166,7 @@ async def post_message(
         preferred_language=pref_lang,
         uploads=uploads,
         product_name_hint=product_name_hint,
+        client_request_id=client_request_id,
     )
     return SahayakTurnResponse(
         **detail.model_dump(),
@@ -192,6 +194,7 @@ async def stream_message(
         user_email=current_user.email,
         message_text=payload.message,
         preferred_language=pref_lang,
+        client_request_id=payload.client_request_id,
     )
 
     async def _sse():

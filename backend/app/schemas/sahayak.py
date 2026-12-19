@@ -67,6 +67,7 @@ class SahayakAttachment(BaseModel):
 
 class SahayakMessage(BaseModel):
     message_id: str
+    client_request_id: Optional[str] = None
     role: ChatMessageRole
     content: str
     language: AssistantLanguage = "en"
@@ -114,6 +115,7 @@ class SahayakChatTurnRequest(BaseModel):
     message: str = Field(default="", max_length=4000)
     language: Optional[AssistantLanguage] = None
     input_mode: Literal["text", "voice"] = "text"
+    client_request_id: Optional[str] = Field(default=None, max_length=80)
 
 
 class SahayakTTSRequest(BaseModel):

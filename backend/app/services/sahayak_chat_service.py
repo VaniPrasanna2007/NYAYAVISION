@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import asyncio
 from datetime import datetime, timezone
 import re
 from typing import Any, Dict, List, Optional, Tuple
@@ -27,6 +28,15 @@ from app.services.sahayak_knowledge_pack import (
 )
 
 SUPPORTED_LANGS = {"te", "en", "hi"}
+_CHAT_TURN_LOCKS: Dict[str, asyncio.Lock] = {}
+
+
+def _get_chat_lock(chat_id: str) -> asyncio.Lock:
+    lock = _CHAT_TURN_LOCKS.get(chat_id)
+    if lock is None:
+        lock = asyncio.Lock()
+        _CHAT_TURN_LOCKS[chat_id] = lock
+    return lock
 
 _TENGLISH_WORDS = {
     "ante", "enti", "entha", "enduku", "ekkada", "ekkuva", "ela", "elaa", "em", "emi", "emiti",
@@ -1104,12 +1114,57 @@ async def run_chat_turn(
     preferred_language: Optional[AssistantLanguage] = None,
     uploads: Optional[List[Tuple[UploadFile, str]]] = None,
     product_name_hint: Optional[str] = None,
+    client_request_id: Optional[str] = None,
+) -> Tuple[SahayakMessage, SahayakMessage, SahayakConversationDetail]:
+    async with _get_chat_lock(chat_id):
+        return await _run_chat_turn_locked(
+            db=db,
+            chat_id=chat_id,
+            user_email=user_email,
+            message_text=message_text,
+            preferred_language=preferred_language,
+            uploads=uploads,
+            product_name_hint=product_name_hint,
+            client_request_id=client_request_id,
+        )
+
+
+async def _run_chat_turn_locked(
+    db: AsyncIOMotorDatabase,
+    chat_id: str,
+    user_email: str,
+    message_text: str,
+    preferred_language: Optional[AssistantLanguage] = None,
+    uploads: Optional[List[Tuple[UploadFile, str]]] = None,
+    product_name_hint: Optional[str] = None,
+    client_request_id: Optional[str] = None,
 ) -> Tuple[SahayakMessage, SahayakMessage, SahayakConversationDetail]:
     doc = await _get_owned_chat_doc(db, chat_id, user_email)
     ctx = dict(doc.get("context") or {})
     raw_msg = (message_text or "").strip()
     uploads = uploads or []
     existing_msgs = list(doc.get("messages") or [])
+    clean_req_id = (client_request_id or "").strip()[:80] or None
+
+    # Idempotency guard: if this exact client_request_id was already processed, return stored turn cleanly
+    if clean_req_id:
+        for idx in range(len(existing_msgs) - 1, -1, -1):
+            m = existing_msgs[idx]
+            if m.get("client_request_id") == clean_req_id and m.get("role") == "user":
+                paired_a = None
+                for j in range(idx + 1, len(existing_msgs)):
+                    cand = existing_msgs[j]
+                    if cand.get("role") == "assistant" and (
+                        cand.get("client_request_id") == clean_req_id or j == idx + 1
+                    ):
+                        paired_a = cand
+                        break
+                if paired_a is not None:
+                    return (
+                        SahayakMessage(**m),
+                        SahayakMessage(**paired_a),
+                        _serialize_conversation_detail(doc),
+                    )
 
     prev_lang: AssistantLanguage = (
         doc.get("language")
@@ -1161,6 +1216,7 @@ async def run_chat_turn(
     )
     user_msg = SahayakMessage(
         message_id=f"MSG-{uuid.uuid4().hex[:10].upper()}",
+        client_request_id=clean_req_id,
         role="user",
         content=user_display_text,
         language=detected_input_lang,
@@ -1292,6 +1348,7 @@ async def run_chat_turn(
 
     assistant_msg = SahayakMessage(
         message_id=f"MSG-{uuid.uuid4().hex[:10].upper()}",
+        client_request_id=clean_req_id,
         role="assistant",
         content=reply_text,
         language=response_lang,

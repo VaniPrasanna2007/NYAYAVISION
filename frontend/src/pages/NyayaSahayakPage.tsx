@@ -404,13 +404,18 @@ export const NyayaSahayakPage: React.FC<Props> = ({
   const [inputText, setInputText] = useState('');
   const [pendingUploads, setPendingUploads] = useState<PendingUpload[]>([]);
   const [sending, setSending] = useState(false);
+  const [sendingWithImages, setSendingWithImages] = useState(false);
   const [streamingText, setStreamingText] = useState<string>('');
   const [optimisticUserText, setOptimisticUserText] = useState<string | null>(null);
   const [sendError, setSendError] = useState<{
     message: string;
     retryText: string;
     retryMode: 'text' | 'voice';
+    retryClientRequestId?: string;
   } | null>(null);
+  const sendingRef = useRef<boolean>(false);
+  const pendingUploadsRef = useRef<PendingUpload[]>([]);
+  pendingUploadsRef.current = pendingUploads;
 
   // Voice Input (STT: IDLE -> RECORDING -> STOPPED -> TRANSCRIPTION_READY -> SUBMITTED)
   const [voiceState, setVoiceState] = useState<'IDLE' | 'RECORDING' | 'STOPPED' | 'TRANSCRIPTION_READY'>('IDLE');
@@ -475,6 +480,7 @@ export const NyayaSahayakPage: React.FC<Props> = ({
       }
       audioObjectUrlsRef.current.forEach((url) => URL.revokeObjectURL(url));
       audioObjectUrlsRef.current.clear();
+      pendingUploadsRef.current.forEach((p) => URL.revokeObjectURL(p.previewUrl));
     };
   }, []);
 
@@ -691,9 +697,21 @@ export const NyayaSahayakPage: React.FC<Props> = ({
     }
   };
 
+  const clearComposerUploads = useCallback((revokeUrls = true) => {
+    setPendingUploads((prev) => {
+      if (revokeUrls) {
+        prev.forEach((p) => URL.revokeObjectURL(p.previewUrl));
+      }
+      return [];
+    });
+    if (fileInputRef.current) {
+      fileInputRef.current.value = '';
+    }
+  }, []);
+
   const handleNewChat = async () => {
     stopAllSpeech();
-    setPendingUploads([]);
+    clearComposerUploads(true);
     setMicHint(null);
     setSendError(null);
 
@@ -720,7 +738,7 @@ export const NyayaSahayakPage: React.FC<Props> = ({
   const handleSelectChat = async (chatId: string) => {
     if (activeChat?.chat_id === chatId) return;
     stopAllSpeech();
-    setPendingUploads([]);
+    clearComposerUploads(true);
     setSendError(null);
     setLoadingChat(true);
     try {
@@ -783,12 +801,20 @@ export const NyayaSahayakPage: React.FC<Props> = ({
       ...(activeChat?.active_attachments.map((a) => a.side) || []),
       ...pendingUploads.map((p) => p.side),
     ]);
+    const existingSignatures = new Set<string>(
+      pendingUploads.map((p) => `${p.file.name}:${p.file.size}:${p.file.lastModified}`),
+    );
     const nextItems: PendingUpload[] = [];
     Array.from(filesList).forEach((file) => {
       if (!validExts.includes(file.type) && !/\.(jpe?g|png|webp)$/i.test(file.name)) {
         toast.warning(`Skipped '${file.name}': only JPG, PNG, and WEBP images are supported.`);
         return;
       }
+      const sig = `${file.name}:${file.size}:${file.lastModified}`;
+      if (existingSignatures.has(sig)) {
+        return;
+      }
+      existingSignatures.add(sig);
       let nextSide: 'front' | 'back' | 'side' = 'front';
       if (!existingSides.has('front')) nextSide = 'front';
       else if (!existingSides.has('back')) nextSide = 'back';
@@ -811,8 +837,9 @@ export const NyayaSahayakPage: React.FC<Props> = ({
   const sendMessage = async (
     overrideText?: string,
     explicitMode?: 'text' | 'voice',
+    retryClientRequestId?: string,
   ) => {
-    if (sending || isRecording) return;
+    if (sendingRef.current || sending || isRecording) return;
     const textToSend = (overrideText !== undefined ? overrideText : inputText).trim();
     const imagesToSend = [...pendingUploads];
 
@@ -823,8 +850,11 @@ export const NyayaSahayakPage: React.FC<Props> = ({
     const inputMode: 'text' | 'voice' =
       explicitMode || (voiceState === 'TRANSCRIPTION_READY' ? 'voice' : 'text');
     lastSendModeRef.current = inputMode;
+    const clientRequestId =
+      retryClientRequestId || `req-${Date.now()}-${Math.random().toString(36).slice(2, 10)}`;
 
     setSendError(null);
+    sendingRef.current = true;
     let targetChat = activeChat;
     try {
       if (!targetChat) {
@@ -833,14 +863,21 @@ export const NyayaSahayakPage: React.FC<Props> = ({
         persistActiveChatPointer(targetChat.chat_id);
       }
     } catch (err) {
+      sendingRef.current = false;
       const msg = err instanceof Error ? err.message : 'Unable to start conversation';
-      setSendError({ message: msg, retryText: textToSend, retryMode: inputMode });
+      setSendError({
+        message: msg,
+        retryText: textToSend,
+        retryMode: inputMode,
+        retryClientRequestId: clientRequestId,
+      });
       toast.error(msg);
       return;
     }
 
     stopAllSpeech();
     setSending(true);
+    setSendingWithImages(imagesToSend.length > 0);
     setMicHint(null);
     setVoiceState('IDLE');
     setVoiceDurationSec(0);
@@ -850,7 +887,16 @@ export const NyayaSahayakPage: React.FC<Props> = ({
     );
     setStreamingText('');
     const prevDraft = overrideText === undefined ? inputText : null;
-    if (overrideText === undefined) setInputText('');
+    if (overrideText === undefined) {
+      setInputText('');
+      if (composerRef.current) {
+        composerRef.current.style.height = 'auto';
+      }
+    }
+    // Clear composer staged attachments immediately so they are never sent twice on follow-ups
+    if (imagesToSend.length > 0) {
+      clearComposerUploads(false);
+    }
 
     try {
       let finalDetail: SahayakConversationDetail;
@@ -859,16 +905,16 @@ export const NyayaSahayakPage: React.FC<Props> = ({
       if (imagesToSend.length > 0) {
         const res = await sahayakApi.sendMessageWithImages(targetChat.chat_id, {
           message: textToSend,
+          client_request_id: clientRequestId,
           images: imagesToSend.map((p) => ({ file: p.file, side: p.side })),
         });
         finalDetail = res;
         assistantReply = res.latest_assistant_message;
         imagesToSend.forEach((p) => URL.revokeObjectURL(p.previewUrl));
-        setPendingUploads([]);
       } else {
         const streamed = await sahayakApi.streamTextMessage(
           targetChat.chat_id,
-          { message: textToSend, input_mode: inputMode },
+          { message: textToSend, input_mode: inputMode, client_request_id: clientRequestId },
           (acc) => setStreamingText(acc),
         );
         finalDetail = streamed.conversation;
@@ -898,16 +944,26 @@ export const NyayaSahayakPage: React.FC<Props> = ({
       }
     } catch (err) {
       const msg = err instanceof Error ? err.message : 'Unable to reach NYAYA SAHAYAK right now.';
-      setSendError({ message: msg, retryText: textToSend, retryMode: inputMode });
+      setSendError({
+        message: msg,
+        retryText: textToSend,
+        retryMode: inputMode,
+        retryClientRequestId: clientRequestId,
+      });
       toast.error(msg);
       setOptimisticUserText(null);
       setStreamingText('');
-      // Preserve user's typed or transcribed message on API failure
+      // Restore staged draft/attachments ONLY when transmission failed so user can retry cleanly
+      if (imagesToSend.length > 0) {
+        setPendingUploads((prev) => (prev.length > 0 ? prev : imagesToSend));
+      }
       if (prevDraft !== null) {
         setInputText((cur) => cur || prevDraft);
       }
     } finally {
+      sendingRef.current = false;
       setSending(false);
+      setSendingWithImages(false);
     }
   };
 
@@ -1532,7 +1588,7 @@ export const NyayaSahayakPage: React.FC<Props> = ({
                       <FormattedAssistantText content={streamingText} />
                     ) : (
                       <span className="text-xs text-[#B9C9D9]">
-                        {pendingUploads.length > 0
+                        {sendingWithImages
                           ? 'Inspecting package images with OpenCV & local OCR...'
                           : 'Searching Legal Metrology sources & crafting your answer...'}
                       </span>
@@ -1550,7 +1606,13 @@ export const NyayaSahayakPage: React.FC<Props> = ({
                     </div>
                     <button
                       type="button"
-                      onClick={() => void sendMessage(sendError.retryText, sendError.retryMode)}
+                      onClick={() =>
+                        void sendMessage(
+                          sendError.retryText,
+                          sendError.retryMode,
+                          sendError.retryClientRequestId,
+                        )
+                      }
                       className="px-2.5 py-1 rounded-lg bg-red-500/30 hover:bg-red-500/45 border border-red-300/40 font-bold flex items-center gap-1 cursor-pointer shrink-0"
                     >
                       <RefreshCw className="w-3 h-3" />

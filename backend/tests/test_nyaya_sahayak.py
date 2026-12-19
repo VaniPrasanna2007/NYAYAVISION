@@ -343,3 +343,61 @@ def test_nyaya_sahayak_preferences_rag_multilingual_images_tts_and_isolation():
                 restore["preferred_language"] = viewer_prev_doc.get("preferred_language")
                 restore["voice_output_enabled"] = viewer_prev_doc.get("voice_output_enabled", True)
             db.users.update_one({"email": "viewer@nyayavision.in"}, {"$set": restore})
+
+
+def test_sahayak_idempotency_and_attachment_isolation():
+    with TestClient(app) as client:
+        view_tok, _ = _login(client, "viewer@nyayavision.in", "Viewer@2026!")
+        vh = {"Authorization": f"Bearer {view_tok}"}
+        c_res = client.post("/api/v1/sahayak/conversations", headers=vh, json={"language": "en"})
+        assert c_res.status_code == 201
+        chat_id = c_res.json()["chat_id"]
+        try:
+            # Duplicate /stream submission with same client_request_id must append only ONCE
+            req_id = "test-req-stream-001"
+            s1 = client.post(
+                f"/api/v1/sahayak/conversations/{chat_id}/stream",
+                headers=vh,
+                json={"message": "What is MRP?", "client_request_id": req_id},
+            )
+            assert s1.status_code == 200
+            s2 = client.post(
+                f"/api/v1/sahayak/conversations/{chat_id}/stream",
+                headers=vh,
+                json={"message": "What is MRP?", "client_request_id": req_id},
+            )
+            assert s2.status_code == 200
+            detail = client.get(f"/api/v1/sahayak/conversations/{chat_id}", headers=vh).json()
+            assert len(detail["messages"]) == 2
+
+            # Duplicate /messages upload with same client_request_id must not re-insert or re-attach on next text turn
+            parleg_dir = Path(__file__).resolve().parents[2] / "frontend" / "public" / "sample-batch" / "sample-01-parleg"
+            front_bytes = (parleg_dir / "front.jpg").read_bytes()
+            img_req_id = "test-req-img-002"
+            m1 = client.post(
+                f"/api/v1/sahayak/conversations/{chat_id}/messages",
+                headers=vh,
+                data={"message": "Check this packet", "sides_json": '["front"]', "client_request_id": img_req_id},
+                files=[("files", ("front.jpg", front_bytes, "image/jpeg"))],
+            )
+            assert m1.status_code == 200
+            m2 = client.post(
+                f"/api/v1/sahayak/conversations/{chat_id}/messages",
+                headers=vh,
+                data={"message": "Check this packet", "sides_json": '["front"]', "client_request_id": img_req_id},
+                files=[("files", ("front.jpg", front_bytes, "image/jpeg"))],
+            )
+            assert m2.status_code == 200
+            # Follow-up text turn must have zero attachments on user message
+            m3 = client.post(
+                f"/api/v1/sahayak/conversations/{chat_id}/messages",
+                headers=vh,
+                data={"message": "What is Net Quantity?", "client_request_id": "test-req-txt-003"},
+            )
+            assert m3.status_code == 200
+            detail_after = client.get(f"/api/v1/sahayak/conversations/{chat_id}", headers=vh).json()
+            assert len(detail_after["messages"]) == 6
+            assert len(detail_after["messages"][2]["attachments"]) == 1
+            assert detail_after["messages"][4]["attachments"] == []
+        finally:
+            client.delete(f"/api/v1/sahayak/conversations/{chat_id}", headers=vh)

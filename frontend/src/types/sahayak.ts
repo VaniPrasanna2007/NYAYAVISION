@@ -59,6 +59,7 @@ export interface SahayakAttachment {
 
 export interface SahayakMessage {
   message_id: string;
+  client_request_id?: string | null;
   role: 'user' | 'assistant';
   content: string;
   language: AssistantLanguage;
