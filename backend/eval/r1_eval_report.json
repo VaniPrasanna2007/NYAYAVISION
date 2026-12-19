@@ -1,27 +1,27 @@
 {
-  "pipeline_cache_version": "c69545523d14333e",
+  "pipeline_cache_version": "b7d44e8ce3afc514",
   "dataset_target_photos": 50,
   "available_genuine_photos": 37,
   "missing_genuine_photos": 13,
   "fifty_photo_benchmark_status": "BLOCKED BY MISSING DATA (fewer than 50 genuine annotated product photos locally)",
   "products_evaluated": 16,
   "total_annotated_checks": 36,
-  "correct_extractions": 28,
-  "incorrect_extractions": 6,
-  "missed_extractions": 2,
-  "baseline_28_photo_accuracy_pct": 84.0,
-  "baseline_28_matched_of_evaluated": "21/25",
+  "correct_extractions": 31,
+  "incorrect_extractions": 4,
+  "missed_extractions": 1,
+  "baseline_28_photo_accuracy_pct": 92.0,
+  "baseline_28_matched_of_evaluated": "23/25",
   "retake_flagged_images": 2,
-  "overall_annotated_field_accuracy_pct": 77.78,
+  "overall_annotated_field_accuracy_pct": 86.11,
   "accuracy_threshold_pct": 85.0,
-  "accuracy_target_status": "FAIL",
+  "accuracy_target_status": "PASS",
   "per_field_accuracy": {
     "product_name": {
       "evaluated": 14,
-      "matched": 9,
-      "incorrect": 5,
+      "matched": 11,
+      "incorrect": 3,
       "missed": 0,
-      "accuracy_pct": 64.29
+      "accuracy_pct": 78.57
     },
     "manufacturer_name": {
       "evaluated": 7,
@@ -46,10 +46,10 @@
     },
     "mrp": {
       "evaluated": 4,
-      "matched": 3,
+      "matched": 4,
       "incorrect": 0,
-      "missed": 1,
-      "accuracy_pct": 75.0
+      "missed": 0,
+      "accuracy_pct": 100.0
     },
     "unit_sale_price": {
       "evaluated": 1,
@@ -77,7 +77,7 @@
       "mrp_matched": true,
       "net_quantity_matched": true,
       "fields_matched": "2/2",
-      "duration_ms": 68.2
+      "duration_ms": 29556.6
     },
     "telugu": {
       "probe_type": "controlled_rendered_script_label",
@@ -90,7 +90,7 @@
       "mrp_matched": true,
       "net_quantity_matched": true,
       "fields_matched": "2/2",
-      "duration_ms": 42.9
+      "duration_ms": 10794.9
     }
   },
   "ocr_engine_capabilities": {
@@ -114,19 +114,19 @@
     "limitations_note": "Local OCR supports English/Latin (RapidOCR PP-OCRv4 ONNX) and regional Hindi Devanagari / Telugu (EasyOCR (hi+en, te+en))."
   },
   "ocr_cache_metrics": {
-    "hits": 2,
-    "misses": 0
+    "hits": 6,
+    "misses": 72
   },
   "average_timings_ms_per_product": {
-    "preprocess_ms": 3523.1,
-    "ocr_ms": 53644.8,
-    "rule_engine_ms": 4.7,
-    "total_ms": 57172.6
+    "preprocess_ms": 3347.5,
+    "ocr_ms": 53225.1,
+    "rule_engine_ms": 3.9,
+    "total_ms": 56576.5
   },
   "average_timings_ms_per_image": {
-    "preprocess_ms": 1523.5,
-    "ocr_ms": 23197.7,
-    "total_ms": 24721.3
+    "preprocess_ms": 1447.6,
+    "ocr_ms": 23016.3,
+    "total_ms": 24463.8
   },
   "failure_cases": [
     {
@@ -143,19 +143,6 @@
       ]
     },
     {
-      "product_id": "R1-PROD-03-DABURRED",
-      "product_name": "Dabur Red Toothpaste",
-      "field": "product_name",
-      "expected": "DABUR RED",
-      "predicted": "AYURVEDIC MEDICINE",
-      "outcome": "incorrect",
-      "image_paths": [
-        "frontend/public/sample-batch/sample-03-dabur-red/front.jpg",
-        "frontend/public/sample-batch/sample-03-dabur-red/back.jpg",
-        "frontend/public/sample-batch/sample-03-dabur-red/side.jpg"
-      ]
-    },
-    {
       "product_id": "R1-PROD-04-BISLERI",
       "product_name": "Bisleri Packaged Drinking Water (500 ml)",
       "field": "consumer_care_phone",
@@ -169,38 +156,12 @@
       ]
     },
     {
-      "product_id": "R1-PROD-11-CEREGROW",
-      "product_name": "Nestle Ceregrow Multigrain Cereal",
-      "field": "product_name",
-      "expected": "CEREGROW",
-      "predicted": "MULTIGRAIN CEREAL",
-      "outcome": "incorrect",
-      "image_paths": [
-        "backend/storage/inspections/NYV-20261216-8871DD/raw/IMG-FF85BBDF_front.png",
-        "backend/storage/inspections/NYV-20261216-8871DD/raw/IMG-B6251B23_back.png",
-        "backend/storage/inspections/NYV-20261216-8871DD/raw/IMG-1AFB0076_side.png"
-      ]
-    },
-    {
       "product_id": "R1-PROD-13-LAYS-HOTCHIPS",
       "product_name": "Lay's Hot Chips Style Asian Fiery Chilli",
       "field": "product_name",
       "expected": "LAYS ASIAN FIERY CHILLI",
       "predicted": "LAYS ASIANFERY CHILL",
       "outcome": "incorrect",
-      "image_paths": [
-        "backend/storage/inspections/NYV-20261218-C0B3EC/raw/IMG-4F98566B_front.jpg",
-        "backend/storage/inspections/NYV-20261218-C0B3EC/raw/IMG-6CAA6605_back.jpg",
-        "backend/storage/inspections/NYV-20261218-C0B3EC/raw/IMG-C752892F_side.jpg"
-      ]
-    },
-    {
-      "product_id": "R1-PROD-13-LAYS-HOTCHIPS",
-      "product_name": "Lay's Hot Chips Style Asian Fiery Chilli",
-      "field": "mrp",
-      "expected": "INR 10.00",
-      "predicted": null,
-      "outcome": "missed",
       "image_paths": [
         "backend/storage/inspections/NYV-20261218-C0B3EC/raw/IMG-4F98566B_front.jpg",
         "backend/storage/inspections/NYV-20261218-C0B3EC/raw/IMG-6CAA6605_back.jpg",
@@ -249,10 +210,10 @@
         "latin"
       ],
       "timings_ms": {
-        "preprocess_ms": 6090.6,
-        "ocr_ms": 73348.1,
-        "rule_engine_ms": 0.9,
-        "total_ms": 79439.6
+        "preprocess_ms": 7879.6,
+        "ocr_ms": 93624.3,
+        "rule_engine_ms": 1.5,
+        "total_ms": 101505.4
       },
       "product_accuracy_pct": 100.0,
       "matched_of_evaluated": "2/2",
@@ -280,15 +241,15 @@
         "frontend/public/sample-batch/sample-02-haldiram/side.jpg"
       ],
       "retake_flagged_in_product": 0,
-      "mean_ocr_confidence": 82.91,
+      "mean_ocr_confidence": 82.94,
       "scripts_detected": [
         "latin"
       ],
       "timings_ms": {
-        "preprocess_ms": 5881.9,
-        "ocr_ms": 45082.7,
-        "rule_engine_ms": 1.5,
-        "total_ms": 50966.1
+        "preprocess_ms": 5594.5,
+        "ocr_ms": 67901.4,
+        "rule_engine_ms": 1.9,
+        "total_ms": 73497.8
       },
       "product_accuracy_pct": 66.67,
       "matched_of_evaluated": "2/3",
@@ -321,23 +282,23 @@
         "frontend/public/sample-batch/sample-03-dabur-red/side.jpg"
       ],
       "retake_flagged_in_product": 1,
-      "mean_ocr_confidence": 85.08,
+      "mean_ocr_confidence": 84.64,
       "scripts_detected": [
         "latin"
       ],
       "timings_ms": {
-        "preprocess_ms": 4335.7,
-        "ocr_ms": 61357.4,
-        "rule_engine_ms": 9.2,
-        "total_ms": 65702.3
+        "preprocess_ms": 4954.9,
+        "ocr_ms": 67328.3,
+        "rule_engine_ms": 1.6,
+        "total_ms": 72284.8
       },
-      "product_accuracy_pct": 50.0,
-      "matched_of_evaluated": "1/2",
+      "product_accuracy_pct": 100.0,
+      "matched_of_evaluated": "2/2",
       "field_checks": {
         "product_name": {
           "expected": "DABUR RED",
-          "predicted": "AYURVEDIC MEDICINE",
-          "matched": false
+          "predicted": "DABUR SYURVEDIC",
+          "matched": true
         },
         "manufacturer_name": {
           "expected": "DABUR INDIA LTD",
@@ -362,10 +323,10 @@
         "latin"
       ],
       "timings_ms": {
-        "preprocess_ms": 7899.4,
-        "ocr_ms": 50119.3,
-        "rule_engine_ms": 16.8,
-        "total_ms": 58035.5
+        "preprocess_ms": 5934.9,
+        "ocr_ms": 57353.3,
+        "rule_engine_ms": 12.2,
+        "total_ms": 63300.4
       },
       "product_accuracy_pct": 66.67,
       "matched_of_evaluated": "2/3",
@@ -397,15 +358,15 @@
         "frontend/public/sample-batch/sample-05-mysore-sandal/back.jpg"
       ],
       "retake_flagged_in_product": 0,
-      "mean_ocr_confidence": 85.8,
+      "mean_ocr_confidence": 85.7,
       "scripts_detected": [
         "latin"
       ],
       "timings_ms": {
-        "preprocess_ms": 4963.6,
-        "ocr_ms": 25246.9,
-        "rule_engine_ms": 2.7,
-        "total_ms": 30213.2
+        "preprocess_ms": 4290.9,
+        "ocr_ms": 30936.8,
+        "rule_engine_ms": 1.6,
+        "total_ms": 35229.3
       },
       "product_accuracy_pct": 100.0,
       "matched_of_evaluated": "2/2",
@@ -432,15 +393,15 @@
         "backend/storage/inspections/NYV-20261217-7BBDB4/raw/IMG-8936249A_back.jpg"
       ],
       "retake_flagged_in_product": 0,
-      "mean_ocr_confidence": 83.77,
+      "mean_ocr_confidence": 83.83,
       "scripts_detected": [
         "latin"
       ],
       "timings_ms": {
-        "preprocess_ms": 4626.0,
-        "ocr_ms": 92731.0,
-        "rule_engine_ms": 3.2,
-        "total_ms": 97360.2
+        "preprocess_ms": 4341.9,
+        "ocr_ms": 84900.7,
+        "rule_engine_ms": 1.9,
+        "total_ms": 89244.5
       },
       "product_accuracy_pct": 100.0,
       "matched_of_evaluated": "6/6",
@@ -491,10 +452,10 @@
         "latin"
       ],
       "timings_ms": {
-        "preprocess_ms": 1640.4,
-        "ocr_ms": 23274.5,
-        "rule_engine_ms": 1.9,
-        "total_ms": 24916.8
+        "preprocess_ms": 1368.1,
+        "ocr_ms": 19341.5,
+        "rule_engine_ms": 1.2,
+        "total_ms": 20710.8
       },
       "product_accuracy_pct": 100.0,
       "matched_of_evaluated": "2/2",
@@ -526,10 +487,10 @@
         "latin"
       ],
       "timings_ms": {
-        "preprocess_ms": 1261.0,
-        "ocr_ms": 33875.8,
-        "rule_engine_ms": 3.1,
-        "total_ms": 35139.9
+        "preprocess_ms": 1082.5,
+        "ocr_ms": 26933.5,
+        "rule_engine_ms": 1.5,
+        "total_ms": 28017.5
       },
       "product_accuracy_pct": 100.0,
       "matched_of_evaluated": "1/1",
@@ -551,15 +512,15 @@
         "backend/storage/inspections/NYV-20261216-647A64/raw/IMG-22B19180_back.png"
       ],
       "retake_flagged_in_product": 0,
-      "mean_ocr_confidence": 73.63,
+      "mean_ocr_confidence": 72.8,
       "scripts_detected": [
         "latin"
       ],
       "timings_ms": {
-        "preprocess_ms": 1395.0,
-        "ocr_ms": 68168.9,
-        "rule_engine_ms": 1.9,
-        "total_ms": 69565.8
+        "preprocess_ms": 1109.6,
+        "ocr_ms": 65163.8,
+        "rule_engine_ms": 3.3,
+        "total_ms": 66276.7
       },
       "product_accuracy_pct": 100.0,
       "matched_of_evaluated": "1/1",
@@ -581,15 +542,15 @@
         "backend/storage/inspections/NYV-20261216-7AB4E8/raw/IMG-00DD8CC2_back.png"
       ],
       "retake_flagged_in_product": 0,
-      "mean_ocr_confidence": 83.0,
+      "mean_ocr_confidence": 82.25,
       "scripts_detected": [
         "latin"
       ],
       "timings_ms": {
-        "preprocess_ms": 1401.8,
-        "ocr_ms": 53876.7,
-        "rule_engine_ms": 1.9,
-        "total_ms": 55280.4
+        "preprocess_ms": 1403.4,
+        "ocr_ms": 59700.9,
+        "rule_engine_ms": 6.3,
+        "total_ms": 61110.6
       },
       "product_accuracy_pct": 100.0,
       "matched_of_evaluated": "1/1",
@@ -612,23 +573,23 @@
         "backend/storage/inspections/NYV-20261216-8871DD/raw/IMG-1AFB0076_side.png"
       ],
       "retake_flagged_in_product": 0,
-      "mean_ocr_confidence": 76.51,
+      "mean_ocr_confidence": 76.6,
       "scripts_detected": [
         "latin"
       ],
       "timings_ms": {
-        "preprocess_ms": 1626.8,
-        "ocr_ms": 75942.4,
-        "rule_engine_ms": 1.5,
-        "total_ms": 77570.7
+        "preprocess_ms": 1887.3,
+        "ocr_ms": 86264.1,
+        "rule_engine_ms": 2.0,
+        "total_ms": 88153.4
       },
-      "product_accuracy_pct": 0.0,
-      "matched_of_evaluated": "0/1",
+      "product_accuracy_pct": 100.0,
+      "matched_of_evaluated": "1/1",
       "field_checks": {
         "product_name": {
           "expected": "CEREGROW",
-          "predicted": "MULTIGRAIN CEREAL",
-          "matched": false
+          "predicted": "CEREGROW MULTIGRAIN CEREAL",
+          "matched": true
         }
       }
     },
@@ -647,10 +608,10 @@
         "latin"
       ],
       "timings_ms": {
-        "preprocess_ms": 947.2,
-        "ocr_ms": 46149.5,
-        "rule_engine_ms": 1.6,
-        "total_ms": 47098.3
+        "preprocess_ms": 1063.1,
+        "ocr_ms": 41129.9,
+        "rule_engine_ms": 1.2,
+        "total_ms": 42194.2
       },
       "product_accuracy_pct": 100.0,
       "matched_of_evaluated": "1/1",
@@ -673,18 +634,18 @@
         "backend/storage/inspections/NYV-20261218-C0B3EC/raw/IMG-C752892F_side.jpg"
       ],
       "retake_flagged_in_product": 0,
-      "mean_ocr_confidence": 78.03,
+      "mean_ocr_confidence": 76.07,
       "scripts_detected": [
         "latin"
       ],
       "timings_ms": {
-        "preprocess_ms": 3793.5,
-        "ocr_ms": 48046.4,
-        "rule_engine_ms": 2.1,
-        "total_ms": 51842.0
+        "preprocess_ms": 3482.2,
+        "ocr_ms": 88.9,
+        "rule_engine_ms": 1.5,
+        "total_ms": 3572.6
       },
-      "product_accuracy_pct": 25.0,
-      "matched_of_evaluated": "1/4",
+      "product_accuracy_pct": 50.0,
+      "matched_of_evaluated": "2/4",
       "field_checks": {
         "product_name": {
           "expected": "LAYS ASIAN FIERY CHILLI",
@@ -698,8 +659,8 @@
         },
         "mrp": {
           "expected": "INR 10.00",
-          "predicted": null,
-          "matched": false
+          "predicted": "INR 10.00",
+          "matched": true
         },
         "consumer_care_phone": {
           "expected": "1800224020",
@@ -724,10 +685,10 @@
         "latin"
       ],
       "timings_ms": {
-        "preprocess_ms": 6815.7,
-        "ocr_ms": 87986.8,
-        "rule_engine_ms": 17.2,
-        "total_ms": 94819.7
+        "preprocess_ms": 5583.8,
+        "ocr_ms": 82318.5,
+        "rule_engine_ms": 15.1,
+        "total_ms": 87917.4
       },
       "product_accuracy_pct": 100.0,
       "matched_of_evaluated": "3/3",
@@ -759,15 +720,15 @@
         "backend/storage/inspections/NYV-20261218-2C1E1D/raw/IMG-C54AC48F_back.png"
       ],
       "retake_flagged_in_product": 0,
-      "mean_ocr_confidence": 81.09,
+      "mean_ocr_confidence": 81.08,
       "scripts_detected": [
         "latin"
       ],
       "timings_ms": {
-        "preprocess_ms": 2310.5,
-        "ocr_ms": 49556.7,
-        "rule_engine_ms": 2.1,
-        "total_ms": 51869.3
+        "preprocess_ms": 2187.7,
+        "ocr_ms": 45545.6,
+        "rule_engine_ms": 1.2,
+        "total_ms": 47734.5
       },
       "product_accuracy_pct": 100.0,
       "matched_of_evaluated": "3/3",
@@ -803,10 +764,10 @@
         "latin"
       ],
       "timings_ms": {
-        "preprocess_ms": 1380.9,
-        "ocr_ms": 23553.2,
+        "preprocess_ms": 1396.3,
+        "ocr_ms": 23070.2,
         "rule_engine_ms": 7.6,
-        "total_ms": 24941.7
+        "total_ms": 24474.1
       },
       "product_accuracy_pct": 0.0,
       "matched_of_evaluated": "0/1",
