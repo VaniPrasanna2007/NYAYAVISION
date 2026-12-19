@@ -59,15 +59,29 @@ def _build_scan_doc(case: Dict[str, Any]) -> Dict[str, Any]:
     }
 
 
+# The fixed positive labels describe these issues. Do not derive them from predictions.
+EXPECTED_ISSUES = {
+    "R2-02": "MISSING_MRP", "R2-03": "MRP_TAX_WORDING",
+    "R2-04": "MISSING_QUANTITY", "R2-05": "QUANTITY_QUALIFIER",
+    "R2-10": "MISSING_ORIGIN", "R2-14": "ADDRESS_PIN",
+    "R2-15": "MISSING_CARE", "R2-16": "CONFLICTING_PRICE",
+}
+
+
 def supported_issue(finding, doc):
     """Only count an actual rule indication tied to text and a known side."""
     exp = finding.get("structured_explanation") or {}
+    region = exp.get("evidence_region") or []
     return (finding["r2_classification"] == "POTENTIAL_ISSUE"
+            and bool(finding.get("issue_code"))
+            and len(region) == 4 and 0 <= region[0] < region[2] and 0 <= region[1] < region[3]
             and bool(exp.get("evidence_text") and exp.get("evidence_region")
                      and exp.get("rule_number") and exp.get("flag_reason"))
-            and exp.get("confidence") is not None
+            and float(exp.get("confidence") or 0) >= settings.OCR_LOW_CONFIDENCE_THRESHOLD
             and any(i["image_id"] == exp.get("evidence_image_id")
-                    and i["side"] == exp.get("evidence_side") for i in doc["images"]))
+                    and i["side"] == exp.get("evidence_side")
+                    and not i.get("quality", {}).get("retake_required")
+                    and i.get("quality", {}).get("readability_status") != "POOR" for i in doc["images"]))
 
 
 def issue_metrics(rows):
@@ -141,8 +155,11 @@ def main() -> int:
             "expected": expected_cls,
             "actual": actual_cls,
             "match": matched,
+            "expected_issue": EXPECTED_ISSUES.get(case["case_id"]),
+            "predicted_issue": finding.issue_code,
             "issue_predicted": supported,
             "issue_hit": bool(supported and matched and finding.rule_id == rid
+                              and finding.issue_code == EXPECTED_ISSUES.get(case["case_id"])
                               and expl["rule_number"] == rule_by_id[rid]["rule_number_subrule"]),
             "predicted_rule": finding.rule_id,
             "rule_reference": expl.get("rule_number"),

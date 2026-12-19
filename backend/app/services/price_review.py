@@ -31,12 +31,49 @@ def _read_currency(record, row):
         return None
 
 
+def _cross_side_currency(results, records, price, quantity):
+    """Resolve a possible rupee-as-seven only with a separate quantity/price row."""
+    high = re.fullmatch(r"INR 7([1-9]\d{1,3})\.00", price.normalized_value or "")
+    qty = re.sub(r"\s+", "", quantity.normalized_value or "").lower()
+    if not high or not qty or quantity.has_conflict:
+        return
+    readings = []
+    ambiguous = []
+    for result in results:
+        record = records.get(result.image_id)
+        if not record or record.quality.retake_required:
+            continue
+        if any(re.search(r"\b(?:offer|discount|save|off|promo)\b", l.text, re.I) for l in result.lines):
+            return
+        for line in result.lines:
+            raw = re.sub(r"\s+", "", line.text).lower()
+            if result.image_id == price.primary_image_id:
+                if raw == "7"+high[1]+"/-" and any(
+                    re.sub(r"\s+", "", l.text).lower() == qty for l in result.lines):
+                    ambiguous.append(line)
+            elif result.side != price.primary_side and line.confidence >= 85:
+                hit = re.fullmatch(re.escape(qty)+r"@(?:\u20b9|rs\.?|inr|\()?(\d+)/-",raw)
+                if hit:
+                    readings.append((hit[1],line))
+    if len(ambiguous) == len(readings) == 1 and readings[0][0] == high[1]:
+        amount, line = readings[0]
+        price.meta["other_price_row"] = line.text
+        price.meta["other_price_ref"] = f"{line.image_id}/{line.side.value}/{line.line_id}/{line.bbox}"
+        price.meta["original_price_candidate"] = price.normalized_value
+        price.normalized_value = f"INR {amount}.00"
+        price.confidence = min(line.confidence,price.confidence or 0)
+        price.status = FieldExtractionStatus.NEEDS_MANUAL_REVIEW
+        price.r1_status = R1DeclarationStatus.MANUAL_CHECK
+        price.review_reason = "Possible rupee glyph read as 7. Compare both prices and verify printed MRP."
+
+
 def consolidate_declarations_across_sides(per_image_ocr, image_records):
     fields = extract(per_image_ocr, image_records)
     price = fields["mrp"]
     if price.has_conflict:
         return fields
     records = {r.image_id:r for r in image_records}
+    _cross_side_currency(per_image_ocr, records, price, fields["net_quantity"])
     for result in per_image_ocr:
         rec = records.get(result.image_id)
         if not rec or rec.quality.retake_required:

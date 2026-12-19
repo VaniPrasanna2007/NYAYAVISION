@@ -154,24 +154,24 @@
       "rule_number_subrule": "Rule 6(1)(c) read with Rule 11 & Rule 13(5)(ii)",
       "rule_title": "Net Quantity in Standard Units of Weight, Measure or Number",
       "requirement_type": "STATUTORY",
-      "legal_requirement": "Net quantity in terms of standard unit of weight or measure (g, kg, ml, l, m, cm), or number/unit/piece/pair/set for items sold by number, excluding wrappers. Shall not be qualified by 'when packed' or similar imprecise wording (Rule 11(2)-(3)).",
+      "legal_requirement": "Net quantity in terms of standard unit of weight or measure (g, kg, ml, l, m, cm), or number/unit/piece/pair/set for items sold by number, excluding wrappers. Review imprecise qualifiers under Rule 11(2)-(4). Check the Third Schedule exception for significant variation before flagging 'when packed'.",
       "applicable_product_category": ["retail_food", "retail_non_food", "imported_retail", "cosmetics_toiletries", "electronics", "pan_masala", "small_pack_10g_to_20g"],
       "excluded_categories": ["small_pack_le_10g_10ml_non_pan_masala", "medical_devices"],
       "required_declaration": "net_quantity",
       "validation_condition": {
         "mode": "unit_and_qualifier_check",
         "statutory": true,
-        "logic": "Require numeric quantity + standard SI/count unit (g, kg, mg, ml, l, m, cm, N, unit, piece, pair, set). FAIL if 'when packed' or 'approx.' qualifier appears or non-metric-only unit (oz, lb) without metric declaration."
+        "logic": "Require numeric quantity + standard SI/count unit (g, kg, mg, ml, l, m, cm, N, unit, piece, pair, set). Review qualifiers subject to Rule 11(4) and Schedule III. Verify unit and applicable exceptions manually."
       },
       "effective_from_date": "2022-10-01",
       "effective_until_date": null,
       "official_source_url": "https://consumeraffairs.gov.in/public/upload/files/230946_1732871433.pdf",
       "source_document_name": "01_PCR_2011_Principal.pdf (G.S.R. 202(E)) & 04_PCR_2021_Amendment.pdf (G.S.R. 779(E))",
-      "source_page_number": "Principal pp. 43, 51; 2021 Amendment p. 3",
+      "source_page_number": "Principal pp. 43, 51-52, 75; 2021 Amendment p. 3",
       "notification_number": "G.S.R. 779(E)",
       "publication_date": "2021-11-02",
       "verification_status": "PENDING_LEGAL_REVIEW",
-      "version": 1,
+      "version": 2,
       "is_active": true,
       "amendment_history": [
         {

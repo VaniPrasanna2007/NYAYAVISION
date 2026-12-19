@@ -6,6 +6,7 @@ import queue
 import re
 import shutil
 import threading
+from contextvars import ContextVar
 import time
 from typing import Any, Dict, Iterator, List, Optional, Tuple
 
@@ -1325,6 +1326,20 @@ def _save_ocr_cache(cache_key: Optional[str], result: ImageOCRResult) -> None:
         pass
 
 
+# Keep a single full-resolution decode for the synchronous A/B request only.
+# Context isolation prevents a retry or concurrent inspection seeing stale pixels.
+_request_frames = ContextVar("ocr_frames", default=None)
+
+
+def _read_processed(path):
+    frames = _request_frames.get()
+    if frames is None:
+        return cv2.imread(str(path))
+    if path not in frames:
+        frames[path] = cv2.imread(str(path))
+    return frames[path]
+
+
 _IMAGE_LOCKS = [threading.Lock() for _ in range(64)]
 
 
@@ -1349,7 +1364,7 @@ def _initial_ocr(image_rec: ScanImageRecord, use_cache: bool = True) -> ImageOCR
     if cached_res is not None:
         return cached_res
 
-    bgr = cv2.imread(str(img_path))
+    bgr = _read_processed(img_path)
     if bgr is None:
         raise RuntimeError(f"Failed to load preprocessed image at {img_path}")
 
@@ -1482,7 +1497,7 @@ def _refine(
     if cached_res is not None:
         return cached_res
 
-    bgr = cv2.imread(str(img_path))
+    bgr = _read_processed(img_path)
     if bgr is None:
         return stage_a_res
 
@@ -1770,8 +1785,12 @@ def extract_ocr_multilingual(
 
 def extract_ocr_for_image(image_rec: ScanImageRecord, use_cache: bool = True) -> ImageOCRResult:
     """Run full local Stage A + Stage B OCR for a single preprocessed image."""
-    stage_a = extract_ocr_stage_a(image_rec, use_cache=use_cache)
-    return extract_ocr_stage_b_refine(image_rec, stage_a, use_cache=use_cache)
+    token = _request_frames.set({})
+    try:
+        stage_a = extract_ocr_stage_a(image_rec, use_cache=use_cache)
+        return extract_ocr_stage_b_refine(image_rec, stage_a, use_cache=use_cache)
+    finally:
+        _request_frames.reset(token)
 
 
 _DEFAULT_EXTRACT_OCR = extract_ocr_for_image

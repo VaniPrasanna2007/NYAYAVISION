@@ -91,3 +91,15 @@ def test_exception_scope_is_checked_before_retail_flags(qty):
     doc["extracted_declarations"]["net_quantity"] = {
         "status":"EXTRACTED", "extracted_value":qty, "confidence":95}
     assert evaluate(doc)["r2_classification"] == "MANUAL_CHECK"
+
+
+def test_qualifier_exception_and_package_type():
+    doc = _build_scan_doc(CASES[4])
+    assert evaluate(doc,"LM-PCR-R6-1C")["issue_code"] == "QUANTITY_QUALIFIER"
+    doc["product_context"].update(is_food=False, category="retail_non_food", product_name="Bath soap")
+    result = evaluate(doc,"LM-PCR-R6-1C")
+    assert result["r2_classification"] == "MANUAL_CHECK"
+    assert result["issue_code"] is None
+    doc = _build_scan_doc(CASES[7])
+    doc["product_context"]["package_type"] = "multi-piece"
+    assert evaluate(doc,"LM-PCR-R6-11")["r2_classification"] == "MANUAL_CHECK"

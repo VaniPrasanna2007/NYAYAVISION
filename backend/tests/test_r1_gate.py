@@ -255,3 +255,87 @@ def test_clipped_ink_glare_and_rotation():
     for y in range(10,390,30):
         cv2.line(clipped,(0,y),(599,y), 10, 3)
     assert issue(clipped)[0] == "INSUFFICIENT_EVIDENCE"
+
+
+def test_corrob_or_review_price():
+    from app.services.price_review import consolidate_declarations_across_sides as extract
+    from app.schemas.inspection import PackageSide as S
+    from tests.test_production_quality_upgrade import _make_img, _make_ocr
+    side = _make_ocr("side", S.SIDE, [("710/-",90,[415,354,563,439]),("250ml",99,[422,429,566,502])])
+    for text, expected in [("250ml@(10/-","INR 10.00"),("100ml@(10/-","INR 710.00"),
+                           ("250ml@(20/-","INR 710.00"),("offer 250ml@(10/-","INR 710.00")]:
+        front = _make_ocr("front", S.FRONT, [(text,90,[706,603,996,673])])
+        value = extract([front,side],[_make_img("front",S.FRONT),_make_img("side",S.SIDE)])["mrp"]
+        assert value.normalized_value == expected
+        if expected == "INR 10.00":
+            assert value.r1_status.value == "MANUAL_CHECK"
+            assert value.meta["original_price_candidate"] == "INR 710.00"
+            assert side.lines[0].text == "710/-"
+
+
+@pytest.mark.parametrize("rows,expected", [
+    ([("ACTI",94,[128,128,352,181]), ("POPCORN",99,[83,224,426,291]),
+      ("KERNELS",99,[167,297,342,336])],"POPCORN KERNELS"),
+    ([("Ceregrow",99,[118,119,367,185]),("Multigrain Cereal",52,[117,208,366,270])],"CEREGROW"),
+    ([("BRITANNIA",99,[178,247,267,271]),("marie",99,[155,293,358,354]),
+      ("GOLD",90,[166,351,343,401])],"MARIE GOLD"),
+])
+def test_separate_badges(rows,expected):
+    test_adjacent_brand_title(rows,expected)
+
+
+def test_decode_lifetime(monkeypatch):
+    from app.services import ocr_service as service
+    calls = []
+    monkeypatch.setattr(service.cv2,"imread",lambda f: calls.append(f) or object())
+    monkeypatch.setattr(service,"extract_ocr_stage_a",lambda *a,**k:service._read_processed("x"))
+    monkeypatch.setattr(service,"extract_ocr_stage_b_refine",lambda r,img,**k:img is service._read_processed("x"))
+    assert all(service.extract_ocr_for_image(None,False) for _ in range(2))
+    assert calls == ["x","x"]
+
+
+def test_repeat_contact_crop_after_no_result(monkeypatch):
+    from app.services import storage_service, ocr_service
+    from app.services.declaration_service import _retry_contact_number
+    from app.schemas.inspection import PackageSide
+    from tests.test_production_quality_upgrade import _make_img, _make_ocr
+
+    root = Path(__file__).resolve().parents[2]
+    photo = root/"frontend/public/sample-batch/sample-04-bisleri/back.jpg"
+    monkeypatch.setattr(storage_service, "resolve_stored_path", lambda _:photo)
+    calls = []
+
+    def empty_read(*args, **kwargs):
+        calls.append(1)
+        return "", [], 0, 0
+
+    monkeypatch.setattr(ocr_service, "_run_rapid_paddle_ocr", empty_read)
+    side = PackageSide.BACK
+    rec = _make_img("care",side)
+    row = _make_ocr("care",side,[("Call us at",78,[5,10,405,75])])
+    row.lines[0].original_bbox = [5,10,405,75]
+    for _ in range(2):
+        _retry_contact_number(row,rec)
+    assert len(calls)==1
+    row.lines[0].original_bbox = [5,12,405,76]
+    _retry_contact_number(row,rec)
+    assert len(calls)==2
+
+
+def test_clipped_corporate_initial_requires_cross_side_support():
+    from app.services.declaration_service import consolidate_declarations_across_sides
+    from app.schemas.inspection import PackageSide as S
+    from tests.test_production_quality_upgrade import _make_img, _make_ocr
+    company = _make_ocr("back",S.BACK,[("Mfg by: ARLE PRODUCTS PVT.LTD.",94,[10,30,340,62])])
+    logo = _make_ocr("front",S.FRONT,[("PARLE",99,[50,70,150,116])])
+    mark = _make_ocr("side",S.SIDE,[("PARLE",73,[45,65,135,100])])
+    for rows in ([company,logo], [company,logo,mark]):
+        records = [_make_img(r.image_id,r.side) for r in rows]
+        field = consolidate_declarations_across_sides(rows,records)["manufacturer_name"]
+        if len(rows)==2:
+            assert field.normalized_value.startswith("ARLE ")
+        else:
+            assert field.normalized_value.startswith("PARLE ")
+            assert field.r1_status.value == "MANUAL_CHECK"
+            assert field.primary_image_id=="back"
+            assert "ARLE PRODUCTS" in field.extracted_value

@@ -124,6 +124,7 @@ def _evaluate_single_rule(
         message: str,
         decl_key: Optional[str] = None,
         fallback_img: Optional[Dict[str, Any]] = None,
+        issue_code: Optional[str] = None,
     ) -> EvidenceFinding:
         eff_val = raw_ocr = img_id = side = bbox_orig = bbox_pre = conf = None
         occ_refs: List[EvidenceOccurrenceRef] = []
@@ -171,6 +172,7 @@ def _evaluate_single_rule(
             rule_number_subrule=rule_doc["rule_number_subrule"],
             rule_title=rule_doc["rule_title"],
             legal_requirement=rule_doc.get("legal_requirement"),
+            issue_code=issue_code if indicator == VisualIndicator.POTENTIAL_ISSUE else None,
             visual_indicator=indicator,
             automated_indicator=indicator,
             declaration_key=decl_key,
@@ -290,7 +292,7 @@ def _evaluate_single_rule(
             return make_finding(VisualIndicator.NOT_DETECTED, "Manufacturer/Packer/Importer name & complete address not detected in OCR output.", "manufacturer_address", first_img)
         pin_ok = bool(re.search(r"\b[1-9]\d{2}\s?\d{3}\b", eff)) or meta.get("pin_detected") not in (None, "NO")
         if not pin_ok:
-            return make_finding(VisualIndicator.POTENTIAL_ISSUE, "Manufacturer address detected but 6-digit PIN code missing (Rule 10(1) Expl. 1).", "manufacturer_address", first_img)
+            return make_finding(VisualIndicator.POTENTIAL_ISSUE, "OCR found an address but could not confirm a six-digit PIN. Inspect the complete address under Rule 10(1) Explanation 1.", "manufacturer_address", first_img, issue_code="ADDRESS_PIN")
         if st == FieldExtractionStatus.NEEDS_MANUAL_REVIEW.value:
             return make_finding(VisualIndicator.REVIEW_REQUIRED, "Manufacturer address & PIN detected with low OCR confidence; confirm accuracy.", "manufacturer_address", first_img)
         return make_finding(VisualIndicator.PASS, "Manufacturer/Packer/Importer name, address, and PIN code detected.", "manufacturer_address", first_img)
@@ -335,12 +337,29 @@ def _evaluate_single_rule(
         if not eff:
             return make_finding(VisualIndicator.NOT_DETECTED, "Net quantity in standard SI/count units not detected.", "net_quantity", first_img)
         if meta.get("prohibited_qualifier") == "YES":
-            return make_finding(VisualIndicator.POTENTIAL_ISSUE, "Prohibited imprecise qualifier ('when packed' / 'approx.') found with Net Quantity (Rule 11).", "net_quantity", first_img)
+            name = _effective_field_info("product_name", extracted, corrected)[0] or ""
+            identity = f"{pctx.get('product_name') or ''} {name}"
+            raw_qty = (extracted.get("net_quantity") or {}).get("extracted_value") or eff
+            # Rule 11(4) and Schedule III require a separate review of commodity
+            # and material variation. Do not infer the exception from OCR alone.
+            if re.search(r"when\s*packed", raw_qty, re.I) and (
+                cat_key in {"cosmetics_toiletries","soap","lotions"} or
+                re.search(r"\b(?:soaps?|lotions?|creams?)\b", identity, re.I)
+            ):
+                return make_finding(VisualIndicator.REVIEW_REQUIRED,
+                    "Check Rule 11(4) and Third Schedule eligibility, including significant variation "
+                    "and the exclusion for milk cream. Inspect the printed qualification.",
+                    "net_quantity", first_img)
+            return make_finding(VisualIndicator.POTENTIAL_ISSUE, "Check the net quantity qualifier against Rule 11 and its exceptions.", "net_quantity", first_img, issue_code="QUANTITY_QUALIFIER")
         if st == FieldExtractionStatus.NEEDS_MANUAL_REVIEW.value:
             return make_finding(VisualIndicator.REVIEW_REQUIRED, "Net quantity extracted with low OCR confidence; verify digits & unit.", "net_quantity", first_img)
         return make_finding(VisualIndicator.PASS, f"Net quantity declared in standard unit: {eff}.", "net_quantity", first_img)
 
     if rule_id == "LM-PCR-R6-1D":
+        if cat_key in {"cosmetics_toiletries","seeds","electronics"}:
+            return make_finding(VisualIndicator.REVIEW_REQUIRED,
+                "Verify the applicable category-specific date provisions and permitted location "
+                "before relying on a manufacture or packing date.", "mfg_pack_date", first_img)
         if is_food_ctx:
             return make_finding(
                 VisualIndicator.REVIEW_REQUIRED,
@@ -395,7 +414,7 @@ def _evaluate_single_rule(
             re.search(r"incl(?:usive)?[.,\s]*of[.,\s]*all[.,\s]*tax", (eff or "") + " " + (raw_ocr or ""), re.I)
         )
         if not has_tax:
-            return make_finding(VisualIndicator.POTENTIAL_ISSUE, "MRP detected without 'inclusive of all taxes' phrase (Rule 6(1)(e)).", "mrp", first_img)
+            return make_finding(VisualIndicator.POTENTIAL_ISSUE, "OCR found a price but could not confirm inclusive tax wording. Check the complete panel under Rule 6(1)(e).", "mrp", first_img, issue_code="MRP_TAX_WORDING")
         if st == FieldExtractionStatus.NEEDS_MANUAL_REVIEW.value:
             return make_finding(VisualIndicator.REVIEW_REQUIRED, "MRP detected with low OCR confidence; verify numerals.", "mrp", first_img)
         return make_finding(VisualIndicator.PASS, f"MRP inclusive of all taxes declared: {eff}.", "mrp", first_img)
@@ -423,6 +442,11 @@ def _evaluate_single_rule(
         return make_finding(VisualIndicator.PASS, "Consumer Care contact details declared.", "consumer_care", first_img)
 
     if rule_id == "LM-PCR-R6-11":
+        pack = re.sub(r"[-_ ]+", " ", str(pctx.get("package_type") or "").lower())
+        if re.search(r"\b(group|combination|multi piece|multipiece)\b", pack) or cat_key == "alcoholic_beverages":
+            return make_finding(VisualIndicator.REVIEW_REQUIRED,
+                "Confirm the unit-price exception, pack composition and applicable State Excise rules.",
+                "unit_sale_price", first_img)
         if is_exact_unit_pack:
             return make_finding(
                 VisualIndicator.NOT_APPLICABLE,

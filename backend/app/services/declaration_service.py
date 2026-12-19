@@ -1180,6 +1180,28 @@ def _extract_candidates_from_image(
             reordered = [row for row in reordered if not (
                 row.bbox[1] >= focal.bbox[3] and row.bbox[3]-row.bbox[1] < .4*focal_h
                 and re.fullmatch(r"cook|protein|high|fiber|fibre",row.text.strip(),re.I))]
+        # Keep logo text as OCR evidence, separate from an independently
+        # typeset multi-line title. Never strip a contiguous brand/variant.
+        if len(reordered) >= 3:
+            logo, second, third = reordered[:3]
+            height = max(1, logo.bbox[3] - logo.bbox[1])
+            gap = second.bbox[1] - logo.bbox[3]
+            suffix = any(re.fullmatch(r"(?:co|ltd|inc)\.?", line.text.strip(), re.I)
+                         and logo.bbox[0] <= line.bbox[0] <= logo.bbox[2]
+                         and abs(line.bbox[1]-logo.bbox[3]) < height for line in lines)
+            separated = (logo.text.isupper() and logo.text.isalpha()
+                         and gap > .65*height and second.confidence >= 90 and third.confidence >= 85
+                         and second.bbox[3]-second.bbox[1] > height
+                         and abs(third.bbox[1]-second.bbox[3]) < height*.5)
+            if gap > 0 and (suffix or separated):
+                field_meta.setdefault("product_name", {})["separate_logo"] = logo.text
+                reordered = reordered[1:]
+        if len(reordered) == 2:
+            heading, subtitle = reordered
+            if (heading.confidence >= 90 and subtitle.confidence < 60
+                    and subtitle.bbox[1] > heading.bbox[3] and len(subtitle.text.split()) >= 2):
+                field_meta.setdefault("product_name", {})["uncertain_subtitle"] = subtitle.text
+                reordered = [heading]
         joined_name = re.sub(r"\s+", " ", " ".join(l.text.strip() for l in reordered)).strip()
         if len(joined_name) >= 3:
             if back_header_lines:
@@ -1503,6 +1525,7 @@ def _retry_contact_number(result: ImageOCRResult, record: ScanImageRecord) -> Im
     """Re-read compressed digits at the end of a wide contact row, preserving raw OCR."""
     if "contact_row" in result.retry_variants_used or result.applied_rotation_deg or re.search(r"1800[ -]?\d{2,3}[ -]?\d{4}(?!\d)", result.raw_full_text):
         return result
+    frame = None
     for index, line in enumerate(result.lines):
         if not line.original_bbox or not re.search(r"(?:customer|consumer)\s*care|call\s*us\s*(?:at|on)", line.text, re.I):
             continue
@@ -1516,8 +1539,14 @@ def _retry_contact_number(result: ImageOCRResult, record: ScanImageRecord) -> Im
         from app.services.ocr_service import _run_rapid_paddle_ocr
 
         try:
-            raw = resolve_stored_path(record.raw_rel_path).read_bytes()
-            frame = cv2.imdecode(np.frombuffer(raw, np.uint8), cv2.IMREAD_COLOR)
+            is_call = bool(re.search(r'call\s*us', line.text, re.I))
+            crop_id = f"{record.sha256}:{x},{y},{right},{bottom}:{is_call}"
+            previous = result.ocr_engine_capabilities.get("empty_contact_crops", [])
+            if crop_id in previous:
+                continue
+            if frame is None:
+                raw = resolve_stored_path(record.raw_rel_path).read_bytes()
+                frame = cv2.imdecode(np.frombuffer(raw, np.uint8), cv2.IMREAD_COLOR)
             if frame is None:
                 return result
             w, h = right-x, bottom-y
@@ -1535,6 +1564,8 @@ def _retry_contact_number(result: ImageOCRResult, record: ScanImageRecord) -> Im
                 if len(hits) == 1:
                     break
             else:
+                # Both variants ran. Never suppress retries after execution errors.
+                result.ocr_engine_capabilities["empty_contact_crops"] = [*previous, crop_id]
                 continue
         except (HTTPException, OSError, RuntimeError, cv2.error):
             return result
@@ -1630,6 +1661,11 @@ def consolidate_declarations_across_sides(
                     )
                     else 1
                 ),
+                int(field_key == "product_name" and o.side.value == "front"
+                    and len(o.line_ids) >= 2 and o.confidence >= 85
+                    and any(other.side.value != "front" and
+                            len(set(o.normalized_value.split()) & set(other.normalized_value.split())) >= 2
+                            for other in occs)),
                 o.confidence,
             ),
             reverse=True,
@@ -1750,6 +1786,27 @@ def consolidate_declarations_across_sides(
     if back_hdr and consolidated.get("product_name") and consolidated["product_name"].extracted_value:
         consolidated["product_name"] = _refine_product_name_with_back_header(consolidated["product_name"], back_hdr)
 
+    # A clipped first letter at the company line may be corroborated by
+    # a complete standalone word repeated on another side of the same pack.
+    party = consolidated.get("manufacturer_name")
+    if party and party.normalized_value and not party.has_conflict:
+        tokens = party.normalized_value.split()
+        if (len(tokens) >= 3 and len(tokens[0]) >= 4 and
+                re.search(r"\b(?:LTD|LIMITED)\b", party.normalized_value, re.I)):
+            words = {line.text.strip().upper() for result in per_image_ocr
+                     if result.image_id != party.primary_image_id for line in result.lines
+                     if line.confidence >= 90 and line.text.strip().isalpha()}
+            candidates = [w for w in words if w[1:] == tokens[0].upper()]
+            if len(candidates) == 1 and tokens[0].upper() not in words:
+                word = candidates[0]
+                refs = [(res.image_id, line.line_id) for res in per_image_ocr for line in res.lines
+                        if line.text.strip().upper().split("-")[0] == word and line.confidence >= 70]
+                if len({i for i, _ in refs}) >= 2:
+                    party.normalized_value = " ".join([word] + tokens[1:])
+                    party.meta["cross_side_word_sources"] = str(refs)
+                    party.status = FieldExtractionStatus.NEEDS_MANUAL_REVIEW
+                    party.r1_status = R1DeclarationStatus.MANUAL_CHECK
+                    party.review_reason = "Verify possible clipped initial against the company row and repeated word."
     # Structured Best Before derived expiry calculation (explicitly labeled as calculated, never fabricated as printed text)
     bb_decl = consolidated.get("best_before_expiry")
     mfg_decl = consolidated.get("mfg_pack_date")

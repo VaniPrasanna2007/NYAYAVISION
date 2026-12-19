@@ -168,6 +168,7 @@ class EvidenceFinding(BaseModel):
     rule_number_subrule: str
     rule_title: str
     legal_requirement: Optional[str] = None
+    issue_code: Optional[str] = None
     visual_indicator: VisualIndicator
     automated_indicator: VisualIndicator
     declaration_key: Optional[str] = None

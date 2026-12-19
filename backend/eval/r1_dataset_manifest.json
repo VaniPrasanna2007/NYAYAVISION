@@ -1,4 +1,11 @@
 {
+  "intake": {
+    "checklist": "docs/R1_CAPTURE_13.md",
+    "validator": "backend/eval/validate_intake.py",
+    "identity_policy": "Check original bytes, visual duplicates, permission, package and side before intake.",
+    "physical_origin_review_needed": ["R1-IMG-18", "R1-IMG-24", "R1-IMG-27", "R1-IMG-36"],
+    "origin_review_note": "Catalogue-style backgrounds need capture evidence. An upload and unique hash do not prove physical origin. Retain every baseline check."
+  },
   "dataset_name": "NYAYA_VISION_R1_GENUINE_PACKAGING_BENCHMARK",
   "target_genuine_photos": 50,
   "available_genuine_photos": 37,
