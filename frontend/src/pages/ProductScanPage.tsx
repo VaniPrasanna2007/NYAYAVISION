@@ -572,6 +572,7 @@ export const ProductScanPage: React.FC<ProductScanPageProps> = ({ user, onOpenOc
     setError(null);
     setIsDuplicateConflict(false);
     const nextList = [...staged];
+    const reserved = new Set(nextList.map(s => s.side));
 
     for (const file of Array.from(fileList)) {
       if (nextList.length >= 3 && !preferredSide) {
@@ -585,10 +586,12 @@ export const ProductScanPage: React.FC<ProductScanPageProps> = ({ user, onOpenOc
       }
       try {
 
-        const used = new Set(nextList.map((s) => s.side));
+        const used = reserved;
         const assignSide =
-          preferredSide || ALL_SIDES.find((s) => !used.has(s.value))?.value || 'front';
+          preferredSide || ALL_SIDES.find((s) => !used.has(s.value))?.value;
+        if (!assignSide) break;
 
+        reserved.add(assignSide);
         if (!await qualityGate.check(file, assignSide, '', f => void addFileAsSide(f, assignSide))) continue;
         const dim = await validateClientFile(file);
         const prevIdx = nextList.findIndex((s) => s.side === assignSide);
@@ -649,7 +652,7 @@ export const ProductScanPage: React.FC<ProductScanPageProps> = ({ user, onOpenOc
   };
 
   const runInspectionPipeline = async (allowDup = false) => {
-    if (isStartingRef.current || running) return;
+    if (isStartingRef.current || running || qualityGate.pending) return;
     setError(null);
     setIsDuplicateConflict(false);
     if (staged.length === 0) {
@@ -771,7 +774,7 @@ export const ProductScanPage: React.FC<ProductScanPageProps> = ({ user, onOpenOc
   };
 
   const handleRetryLiveStream = async () => {
-    if (isStartingRef.current || running) return;
+    if (isStartingRef.current || running || qualityGate.pending) return;
     if (!liveState?.scanId) {
       await runInspectionPipeline(isDuplicateConflict);
       return;
@@ -1250,7 +1253,7 @@ export const ProductScanPage: React.FC<ProductScanPageProps> = ({ user, onOpenOc
               )}
               <button
                 type="button"
-                disabled={running || staged.length === 0}
+                disabled={running || qualityGate.pending > 0 || staged.length === 0}
                 onClick={() => void runInspectionPipeline(false)}
                 className="nv-btn-ice inline-flex items-center gap-2 px-4 py-2 rounded-lg font-bold text-xs disabled:opacity-45 cursor-pointer"
               >

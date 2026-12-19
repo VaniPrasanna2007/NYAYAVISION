@@ -1011,7 +1011,7 @@ export const BatchScreeningWorkspace: React.FC<Props> = ({
             ) : (
               <button
                 type="button"
-                disabled={isBusy || pendingOrFailedReady === 0}
+                disabled={isBusy || qualityGate.pending > 0 || pendingOrFailedReady === 0}
                 onClick={() => void handleRunBatch()}
                 className="nv-btn-navy inline-flex items-center gap-1.5 px-4 py-2 rounded-lg text-xs font-bold disabled:opacity-45 cursor-pointer"
               >
@@ -1445,6 +1445,12 @@ export const BatchScreeningWorkspace: React.FC<Props> = ({
                   return (
                     <div
                       key={sideKey}
+                      onDragOver={e => e.preventDefault()}
+                      onDrop={e => {
+                        e.preventDefault()
+                        e.stopPropagation()
+                        if (!isBusy) void addFilesToSlot(slot.slotId, e.dataTransfer.files, sideKey)
+                      }}
                       className={`rounded-xl border px-2.5 py-2 flex items-center justify-between gap-2 ${
                         bf
                           ? 'bg-white border-[#B9C9D9]'

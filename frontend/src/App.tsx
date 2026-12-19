@@ -1,3 +1,4 @@
+import { R1Summary } from './components/inspection/R1Summary';
 import React, { Suspense, lazy, useCallback, useEffect, useState } from 'react';
 import {
   BrowserRouter,
@@ -11,6 +12,7 @@ import {
 } from 'react-router-dom';
 import {
   Bell,
+  ChartNoAxesColumn,
   BookOpen,
   ClipboardCheck,
   FileCheck2,
@@ -168,6 +170,7 @@ const AuthenticatedShell: React.FC<{
           { path: '/admin', label: 'Admin', icon: Shield, roles: ['admin'] },
         ];
 
+  navItems.push({ path: '/r1', label: 'R1 Evaluation', icon: ChartNoAxesColumn, roles: ['admin', 'inspector', 'reviewer'] });
   const visibleNav = navItems.filter((n) => n.roles.includes(user.role));
 
   const isNavActive = (path: string) => {
@@ -564,6 +567,15 @@ const AuthenticatedShell: React.FC<{
                 </RoleGuard>
               }
             />
+            <Route path="/r1" element={
+              <RoleGuard user={user} allowedRoles={['admin', 'inspector', 'reviewer']}>
+                <main className="mx-auto max-w-4xl space-y-4 py-4">
+                  <h1 className="text-2xl font-bold text-slate-900">R1 Evaluation</h1>
+                  <p className="text-sm text-slate-600">Phase 2 requires at least 85% correct field checks on 50 independently annotated package photos.</p>
+                  <R1Summary expanded />
+                </main>
+              </RoleGuard>
+            } />
             <Route
               path="/analytics"
               element={

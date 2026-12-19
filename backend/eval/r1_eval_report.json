@@ -1,18 +1,143 @@
 {
-  "pipeline_cache_version": "add167f36cd3d803",
-  "run_signature": "8e10d69aea8ae1b6|add167f36cd3d803|5afb82e876f1c958aaf4f6e1f2510e27d404f220799df2383c6a272c4e19e934",
+  "latency": {
+    "cpu": "Intel64 Family 6 Model 154 Stepping 4, GenuineIntel",
+    "device": "CPU",
+    "samples": 37,
+    "cold_ms": 14724.3,
+    "warm_mean_ms": 25621.1,
+    "warm_median_ms": 18066.199999999997,
+    "warm_p95_ms": 65270.1,
+    "warm_under_8s": 4,
+    "warm_count": 36
+  },
+  "native_models_installed": true,
+  "manifest_sha256": "8b65371a883d95896eb8aba0b8a17015f73d685ab77694bf2da4bf1be39ecca2",
+  "summary": {
+    "correct": 40,
+    "incorrect": 15,
+    "missed": 2,
+    "total": 57,
+    "accuracy": 70.18,
+    "photos": 37,
+    "verified_photos": 0,
+    "products": 16,
+    "independent": 0,
+    "incomplete": 55,
+    "duplicates": 0,
+    "excluded": {
+      "NOT_APPLICABLE": 0,
+      "UNREADABLE": 0,
+      "INSUFFICIENT_EVIDENCE": 0
+    },
+    "status": "BLOCKED",
+    "dataset": "BLOCKED",
+    "fields": {
+      "manufacturer_name": {
+        "correct": 6,
+        "incorrect": 3,
+        "missed": 1,
+        "total": 10,
+        "accuracy": 60.0
+      },
+      "product_name": {
+        "correct": 5,
+        "incorrect": 10,
+        "missed": 0,
+        "total": 15,
+        "accuracy": 33.33
+      },
+      "consumer_care_phone": {
+        "correct": 8,
+        "incorrect": 0,
+        "missed": 0,
+        "total": 8,
+        "accuracy": 100.0
+      },
+      "net_quantity": {
+        "correct": 11,
+        "incorrect": 0,
+        "missed": 0,
+        "total": 11,
+        "accuracy": 100.0
+      },
+      "mfg_pack_date": {
+        "correct": 3,
+        "incorrect": 0,
+        "missed": 0,
+        "total": 3,
+        "accuracy": 100.0
+      },
+      "mrp": {
+        "correct": 4,
+        "incorrect": 2,
+        "missed": 1,
+        "total": 7,
+        "accuracy": 57.14
+      },
+      "unit_sale_price": {
+        "correct": 3,
+        "incorrect": 0,
+        "missed": 0,
+        "total": 3,
+        "accuracy": 100.0
+      }
+    },
+    "languages": {
+      "English": {
+        "correct": 0,
+        "incorrect": 0,
+        "missed": 0,
+        "total": 0,
+        "accuracy": null
+      },
+      "Hindi": {
+        "correct": 0,
+        "incorrect": 0,
+        "missed": 0,
+        "total": 0,
+        "accuracy": null
+      },
+      "Telugu": {
+        "correct": 0,
+        "incorrect": 0,
+        "missed": 0,
+        "total": 0,
+        "accuracy": null
+      }
+    }
+  },
+  "pipeline_cache_version": "9023141d071ea244",
+  "run_signature": "8b65371a883d9589|9023141d071ea244|7d8e95e5182d8d80ee2b4139b86115596c2aa6201b93e766ae7000d621f22f96",
   "dependencies": {
     "rapidocr-onnxruntime": "1.2.3",
     "onnxruntime": "1.32.0",
     "easyocr": "1.7.2",
     "rapidfuzz": "3.14.7"
   },
-  "legacy_matches": 55,
+  "legacy_matches": 51,
   "independent_50_photo_accuracy": "BLOCKED",
   "physical_language_accuracy": {
-    "English": "NOT VERIFIED",
-    "Hindi": "NOT VERIFIED",
-    "Telugu": "NOT VERIFIED"
+    "English": {
+      "correct": 0,
+      "incorrect": 0,
+      "missed": 0,
+      "total": 0,
+      "accuracy": null
+    },
+    "Hindi": {
+      "correct": 0,
+      "incorrect": 0,
+      "missed": 0,
+      "total": 0,
+      "accuracy": null
+    },
+    "Telugu": {
+      "correct": 0,
+      "incorrect": 0,
+      "missed": 0,
+      "total": 0,
+      "accuracy": null
+    }
   },
   "dataset_target_photos": 50,
   "available_genuine_photos": 37,
@@ -20,29 +145,29 @@
   "fifty_photo_benchmark_status": "BLOCKED",
   "products_evaluated": 16,
   "total_annotated_checks": 57,
-  "correct_extractions": 45,
-  "incorrect_extractions": 12,
-  "missed_extractions": 0,
-  "baseline_28_photo_accuracy_pct": 82.22,
-  "baseline_28_matched_of_evaluated": "37/45",
-  "retake_flagged_images": 2,
-  "overall_annotated_field_accuracy_pct": 78.95,
+  "correct_extractions": 40,
+  "incorrect_extractions": 15,
+  "missed_extractions": 2,
+  "baseline_28_photo_accuracy_pct": 75.56,
+  "baseline_28_matched_of_evaluated": "34/45",
+  "retake_flagged_images": 1,
+  "overall_annotated_field_accuracy_pct": 70.18,
   "accuracy_threshold_pct": 85.0,
   "accuracy_target_status": "FAIL",
   "per_field_accuracy": {
     "product_name": {
       "evaluated": 15,
-      "matched": 6,
-      "incorrect": 9,
+      "matched": 5,
+      "incorrect": 10,
       "missed": 0,
-      "accuracy_pct": 40.0
+      "accuracy_pct": 33.33
     },
     "manufacturer_name": {
       "evaluated": 10,
-      "matched": 8,
-      "incorrect": 2,
-      "missed": 0,
-      "accuracy_pct": 80.0
+      "matched": 6,
+      "incorrect": 3,
+      "missed": 1,
+      "accuracy_pct": 60.0
     },
     "net_quantity": {
       "evaluated": 11,
@@ -53,17 +178,17 @@
     },
     "consumer_care_phone": {
       "evaluated": 8,
-      "matched": 7,
-      "incorrect": 1,
-      "missed": 0,
-      "accuracy_pct": 87.5
-    },
-    "mrp": {
-      "evaluated": 7,
-      "matched": 7,
+      "matched": 8,
       "incorrect": 0,
       "missed": 0,
       "accuracy_pct": 100.0
+    },
+    "mrp": {
+      "evaluated": 7,
+      "matched": 4,
+      "incorrect": 2,
+      "missed": 1,
+      "accuracy_pct": 57.14
     },
     "unit_sale_price": {
       "evaluated": 3,
@@ -82,29 +207,31 @@
   },
   "hindi_and_telugu_ocr_probes": {
     "hindi": {
+      "original_text": "\u0905\u0927\u0915\u093f\u0924\u092e \u0916\u0941\u0926\u0930\u093e \u092e\u0942\u0932\u094d\u092f: \u0968 45.00\n\u0936\u0941\u0926\u094d\u0927 \u092e\u093e\u0924\u094d\u0930\u093e: 2\u09660 \u0917\u094d\u0930\u093e\u092e",
       "probe_type": "controlled_rendered_script_label",
       "dominant_script": "devanagari",
       "scripts_found": [
         "devanagari"
       ],
-      "mean_ocr_confidence": 62.55,
+      "mean_ocr_confidence": 95.92,
       "mrp_matched": true,
       "net_quantity_matched": true,
       "fields_matched": "2/2",
-      "duration_ms": 17.7
+      "duration_ms": 27786.2
     },
     "telugu": {
+      "original_text": "\u0c17\u0c30\u0c3f\u0c37\u0c4d\u0c1f\u0c1a\u0c3f\u0c32\u0c4d\u0c32\u0c30\u0c27\u0c30M:?4\u0c42.\u0c02\u0c02\n\u0c28\u0c3f\u0c15\u0c30 \u0c2c\u0c30\u0c41\u0c2e\u0c41 Net Wt: 200 \u0c17\u0c4a\u0c30",
       "probe_type": "controlled_rendered_script_label",
       "dominant_script": "mixed",
       "scripts_found": [
         "latin",
         "telugu"
       ],
-      "mean_ocr_confidence": 46.41,
-      "mrp_matched": true,
+      "mean_ocr_confidence": 69.26,
+      "mrp_matched": false,
       "net_quantity_matched": true,
-      "fields_matched": "2/2",
-      "duration_ms": 23.8
+      "fields_matched": "1/2",
+      "duration_ms": 12328.1
     }
   },
   "ocr_engine_capabilities": {
@@ -128,19 +255,19 @@
     "limitations_note": "Local OCR supports English/Latin (RapidOCR PP-OCRv4 ONNX) and regional Hindi Devanagari / Telugu (EasyOCR (hi+en, te+en))."
   },
   "ocr_cache_metrics": {
-    "hits": 76,
-    "misses": 0
+    "hits": 0,
+    "misses": 78
   },
   "average_timings_ms_per_product": {
-    "preprocess_ms": 6229.2,
-    "ocr_ms": 60.7,
-    "rule_engine_ms": 2.1,
-    "total_ms": 6292.0
+    "preprocess_ms": 2091.6,
+    "ocr_ms": 55607.8,
+    "rule_engine_ms": 1.4,
+    "total_ms": 57700.8
   },
   "average_timings_ms_per_image": {
-    "preprocess_ms": 2693.7,
-    "ocr_ms": 26.3,
-    "total_ms": 2720.0
+    "preprocess_ms": 904.5,
+    "ocr_ms": 24046.6,
+    "total_ms": 24951.1
   },
   "failure_cases": [
     {
@@ -174,7 +301,7 @@
       "product_name": "Bisleri Packaged Drinking Water (500 ml)",
       "field": "product_name",
       "expected": "BISLERI PACKAGED DRINKING WATER",
-      "predicted": "PACKAGED DRINKING WATER OZONISED",
+      "predicted": "PACKAGED DRINKING WATER",
       "outcome": "incorrect",
       "image_paths": [
         "frontend/public/sample-batch/sample-04-bisleri/front.jpg",
@@ -187,7 +314,7 @@
       "product_name": "Mysore Sandal Soap",
       "field": "product_name",
       "expected": "MYSORE SANDAL",
-      "predicted": "MYSORE SANDAL SOOP",
+      "predicted": "MYSORE SOAP",
       "outcome": "incorrect",
       "image_paths": [
         "frontend/public/sample-batch/sample-05-mysore-sandal/front.jpg",
@@ -199,7 +326,19 @@
       "product_name": "Mysore Sandal Soap",
       "field": "manufacturer_name",
       "expected": "KARNATAKA SOAPS",
-      "predicted": "KARNATAKA SOAPS &DETERGENTS LTD.",
+      "predicted": "KARNATAKA SOAPS & DETERGENTS LTD.",
+      "outcome": "incorrect",
+      "image_paths": [
+        "frontend/public/sample-batch/sample-05-mysore-sandal/front.jpg",
+        "frontend/public/sample-batch/sample-05-mysore-sandal/back.jpg"
+      ]
+    },
+    {
+      "product_id": "R1-PROD-05-MYSORESANDAL",
+      "product_name": "Mysore Sandal Soap",
+      "field": "mrp",
+      "expected": "INR 42.00",
+      "predicted": "INR 742.00",
       "outcome": "incorrect",
       "image_paths": [
         "frontend/public/sample-batch/sample-05-mysore-sandal/front.jpg",
@@ -211,11 +350,35 @@
       "product_name": "The Naturik Co. Protein Rich Ragi Cheela Mix (250 g)",
       "field": "product_name",
       "expected": "PROTEIN RICH RAGI CHEELA MIX",
-      "predicted": "ATURIK PROTEIN RICH RAGI CHEELA RAGI MIX",
+      "predicted": "ATURIK PROTEIN RICH RAGI CHEELA MIX",
       "outcome": "incorrect",
       "image_paths": [
         "backend/storage/inspections/NYV-20261217-7BBDB4/raw/IMG-BBCDB36F_front.jpg",
         "backend/storage/inspections/NYV-20261217-7BBDB4/raw/IMG-8936249A_back.jpg"
+      ]
+    },
+    {
+      "product_id": "R1-PROD-08-ACTII",
+      "product_name": "ACT II Popcorn Kernels",
+      "field": "product_name",
+      "expected": "POPCORN KERNELS",
+      "predicted": "ACTI POPCORN KERNELS",
+      "outcome": "incorrect",
+      "image_paths": [
+        "backend/storage/inspections/NYV-20261216-0FC80A/raw/IMG-54AE4800_front.png",
+        "backend/storage/inspections/NYV-20261216-0FC80A/raw/IMG-35E820E8_back.png"
+      ]
+    },
+    {
+      "product_id": "R1-PROD-10-YIPPEE",
+      "product_name": "Sunfeast YiPPee! Noodles",
+      "field": "mrp",
+      "expected": "INR 75.00",
+      "predicted": null,
+      "outcome": "missed",
+      "image_paths": [
+        "backend/storage/inspections/NYV-20261216-7AB4E8/raw/IMG-5C75FE9B_front.png",
+        "backend/storage/inspections/NYV-20261216-7AB4E8/raw/IMG-00DD8CC2_back.png"
       ]
     },
     {
@@ -259,9 +422,9 @@
     {
       "product_id": "R1-PROD-13-LAYS-HOTCHIPS",
       "product_name": "Lay's Hot Chips Style Asian Fiery Chilli",
-      "field": "consumer_care_phone",
-      "expected": "1800224020",
-      "predicted": "1800224024",
+      "field": "manufacturer_name",
+      "expected": "PEPSICO INDIA HOLDINGS PVT LTD",
+      "predicted": "VISTWWW.PEPSICO INDIA FIND US ON: 983259",
       "outcome": "incorrect",
       "image_paths": [
         "backend/storage/inspections/NYV-20261218-C0B3EC/raw/IMG-4F98566B_front.jpg",
@@ -270,12 +433,37 @@
       ]
     },
     {
+      "product_id": "R1-PROD-14-SPRITE-250ML",
+      "product_name": "Sprite 250 ml",
+      "field": "mrp",
+      "expected": "INR 10.00",
+      "predicted": "INR 710.00",
+      "outcome": "incorrect",
+      "image_paths": [
+        "backend/storage/inspections/NYV-20261218-D332C2/raw/IMG-68234361_front.jpg",
+        "backend/storage/inspections/NYV-20261218-D332C2/raw/IMG-1D0E7FE6_back.jpg",
+        "backend/storage/inspections/NYV-20261218-D332C2/raw/IMG-8CB5486D_side.jpg"
+      ]
+    },
+    {
       "product_id": "R1-PROD-15-DESINUTRI-KHICHDI",
       "product_name": "DesiNutri Multi Millet Khichdi (450 g)",
       "field": "product_name",
       "expected": "DESI NUTRI MULTI MILLET KHICHDI",
-      "predicted": "DESI NUTRI MILLETS MULTI KHICHDI MILLET GOODNESS,HOMESTYLE COMFORT READY TO SOURCEOF COOK PROTEIN",
+      "predicted": "DESI NUTRI MULTI MILLET KHICHDI COOK PROTEIN",
       "outcome": "incorrect",
+      "image_paths": [
+        "backend/storage/inspections/NYV-20261218-2C1E1D/raw/IMG-351D9C80_front.png",
+        "backend/storage/inspections/NYV-20261218-2C1E1D/raw/IMG-C54AC48F_back.png"
+      ]
+    },
+    {
+      "product_id": "R1-PROD-15-DESINUTRI-KHICHDI",
+      "product_name": "DesiNutri Multi Millet Khichdi (450 g)",
+      "field": "manufacturer_name",
+      "expected": "DESINUTRI FOODS PRIVATE LIMITED",
+      "predicted": null,
+      "outcome": "missed",
       "image_paths": [
         "backend/storage/inspections/NYV-20261218-2C1E1D/raw/IMG-351D9C80_front.png",
         "backend/storage/inspections/NYV-20261218-2C1E1D/raw/IMG-C54AC48F_back.png"
@@ -286,7 +474,7 @@
       "product_name": "Lay's Hot Chips Style (Live Camera Front)",
       "field": "product_name",
       "expected": "LAYS ASIAN FIERY CHILLI",
-      "predicted": "AYS HOT ASIAN FIERYCHE",
+      "predicted": "LAYS HOT CHIPSYI ASIANFIERYCHE",
       "outcome": "incorrect",
       "image_paths": [
         "backend/storage/inspections/NYV-20261218-F60D34/raw/IMG-5D9FCE97_front.jpg"
@@ -299,21 +487,65 @@
       "product_name": "Parle-G Original Gluco Biscuits (45 g)",
       "dataset_tier": "baseline_28",
       "images_evaluated": 3,
+      "image_timings": [
+        {
+          "image_id": "R1-IMG-01",
+          "decode_validate_ms": 37.4,
+          "quality_preprocessing_ms": 982.7,
+          "status": "READY",
+          "engine": "PaddleOCR 3.8 (PP-OCRv5 mobile) + RapidOCR",
+          "cache_hits": 0,
+          "detection_ms": 614.7,
+          "recognition_ms": 1854.4,
+          "ocr_wall_ms": 13669.5,
+          "declaration_ms": 21.8,
+          "serialization_ms": 2.6,
+          "total_ms": 14724.3
+        },
+        {
+          "image_id": "R1-IMG-02",
+          "decode_validate_ms": 24.7,
+          "quality_preprocessing_ms": 1034.9,
+          "status": "READY",
+          "engine": "PaddleOCR 3.8 (PP-OCRv5 mobile) + RapidOCR",
+          "cache_hits": 0,
+          "detection_ms": 546.1,
+          "recognition_ms": 469.2,
+          "ocr_wall_ms": 30843.7,
+          "declaration_ms": 5.7,
+          "serialization_ms": 0.2,
+          "total_ms": 31919.4
+        },
+        {
+          "image_id": "R1-IMG-03",
+          "decode_validate_ms": 20.7,
+          "quality_preprocessing_ms": 932.7,
+          "status": "READY",
+          "engine": "PaddleOCR 3.8 (PP-OCRv5 mobile) + RapidOCR",
+          "cache_hits": 0,
+          "detection_ms": 352.0,
+          "recognition_ms": 3400.0,
+          "ocr_wall_ms": 15495.0,
+          "declaration_ms": 8.3,
+          "serialization_ms": 0.2,
+          "total_ms": 16465.6
+        }
+      ],
       "image_paths": [
         "frontend/public/sample-batch/sample-01-parleg/front.jpg",
         "frontend/public/sample-batch/sample-01-parleg/back.jpg",
         "frontend/public/sample-batch/sample-01-parleg/side.jpg"
       ],
       "retake_flagged_in_product": 0,
-      "mean_ocr_confidence": 70.59,
+      "mean_ocr_confidence": 86.66,
       "scripts_detected": [
         "latin"
       ],
       "timings_ms": {
-        "preprocess_ms": 11469.3,
-        "ocr_ms": 558.2,
-        "rule_engine_ms": 3.0,
-        "total_ms": 12030.5
+        "preprocess_ms": 2950.3,
+        "ocr_ms": 59974.3,
+        "rule_engine_ms": 2.2,
+        "total_ms": 62926.8
       },
       "product_accuracy_pct": 0.0,
       "matched_of_evaluated": "0/2",
@@ -337,21 +569,65 @@
       "product_name": "Haldiram's Aloo Bhujia Sev (200 g)",
       "dataset_tier": "baseline_28",
       "images_evaluated": 3,
+      "image_timings": [
+        {
+          "image_id": "R1-IMG-04",
+          "decode_validate_ms": 22.9,
+          "quality_preprocessing_ms": 1052.8,
+          "status": "READY",
+          "engine": "PaddleOCR 3.8 (PP-OCRv5 mobile) + RapidOCR",
+          "cache_hits": 0,
+          "detection_ms": 592.5,
+          "recognition_ms": 404.4,
+          "ocr_wall_ms": 31567.0,
+          "declaration_ms": 6.1,
+          "serialization_ms": 0.4,
+          "total_ms": 32662.1
+        },
+        {
+          "image_id": "R1-IMG-05",
+          "decode_validate_ms": 29.6,
+          "quality_preprocessing_ms": 1500.2,
+          "status": "READY",
+          "engine": "PaddleOCR 3.8 (PP-OCRv5 mobile)",
+          "cache_hits": 0,
+          "detection_ms": 451.3,
+          "recognition_ms": 4108.9,
+          "ocr_wall_ms": 13248.1,
+          "declaration_ms": 6100.9,
+          "serialization_ms": 0.7,
+          "total_ms": 20901.7
+        },
+        {
+          "image_id": "R1-IMG-06",
+          "decode_validate_ms": 24.3,
+          "quality_preprocessing_ms": 1296.9,
+          "status": "READY",
+          "engine": "PaddleOCR 3.8 (PP-OCRv5 mobile) + RapidOCR",
+          "cache_hits": 0,
+          "detection_ms": 633.2,
+          "recognition_ms": 2251.7,
+          "ocr_wall_ms": 14416.5,
+          "declaration_ms": 8.7,
+          "serialization_ms": 0.2,
+          "total_ms": 15756.2
+        }
+      ],
       "image_paths": [
         "frontend/public/sample-batch/sample-02-haldiram/front.jpg",
         "frontend/public/sample-batch/sample-02-haldiram/back.jpg",
         "frontend/public/sample-batch/sample-02-haldiram/side.jpg"
       ],
       "retake_flagged_in_product": 0,
-      "mean_ocr_confidence": 84.17,
+      "mean_ocr_confidence": 91.8,
       "scripts_detected": [
         "latin"
       ],
       "timings_ms": {
-        "preprocess_ms": 9698.0,
-        "ocr_ms": 80.5,
-        "rule_engine_ms": 1.9,
-        "total_ms": 9780.4
+        "preprocess_ms": 3849.9,
+        "ocr_ms": 59198.8,
+        "rule_engine_ms": 1.2,
+        "total_ms": 63049.9
       },
       "product_accuracy_pct": 100.0,
       "matched_of_evaluated": "4/4",
@@ -364,7 +640,7 @@
         },
         "manufacturer_name": {
           "expected": "HALDIRAM FOODS INTERNATIONAL PVT LTD",
-          "predicted": "HALDIRAM FOODS INTERNATIONAL PVT.LTD.",
+          "predicted": "HALDIRAM FOODS INTERNATIONAL PVT. LTD.",
           "matched": true,
           "legacy_match": true
         },
@@ -387,21 +663,65 @@
       "product_name": "Dabur Red Toothpaste",
       "dataset_tier": "baseline_28",
       "images_evaluated": 3,
+      "image_timings": [
+        {
+          "image_id": "R1-IMG-07",
+          "decode_validate_ms": 6.5,
+          "quality_preprocessing_ms": 463.0,
+          "status": "READY",
+          "engine": "PaddleOCR 3.8 (PP-OCRv5 mobile)",
+          "cache_hits": 0,
+          "detection_ms": 383.4,
+          "recognition_ms": 1179.7,
+          "ocr_wall_ms": 5602.5,
+          "declaration_ms": 3.1,
+          "serialization_ms": 0.2,
+          "total_ms": 6082.0
+        },
+        {
+          "image_id": "R1-IMG-08",
+          "decode_validate_ms": 31.0,
+          "quality_preprocessing_ms": 2092.1,
+          "status": "READY",
+          "engine": "PaddleOCR (RapidOCR local ONNX)",
+          "cache_hits": 0,
+          "detection_ms": null,
+          "recognition_ms": null,
+          "ocr_wall_ms": 63076.8,
+          "declaration_ms": 49.2,
+          "serialization_ms": 0.8,
+          "total_ms": 65270.1
+        },
+        {
+          "image_id": "R1-IMG-09",
+          "decode_validate_ms": 8.6,
+          "quality_preprocessing_ms": 452.4,
+          "status": "READY",
+          "engine": "PaddleOCR (RapidOCR local ONNX)",
+          "cache_hits": 0,
+          "detection_ms": null,
+          "recognition_ms": null,
+          "ocr_wall_ms": 12012.3,
+          "declaration_ms": 9.8,
+          "serialization_ms": 0.3,
+          "total_ms": 12492.0
+        }
+      ],
       "image_paths": [
         "frontend/public/sample-batch/sample-03-dabur-red/front.jpg",
         "frontend/public/sample-batch/sample-03-dabur-red/back.jpg",
         "frontend/public/sample-batch/sample-03-dabur-red/side.jpg"
       ],
-      "retake_flagged_in_product": 1,
-      "mean_ocr_confidence": 85.08,
+      "retake_flagged_in_product": 0,
+      "mean_ocr_confidence": 88.0,
       "scripts_detected": [
         "latin"
       ],
       "timings_ms": {
-        "preprocess_ms": 6194.6,
-        "ocr_ms": 22.5,
-        "rule_engine_ms": 1.9,
-        "total_ms": 6219.0
+        "preprocess_ms": 3007.5,
+        "ocr_ms": 80651.2,
+        "rule_engine_ms": 1.7,
+        "total_ms": 83660.4
       },
       "product_accuracy_pct": 100.0,
       "matched_of_evaluated": "7/7",
@@ -455,28 +775,72 @@
       "product_name": "Bisleri Packaged Drinking Water (500 ml)",
       "dataset_tier": "baseline_28",
       "images_evaluated": 3,
+      "image_timings": [
+        {
+          "image_id": "R1-IMG-10",
+          "decode_validate_ms": 9.1,
+          "quality_preprocessing_ms": 578.8,
+          "status": "READY",
+          "engine": "PaddleOCR 3.8 (PP-OCRv5 mobile)",
+          "cache_hits": 0,
+          "detection_ms": 456.9,
+          "recognition_ms": 1964.5,
+          "ocr_wall_ms": 21470.9,
+          "declaration_ms": 2.2,
+          "serialization_ms": 0.4,
+          "total_ms": 22069.7
+        },
+        {
+          "image_id": "R1-IMG-11",
+          "decode_validate_ms": 28.4,
+          "quality_preprocessing_ms": 1579.4,
+          "status": "READY",
+          "engine": "PaddleOCR 3.8 (PP-OCRv5 mobile) + RapidOCR",
+          "cache_hits": 0,
+          "detection_ms": 795.2,
+          "recognition_ms": 1646.4,
+          "ocr_wall_ms": 51685.5,
+          "declaration_ms": 2470.8,
+          "serialization_ms": 1.8,
+          "total_ms": 55781.7
+        },
+        {
+          "image_id": "R1-IMG-12",
+          "decode_validate_ms": 20.0,
+          "quality_preprocessing_ms": 1213.3,
+          "status": "READY",
+          "engine": "PaddleOCR 3.8 (PP-OCRv5 mobile) + RapidOCR",
+          "cache_hits": 0,
+          "detection_ms": 426.4,
+          "recognition_ms": 2437.9,
+          "ocr_wall_ms": 12808.4,
+          "declaration_ms": 1.5,
+          "serialization_ms": 0.2,
+          "total_ms": 14053.9
+        }
+      ],
       "image_paths": [
         "frontend/public/sample-batch/sample-04-bisleri/front.jpg",
         "frontend/public/sample-batch/sample-04-bisleri/back.jpg",
         "frontend/public/sample-batch/sample-04-bisleri/side.jpg"
       ],
       "retake_flagged_in_product": 1,
-      "mean_ocr_confidence": 80.52,
+      "mean_ocr_confidence": 86.73,
       "scripts_detected": [
         "latin"
       ],
       "timings_ms": {
-        "preprocess_ms": 15449.0,
-        "ocr_ms": 23.8,
-        "rule_engine_ms": 1.5,
-        "total_ms": 15474.3
+        "preprocess_ms": 3371.5,
+        "ocr_ms": 85938.1,
+        "rule_engine_ms": 1.4,
+        "total_ms": 89311.0
       },
       "product_accuracy_pct": 66.67,
       "matched_of_evaluated": "2/3",
       "field_checks": {
         "product_name": {
           "expected": "BISLERI PACKAGED DRINKING WATER",
-          "predicted": "PACKAGED DRINKING WATER OZONISED",
+          "predicted": "PACKAGED DRINKING WATER",
           "matched": false,
           "legacy_match": true
         },
@@ -499,33 +863,64 @@
       "product_name": "Mysore Sandal Soap",
       "dataset_tier": "baseline_28",
       "images_evaluated": 2,
+      "image_timings": [
+        {
+          "image_id": "R1-IMG-13",
+          "decode_validate_ms": 18.8,
+          "quality_preprocessing_ms": 852.7,
+          "status": "READY",
+          "engine": "PaddleOCR 3.8 (PP-OCRv5 mobile) + RapidOCR",
+          "cache_hits": 0,
+          "detection_ms": 525.5,
+          "recognition_ms": 399.6,
+          "ocr_wall_ms": 3143.8,
+          "declaration_ms": 1.4,
+          "serialization_ms": 0.2,
+          "total_ms": 4025.9
+        },
+        {
+          "image_id": "R1-IMG-14",
+          "decode_validate_ms": 18.2,
+          "quality_preprocessing_ms": 1121.0,
+          "status": "READY",
+          "engine": "PaddleOCR 3.8 (PP-OCRv5 mobile)",
+          "cache_hits": 0,
+          "detection_ms": 528.9,
+          "recognition_ms": 4558.5,
+          "ocr_wall_ms": 16400.5,
+          "declaration_ms": 10.5,
+          "serialization_ms": 0.3,
+          "total_ms": 17563.1
+        }
+      ],
       "image_paths": [
         "frontend/public/sample-batch/sample-05-mysore-sandal/front.jpg",
         "frontend/public/sample-batch/sample-05-mysore-sandal/back.jpg"
       ],
       "retake_flagged_in_product": 0,
-      "mean_ocr_confidence": 83.72,
+      "mean_ocr_confidence": 96.78,
       "scripts_detected": [
-        "latin"
+        "latin",
+        "mixed"
       ],
       "timings_ms": {
-        "preprocess_ms": 11018.6,
-        "ocr_ms": 16.9,
-        "rule_engine_ms": 1.5,
-        "total_ms": 11037.0
+        "preprocess_ms": 1973.7,
+        "ocr_ms": 19523.5,
+        "rule_engine_ms": 1.0,
+        "total_ms": 21498.2
       },
-      "product_accuracy_pct": 71.43,
-      "matched_of_evaluated": "5/7",
+      "product_accuracy_pct": 57.14,
+      "matched_of_evaluated": "4/7",
       "field_checks": {
         "product_name": {
           "expected": "MYSORE SANDAL",
-          "predicted": "MYSORE SANDAL SOOP",
+          "predicted": "MYSORE SOAP",
           "matched": false,
           "legacy_match": true
         },
         "manufacturer_name": {
           "expected": "KARNATAKA SOAPS",
-          "predicted": "KARNATAKA SOAPS &DETERGENTS LTD.",
+          "predicted": "KARNATAKA SOAPS & DETERGENTS LTD.",
           "matched": false,
           "legacy_match": true
         },
@@ -537,9 +932,9 @@
         },
         "mrp": {
           "expected": "INR 42.00",
-          "predicted": "INR 42.00",
-          "matched": true,
-          "legacy_match": true
+          "predicted": "INR 742.00",
+          "matched": false,
+          "legacy_match": false
         },
         "unit_sale_price": {
           "expected": "INR 0.56 per g",
@@ -555,7 +950,7 @@
         },
         "consumer_care_phone": {
           "expected": "1800 425 1103",
-          "predicted": "18004251103",
+          "predicted": "1800 425 1103",
           "matched": true,
           "legacy_match": true
         }
@@ -566,27 +961,57 @@
       "product_name": "The Naturik Co. Protein Rich Ragi Cheela Mix (250 g)",
       "dataset_tier": "baseline_28",
       "images_evaluated": 2,
+      "image_timings": [
+        {
+          "image_id": "R1-IMG-15",
+          "decode_validate_ms": 30.7,
+          "quality_preprocessing_ms": 991.3,
+          "status": "READY",
+          "engine": "PaddleOCR 3.8 (PP-OCRv5 mobile)",
+          "cache_hits": 0,
+          "detection_ms": 754.3,
+          "recognition_ms": 1834.7,
+          "ocr_wall_ms": 20235.2,
+          "declaration_ms": 4.1,
+          "serialization_ms": 0.3,
+          "total_ms": 21278.5
+        },
+        {
+          "image_id": "R1-IMG-16",
+          "decode_validate_ms": 49.6,
+          "quality_preprocessing_ms": 2206.7,
+          "status": "READY",
+          "engine": "PaddleOCR (RapidOCR local ONNX)",
+          "cache_hits": 0,
+          "detection_ms": null,
+          "recognition_ms": null,
+          "ocr_wall_ms": 70864.6,
+          "declaration_ms": 14.8,
+          "serialization_ms": 0.4,
+          "total_ms": 73153.1
+        }
+      ],
       "image_paths": [
         "backend/storage/inspections/NYV-20261217-7BBDB4/raw/IMG-BBCDB36F_front.jpg",
         "backend/storage/inspections/NYV-20261217-7BBDB4/raw/IMG-8936249A_back.jpg"
       ],
       "retake_flagged_in_product": 0,
-      "mean_ocr_confidence": 84.38,
+      "mean_ocr_confidence": 90.98,
       "scripts_detected": [
         "latin"
       ],
       "timings_ms": {
-        "preprocess_ms": 14981.1,
-        "ocr_ms": 101.2,
-        "rule_engine_ms": 3.3,
-        "total_ms": 15085.6
+        "preprocess_ms": 3198.0,
+        "ocr_ms": 91075.0,
+        "rule_engine_ms": 1.1,
+        "total_ms": 94274.1
       },
       "product_accuracy_pct": 83.33,
       "matched_of_evaluated": "5/6",
       "field_checks": {
         "product_name": {
           "expected": "PROTEIN RICH RAGI CHEELA MIX",
-          "predicted": "ATURIK PROTEIN RICH RAGI CHEELA RAGI MIX",
+          "predicted": "ATURIK PROTEIN RICH RAGI CHEELA MIX",
           "matched": false,
           "legacy_match": true
         },
@@ -627,6 +1052,22 @@
       "product_name": "Lays Potato chips",
       "dataset_tier": "baseline_28",
       "images_evaluated": 1,
+      "image_timings": [
+        {
+          "image_id": "R1-IMG-17",
+          "decode_validate_ms": 18.6,
+          "quality_preprocessing_ms": 952.2,
+          "status": "READY",
+          "engine": "PaddleOCR (RapidOCR local ONNX)",
+          "cache_hits": 0,
+          "detection_ms": null,
+          "recognition_ms": null,
+          "ocr_wall_ms": 49827.9,
+          "declaration_ms": 24.5,
+          "serialization_ms": 0.4,
+          "total_ms": 50830.8
+        }
+      ],
       "image_paths": [
         "backend/storage/inspections/NYV-20261209-6278DF/raw/IMG-E0618A67_front.jpg"
       ],
@@ -636,10 +1077,10 @@
         "latin"
       ],
       "timings_ms": {
-        "preprocess_ms": 7474.9,
-        "ocr_ms": 7.7,
-        "rule_engine_ms": 2.2,
-        "total_ms": 7484.8
+        "preprocess_ms": 952.2,
+        "ocr_ms": 49817.1,
+        "rule_engine_ms": 1.1,
+        "total_ms": 50770.4
       },
       "product_accuracy_pct": 100.0,
       "matched_of_evaluated": "2/2",
@@ -663,28 +1104,58 @@
       "product_name": "ACT II Popcorn Kernels",
       "dataset_tier": "baseline_28",
       "images_evaluated": 2,
+      "image_timings": [
+        {
+          "image_id": "R1-IMG-18",
+          "decode_validate_ms": 8.0,
+          "quality_preprocessing_ms": 164.5,
+          "status": "READY",
+          "engine": "PaddleOCR 3.8 (PP-OCRv5 mobile)",
+          "cache_hits": 0,
+          "detection_ms": 569.6,
+          "recognition_ms": 1192.9,
+          "ocr_wall_ms": 14766.9,
+          "declaration_ms": 2.1,
+          "serialization_ms": 0.2,
+          "total_ms": 14950.1
+        },
+        {
+          "image_id": "R1-IMG-19",
+          "decode_validate_ms": 6.9,
+          "quality_preprocessing_ms": 174.6,
+          "status": "READY",
+          "engine": "PaddleOCR 3.8 (PP-OCRv5 mobile) + RapidOCR",
+          "cache_hits": 0,
+          "detection_ms": 260.5,
+          "recognition_ms": 2432.2,
+          "ocr_wall_ms": 9953.3,
+          "declaration_ms": 2.5,
+          "serialization_ms": 0.2,
+          "total_ms": 10143.0
+        }
+      ],
       "image_paths": [
         "backend/storage/inspections/NYV-20261216-0FC80A/raw/IMG-54AE4800_front.png",
         "backend/storage/inspections/NYV-20261216-0FC80A/raw/IMG-35E820E8_back.png"
       ],
       "retake_flagged_in_product": 0,
-      "mean_ocr_confidence": 73.65,
+      "mean_ocr_confidence": 85.31,
       "scripts_detected": [
         "latin"
       ],
       "timings_ms": {
-        "preprocess_ms": 1438.6,
-        "ocr_ms": 6.1,
-        "rule_engine_ms": 1.5,
-        "total_ms": 1446.2
+        "preprocess_ms": 339.1,
+        "ocr_ms": 24705.8,
+        "rule_engine_ms": 0.7,
+        "total_ms": 25045.6
       },
-      "product_accuracy_pct": 100.0,
-      "matched_of_evaluated": "1/1",
+      "product_accuracy_pct": 0.0,
+      "matched_of_evaluated": "0/1",
       "field_checks": {
         "product_name": {
           "expected": "POPCORN KERNELS",
-          "predicted": "POPCORN KERNELS",
-          "matched": true,
+          "predicted": "ACTI POPCORN KERNELS",
+          "matched": false,
           "legacy_match": true
         }
       }
@@ -694,20 +1165,50 @@
       "product_name": "Kellogg's Multigrain Chocos",
       "dataset_tier": "baseline_28",
       "images_evaluated": 2,
+      "image_timings": [
+        {
+          "image_id": "R1-IMG-20",
+          "decode_validate_ms": 11.1,
+          "quality_preprocessing_ms": 285.1,
+          "status": "READY",
+          "engine": "PaddleOCR 3.8 (PP-OCRv5 mobile)",
+          "cache_hits": 0,
+          "detection_ms": 533.8,
+          "recognition_ms": 2111.2,
+          "ocr_wall_ms": 12689.5,
+          "declaration_ms": 3.1,
+          "serialization_ms": 0.2,
+          "total_ms": 12996.5
+        },
+        {
+          "image_id": "R1-IMG-21",
+          "decode_validate_ms": 12.7,
+          "quality_preprocessing_ms": 334.9,
+          "status": "READY",
+          "engine": "PaddleOCR 3.8 (PP-OCRv5 mobile) + RapidOCR",
+          "cache_hits": 0,
+          "detection_ms": 438.0,
+          "recognition_ms": 13746.3,
+          "ocr_wall_ms": 56191.3,
+          "declaration_ms": 31.9,
+          "serialization_ms": 0.4,
+          "total_ms": 56578.1
+        }
+      ],
       "image_paths": [
         "backend/storage/inspections/NYV-20261216-647A64/raw/IMG-0D5DCA69_front.png",
         "backend/storage/inspections/NYV-20261216-647A64/raw/IMG-22B19180_back.png"
       ],
       "retake_flagged_in_product": 0,
-      "mean_ocr_confidence": 69.87,
+      "mean_ocr_confidence": 80.13,
       "scripts_detected": [
         "latin"
       ],
       "timings_ms": {
-        "preprocess_ms": 2892.2,
-        "ocr_ms": 8.2,
-        "rule_engine_ms": 1.4,
-        "total_ms": 2901.8
+        "preprocess_ms": 620.0,
+        "ocr_ms": 68850.3,
+        "rule_engine_ms": 1.2,
+        "total_ms": 69471.5
       },
       "product_accuracy_pct": 100.0,
       "matched_of_evaluated": "3/3",
@@ -737,23 +1238,53 @@
       "product_name": "Sunfeast YiPPee! Noodles",
       "dataset_tier": "baseline_28",
       "images_evaluated": 2,
+      "image_timings": [
+        {
+          "image_id": "R1-IMG-22",
+          "decode_validate_ms": 12.6,
+          "quality_preprocessing_ms": 297.5,
+          "status": "READY",
+          "engine": "PaddleOCR 3.8 (PP-OCRv5 mobile)",
+          "cache_hits": 0,
+          "detection_ms": 694.0,
+          "recognition_ms": 1712.0,
+          "ocr_wall_ms": 13487.6,
+          "declaration_ms": 5.5,
+          "serialization_ms": 0.3,
+          "total_ms": 13811.6
+        },
+        {
+          "image_id": "R1-IMG-23",
+          "decode_validate_ms": 13.4,
+          "quality_preprocessing_ms": 488.6,
+          "status": "READY",
+          "engine": "PaddleOCR 3.8 (PP-OCRv5 mobile) + RapidOCR",
+          "cache_hits": 0,
+          "detection_ms": 1035.0,
+          "recognition_ms": 9575.5,
+          "ocr_wall_ms": 47314.0,
+          "declaration_ms": 49.4,
+          "serialization_ms": 0.9,
+          "total_ms": 47879.5
+        }
+      ],
       "image_paths": [
         "backend/storage/inspections/NYV-20261216-7AB4E8/raw/IMG-5C75FE9B_front.png",
         "backend/storage/inspections/NYV-20261216-7AB4E8/raw/IMG-00DD8CC2_back.png"
       ],
       "retake_flagged_in_product": 0,
-      "mean_ocr_confidence": 76.23,
+      "mean_ocr_confidence": 89.07,
       "scripts_detected": [
         "latin"
       ],
       "timings_ms": {
-        "preprocess_ms": 2312.0,
-        "ocr_ms": 6.7,
+        "preprocess_ms": 786.1,
+        "ocr_ms": 60744.9,
         "rule_engine_ms": 1.3,
-        "total_ms": 2320.0
+        "total_ms": 61532.3
       },
-      "product_accuracy_pct": 100.0,
-      "matched_of_evaluated": "4/4",
+      "product_accuracy_pct": 75.0,
+      "matched_of_evaluated": "3/4",
       "field_checks": {
         "product_name": {
           "expected": "NOODLES",
@@ -775,9 +1306,9 @@
         },
         "mrp": {
           "expected": "INR 75.00",
-          "predicted": "INR 75.00",
-          "matched": true,
-          "legacy_match": true
+          "predicted": null,
+          "matched": false,
+          "legacy_match": false
         }
       }
     },
@@ -786,21 +1317,65 @@
       "product_name": "Nestle Ceregrow Multigrain Cereal",
       "dataset_tier": "baseline_28",
       "images_evaluated": 3,
+      "image_timings": [
+        {
+          "image_id": "R1-IMG-24",
+          "decode_validate_ms": 6.0,
+          "quality_preprocessing_ms": 183.4,
+          "status": "READY",
+          "engine": "PaddleOCR 3.8 (PP-OCRv5 mobile)",
+          "cache_hits": 0,
+          "detection_ms": 826.4,
+          "recognition_ms": 984.6,
+          "ocr_wall_ms": 5651.7,
+          "declaration_ms": 3.2,
+          "serialization_ms": 0.3,
+          "total_ms": 5857.0
+        },
+        {
+          "image_id": "R1-IMG-25",
+          "decode_validate_ms": 24.4,
+          "quality_preprocessing_ms": 544.9,
+          "status": "READY",
+          "engine": "PaddleOCR 3.8 (PP-OCRv5 mobile)",
+          "cache_hits": 0,
+          "detection_ms": 682.7,
+          "recognition_ms": 4592.9,
+          "ocr_wall_ms": 18774.8,
+          "declaration_ms": 9.5,
+          "serialization_ms": 0.3,
+          "total_ms": 19364.2
+        },
+        {
+          "image_id": "R1-IMG-26",
+          "decode_validate_ms": 7.5,
+          "quality_preprocessing_ms": 156.1,
+          "status": "READY",
+          "engine": "PaddleOCR 3.8 (PP-OCRv5 mobile) + RapidOCR",
+          "cache_hits": 0,
+          "detection_ms": 462.7,
+          "recognition_ms": 9716.8,
+          "ocr_wall_ms": 21411.1,
+          "declaration_ms": 24.2,
+          "serialization_ms": 0.2,
+          "total_ms": 21608.3
+        }
+      ],
       "image_paths": [
         "backend/storage/inspections/NYV-20261216-8871DD/raw/IMG-FF85BBDF_front.png",
         "backend/storage/inspections/NYV-20261216-8871DD/raw/IMG-B6251B23_back.png",
         "backend/storage/inspections/NYV-20261216-8871DD/raw/IMG-1AFB0076_side.png"
       ],
       "retake_flagged_in_product": 0,
-      "mean_ocr_confidence": 75.79,
+      "mean_ocr_confidence": 86.19,
       "scripts_detected": [
         "latin"
       ],
       "timings_ms": {
-        "preprocess_ms": 1564.7,
-        "ocr_ms": 16.9,
-        "rule_engine_ms": 1.8,
-        "total_ms": 1583.4
+        "preprocess_ms": 884.4,
+        "ocr_ms": 45800.9,
+        "rule_engine_ms": 1.2,
+        "total_ms": 46686.5
       },
       "product_accuracy_pct": 75.0,
       "matched_of_evaluated": "3/4",
@@ -825,7 +1400,7 @@
         },
         "consumer_care_phone": {
           "expected": "1800 103 1947",
-          "predicted": "18001031947",
+          "predicted": "1800 103 1947",
           "matched": true,
           "legacy_match": true
         }
@@ -836,20 +1411,50 @@
       "product_name": "Britannia Marie Gold",
       "dataset_tier": "baseline_28",
       "images_evaluated": 2,
+      "image_timings": [
+        {
+          "image_id": "R1-IMG-27",
+          "decode_validate_ms": 8.4,
+          "quality_preprocessing_ms": 178.7,
+          "status": "READY",
+          "engine": "PaddleOCR 3.8 (PP-OCRv5 mobile) + RapidOCR",
+          "cache_hits": 0,
+          "detection_ms": 596.4,
+          "recognition_ms": 1692.9,
+          "ocr_wall_ms": 5064.5,
+          "declaration_ms": 4.8,
+          "serialization_ms": 0.3,
+          "total_ms": 5262.2
+        },
+        {
+          "image_id": "R1-IMG-28",
+          "decode_validate_ms": 8.9,
+          "quality_preprocessing_ms": 298.6,
+          "status": "READY",
+          "engine": "PaddleOCR (RapidOCR local ONNX)",
+          "cache_hits": 0,
+          "detection_ms": null,
+          "recognition_ms": null,
+          "ocr_wall_ms": 49195.9,
+          "declaration_ms": 15.1,
+          "serialization_ms": 0.3,
+          "total_ms": 49527.0
+        }
+      ],
       "image_paths": [
         "backend/storage/inspections/NYV-20261214-E3B9BA/raw/IMG-14B700A3_front.png",
         "backend/storage/inspections/NYV-20261214-E3B9BA/raw/IMG-2B64FADC_back.png"
       ],
       "retake_flagged_in_product": 0,
-      "mean_ocr_confidence": 75.22,
+      "mean_ocr_confidence": 78.25,
       "scripts_detected": [
         "latin"
       ],
       "timings_ms": {
-        "preprocess_ms": 868.4,
-        "ocr_ms": 16.3,
-        "rule_engine_ms": 4.9,
-        "total_ms": 889.6
+        "preprocess_ms": 477.3,
+        "ocr_ms": 54243.3,
+        "rule_engine_ms": 1.2,
+        "total_ms": 54721.8
       },
       "product_accuracy_pct": 50.0,
       "matched_of_evaluated": "1/2",
@@ -873,21 +1478,65 @@
       "product_name": "Lay's Hot Chips Style Asian Fiery Chilli",
       "dataset_tier": "extended_37",
       "images_evaluated": 3,
+      "image_timings": [
+        {
+          "image_id": "R1-IMG-29",
+          "decode_validate_ms": 23.0,
+          "quality_preprocessing_ms": 723.2,
+          "status": "READY",
+          "engine": "PaddleOCR (RapidOCR local ONNX)",
+          "cache_hits": 0,
+          "detection_ms": null,
+          "recognition_ms": null,
+          "ocr_wall_ms": 27461.2,
+          "declaration_ms": 5.7,
+          "serialization_ms": 0.6,
+          "total_ms": 28221.4
+        },
+        {
+          "image_id": "R1-IMG-30",
+          "decode_validate_ms": 46.1,
+          "quality_preprocessing_ms": 1239.7,
+          "status": "READY",
+          "engine": "PaddleOCR 3.8 (PP-OCRv5 mobile) + RapidOCR",
+          "cache_hits": 0,
+          "detection_ms": 449.7,
+          "recognition_ms": 1686.9,
+          "ocr_wall_ms": 34728.9,
+          "declaration_ms": 11.2,
+          "serialization_ms": 0.3,
+          "total_ms": 36048.8
+        },
+        {
+          "image_id": "R1-IMG-31",
+          "decode_validate_ms": 21.4,
+          "quality_preprocessing_ms": 1159.2,
+          "status": "READY",
+          "engine": "PaddleOCR 3.8 (PP-OCRv5 mobile) + RapidOCR",
+          "cache_hits": 0,
+          "detection_ms": 394.8,
+          "recognition_ms": 4658.4,
+          "ocr_wall_ms": 35857.9,
+          "declaration_ms": 3194.2,
+          "serialization_ms": 0.6,
+          "total_ms": 40252.3
+        }
+      ],
       "image_paths": [
         "backend/storage/inspections/NYV-20261218-C0B3EC/raw/IMG-4F98566B_front.jpg",
         "backend/storage/inspections/NYV-20261218-C0B3EC/raw/IMG-6CAA6605_back.jpg",
         "backend/storage/inspections/NYV-20261218-C0B3EC/raw/IMG-C752892F_side.jpg"
       ],
       "retake_flagged_in_product": 0,
-      "mean_ocr_confidence": 76.75,
+      "mean_ocr_confidence": 83.03,
       "scripts_detected": [
         "latin"
       ],
       "timings_ms": {
-        "preprocess_ms": 4847.5,
-        "ocr_ms": 39.8,
-        "rule_engine_ms": 2.6,
-        "total_ms": 4889.9
+        "preprocess_ms": 3122.1,
+        "ocr_ms": 97990.3,
+        "rule_engine_ms": 1.7,
+        "total_ms": 101114.1
       },
       "product_accuracy_pct": 50.0,
       "matched_of_evaluated": "2/4",
@@ -900,9 +1549,9 @@
         },
         "manufacturer_name": {
           "expected": "PEPSICO INDIA HOLDINGS PVT LTD",
-          "predicted": "PEPSICO INDIA HOLDINGS PVT LTD.",
-          "matched": true,
-          "legacy_match": true
+          "predicted": "VISTWWW.PEPSICO INDIA FIND US ON: 983259",
+          "matched": false,
+          "legacy_match": false
         },
         "mrp": {
           "expected": "INR 10.00",
@@ -912,9 +1561,9 @@
         },
         "consumer_care_phone": {
           "expected": "1800224020",
-          "predicted": "1800224024",
-          "matched": false,
-          "legacy_match": false
+          "predicted": "1800224020",
+          "matched": true,
+          "legacy_match": true
         }
       }
     },
@@ -923,24 +1572,68 @@
       "product_name": "Sprite 250 ml",
       "dataset_tier": "extended_37",
       "images_evaluated": 3,
+      "image_timings": [
+        {
+          "image_id": "R1-IMG-32",
+          "decode_validate_ms": 34.8,
+          "quality_preprocessing_ms": 2225.8,
+          "status": "READY",
+          "engine": "PaddleOCR 3.8 (PP-OCRv5 mobile) + RapidOCR",
+          "cache_hits": 0,
+          "detection_ms": 408.0,
+          "recognition_ms": 136.1,
+          "ocr_wall_ms": 14328.3,
+          "declaration_ms": 2.3,
+          "serialization_ms": 0.8,
+          "total_ms": 16621.9
+        },
+        {
+          "image_id": "R1-IMG-33",
+          "decode_validate_ms": 36.8,
+          "quality_preprocessing_ms": 1513.6,
+          "status": "READY",
+          "engine": "PaddleOCR 3.8 (PP-OCRv5 mobile) + RapidOCR",
+          "cache_hits": 0,
+          "detection_ms": 320.8,
+          "recognition_ms": 102.1,
+          "ocr_wall_ms": 15272.8,
+          "declaration_ms": 2.4,
+          "serialization_ms": 0.9,
+          "total_ms": 16849.8
+        },
+        {
+          "image_id": "R1-IMG-34",
+          "decode_validate_ms": 28.3,
+          "quality_preprocessing_ms": 1978.8,
+          "status": "READY",
+          "engine": "PaddleOCR 3.8 (PP-OCRv5 mobile) + RapidOCR",
+          "cache_hits": 0,
+          "detection_ms": 278.0,
+          "recognition_ms": 81.5,
+          "ocr_wall_ms": 13799.7,
+          "declaration_ms": 0.8,
+          "serialization_ms": 0.3,
+          "total_ms": 15823.7
+        }
+      ],
       "image_paths": [
         "backend/storage/inspections/NYV-20261218-D332C2/raw/IMG-68234361_front.jpg",
         "backend/storage/inspections/NYV-20261218-D332C2/raw/IMG-1D0E7FE6_back.jpg",
         "backend/storage/inspections/NYV-20261218-D332C2/raw/IMG-8CB5486D_side.jpg"
       ],
       "retake_flagged_in_product": 0,
-      "mean_ocr_confidence": 68.8,
+      "mean_ocr_confidence": 88.3,
       "scripts_detected": [
         "latin"
       ],
       "timings_ms": {
-        "preprocess_ms": 6646.5,
-        "ocr_ms": 38.9,
+        "preprocess_ms": 5718.2,
+        "ocr_ms": 43367.1,
         "rule_engine_ms": 1.8,
-        "total_ms": 6687.2
+        "total_ms": 49087.1
       },
-      "product_accuracy_pct": 100.0,
-      "matched_of_evaluated": "3/3",
+      "product_accuracy_pct": 66.67,
+      "matched_of_evaluated": "2/3",
       "field_checks": {
         "product_name": {
           "expected": "SPRITE",
@@ -956,9 +1649,9 @@
         },
         "mrp": {
           "expected": "INR 10.00",
-          "predicted": "INR 10.00",
-          "matched": true,
-          "legacy_match": true
+          "predicted": "INR 710.00",
+          "matched": false,
+          "legacy_match": false
         }
       }
     },
@@ -967,27 +1660,57 @@
       "product_name": "DesiNutri Multi Millet Khichdi (450 g)",
       "dataset_tier": "extended_37",
       "images_evaluated": 2,
+      "image_timings": [
+        {
+          "image_id": "R1-IMG-35",
+          "decode_validate_ms": 16.4,
+          "quality_preprocessing_ms": 596.9,
+          "status": "READY",
+          "engine": "PaddleOCR 3.8 (PP-OCRv5 mobile)",
+          "cache_hits": 0,
+          "detection_ms": 1315.6,
+          "recognition_ms": 981.4,
+          "ocr_wall_ms": 13489.1,
+          "declaration_ms": 6.4,
+          "serialization_ms": 0.7,
+          "total_ms": 14125.0
+        },
+        {
+          "image_id": "R1-IMG-36",
+          "decode_validate_ms": 14.3,
+          "quality_preprocessing_ms": 281.5,
+          "status": "READY",
+          "engine": "PaddleOCR 3.8 (PP-OCRv5 mobile)",
+          "cache_hits": 0,
+          "detection_ms": 395.1,
+          "recognition_ms": 7848.1,
+          "ocr_wall_ms": 17710.4,
+          "declaration_ms": 35.3,
+          "serialization_ms": 0.6,
+          "total_ms": 18058.3
+        }
+      ],
       "image_paths": [
         "backend/storage/inspections/NYV-20261218-2C1E1D/raw/IMG-351D9C80_front.png",
         "backend/storage/inspections/NYV-20261218-2C1E1D/raw/IMG-C54AC48F_back.png"
       ],
       "retake_flagged_in_product": 0,
-      "mean_ocr_confidence": 83.03,
+      "mean_ocr_confidence": 93.86,
       "scripts_detected": [
         "latin"
       ],
       "timings_ms": {
-        "preprocess_ms": 997.5,
-        "ocr_ms": 14.8,
-        "rule_engine_ms": 1.4,
-        "total_ms": 1013.7
+        "preprocess_ms": 878.4,
+        "ocr_ms": 31159.6,
+        "rule_engine_ms": 2.2,
+        "total_ms": 32040.2
       },
-      "product_accuracy_pct": 75.0,
-      "matched_of_evaluated": "3/4",
+      "product_accuracy_pct": 50.0,
+      "matched_of_evaluated": "2/4",
       "field_checks": {
         "product_name": {
           "expected": "DESI NUTRI MULTI MILLET KHICHDI",
-          "predicted": "DESI NUTRI MILLETS MULTI KHICHDI MILLET GOODNESS,HOMESTYLE COMFORT READY TO SOURCEOF COOK PROTEIN",
+          "predicted": "DESI NUTRI MULTI MILLET KHICHDI COOK PROTEIN",
           "matched": false,
           "legacy_match": true
         },
@@ -999,15 +1722,15 @@
         },
         "consumer_care_phone": {
           "expected": "+91 9154803815",
-          "predicted": "+919154803815",
+          "predicted": "+91 9154803815",
           "matched": true,
           "legacy_match": true
         },
         "manufacturer_name": {
           "expected": "DESINUTRI FOODS PRIVATE LIMITED",
-          "predicted": "DESINUTRI FOODS PRIVATE LIMITED",
-          "matched": true,
-          "legacy_match": true
+          "predicted": null,
+          "matched": false,
+          "legacy_match": false
         }
       }
     },
@@ -1016,26 +1739,42 @@
       "product_name": "Lay's Hot Chips Style (Live Camera Front)",
       "dataset_tier": "extended_37",
       "images_evaluated": 1,
+      "image_timings": [
+        {
+          "image_id": "R1-IMG-37",
+          "decode_validate_ms": 23.5,
+          "quality_preprocessing_ms": 1336.3,
+          "status": "READY",
+          "engine": "PaddleOCR 3.8 (PP-OCRv5 mobile) + RapidOCR",
+          "cache_hits": 0,
+          "detection_ms": 515.4,
+          "recognition_ms": 295.2,
+          "ocr_wall_ms": 16695.0,
+          "declaration_ms": 3.1,
+          "serialization_ms": 0.7,
+          "total_ms": 18074.1
+        }
+      ],
       "image_paths": [
         "backend/storage/inspections/NYV-20261218-F60D34/raw/IMG-5D9FCE97_front.jpg"
       ],
       "retake_flagged_in_product": 0,
-      "mean_ocr_confidence": 56.26,
+      "mean_ocr_confidence": 74.76,
       "scripts_detected": [
         "latin"
       ],
       "timings_ms": {
-        "preprocess_ms": 1813.7,
-        "ocr_ms": 13.2,
-        "rule_engine_ms": 1.1,
-        "total_ms": 1828.0
+        "preprocess_ms": 1336.3,
+        "ocr_ms": 16685.1,
+        "rule_engine_ms": 1.9,
+        "total_ms": 18023.3
       },
       "product_accuracy_pct": 0.0,
       "matched_of_evaluated": "0/1",
       "field_checks": {
         "product_name": {
           "expected": "LAYS ASIAN FIERY CHILLI",
-          "predicted": "AYS HOT ASIAN FIERYCHE",
+          "predicted": "LAYS HOT CHIPSYI ASIANFIERYCHE",
           "matched": false,
           "legacy_match": false
         }
