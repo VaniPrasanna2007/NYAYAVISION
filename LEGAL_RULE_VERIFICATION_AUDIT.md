@@ -6,7 +6,40 @@
 **Knowledge Pack:** `backend/app/knowledge_base/mvp_rules_subset.json` (`rule_set_version: "1.1.0-gazette-verified"`)  
 **Audit Date:** 2026-12-19  
 
-> **CRITICAL LEGAL SAFEGUARD:** Technical source verification by AI engineering confirms exact provenance against preserved official Gazette PDFs (`SOURCE_VERIFIED` / `APPLICABILITY_VERIFIED` at software-specification level). **It does NOT constitute qualified legal certification.** Every active rule in MongoDB and `mvp_rules_subset.json` strictly retains **`verification_status: "PENDING_LEGAL_REVIEW"`** until signed off by a qualified Legal Metrology / regulatory counsel. Never present unapproved provisions as legally certified.
+> **Controlling review note, 19 December 2026.** The following supplement takes precedence over legacy verification labels and examples below. All 14 active records remain PENDING_LEGAL_REVIEW. A hash match authenticates the local copy against the manifest only. Full consolidation and individual package applicability remain NOT VERIFIED.
+
+## Release review supplement
+
+All 14 PDFs match their manifest SHA-256 values. Section 1 below indexes publication and effective dates. Read dates with the following qualifications.
+
+- Documents 04 and 05 originally specified 1 April and 1 October 2022 respectively. The manifest dates are insufficient to reconstruct every postponement. Reconcile intermediate amending notifications before applying historical versions. Document 08 operates from 1 January 2024.
+- [2017 notification](https://consumeraffairs.gov.in/public/upload/files/8(xii)_0_1732871346.pdf) substitutes Rule 3 and the food carve-out in Rule 6(1)(a). [2023 notification](https://consumeraffairs.gov.in/public/upload/files/2023.10.6%20amendment%20in%20PCR_1732871982.pdf) modifies grouped packages and unit-price exceptions. Check each inner and outer pack and any other governing law.
+- [Pan masala amendment](https://consumeraffairs.gov.in/public/upload/files/2nd%20PCR%20Pan%20Masala_1764736734.pdf) applies from 1 February 2026. Do not infer exemption solely from weight. [2026 Gazette](https://egazette.gov.in/WriteReadData/2026/272105.pdf) sets 1 July 2027 for the e-commerce filter. Keep that separate from physical origin labelling. Document 13 permits specified bonded warehouse labelling before release. Document 14 adds Rule 6(4A)(d) and omits 6(8).
+- [FSSAI Labelling and Display consolidated reference, version IX](https://fssai.gov.in/docs/food-law/regulations/Comp_Labelling_Display_Version_IX_04_12_2026.pdf), regulations 5(1), 5(7)-(11), 6 and 8. Check food name, brand owner and operator roles separately. Regulation 5(8) directs quantity, retail price and consumer care to Legal Metrology. Under 5(10), distinguish manufacture/packing and expiry/use-by from supplemental best-before. Check product-specific exclusions, grouping, shelf life up to seven days and the under-30-square-centimetre provision with multi-unit marking. Check commencement against individual notifications before adjudication.
+
+### Decision sheet
+
+Use section 4 for detailed sources, detection logic and exceptions. Each source number below points to section 1. Every row requires a signed decision with reviewer name, professional qualification or registration, date, applicable product and pack, notification chain, sample evidence and any conditions. Record APPROVED_BY_QUALIFIED_REVIEWER, REQUIRES_AMENDMENT or NOT_APPLICABLE with reasons. Record SOURCE_VERIFIED and APPLICABILITY_VERIFIED separately only upon completion of each check. Blank cells indicate no decision. Approval is BLOCKED.
+
+| Provision | Sources | Check, limits and evidence required | Decision | Name and qualification | Date and signature |
+|---|---|---|---|---|---|
+| 3 | 02 | Determine retail scope from quantity, commodity, buyer and invoice. Check bulk thresholds and qualifying industrial or institutional use. | | | |
+| 6(1)(a) | 01,02 | Compare named party and address with role and PIN. For food apply FSSAI 5(7). Confirm actual operator from records. | | | |
+| 6(1)(aa) | 02,13 | For imports read origin and verify import documents and release stage. Exclude domestic products. | | | |
+| 6(1)(b) | 01,08 | Read generic identity separately from brand. Check assortment, inner units and food-specific naming. | | | |
+| 6(1)(c) | 01,02 | Read unit and quantity after scope check. Verify actual contents by prescribed physical test. | | | |
+| 6(1)(d) | 01,04 | Read month/year and check alternate law, spare parts and food date exceptions. Inspect original stamp. | | | |
+| 6(1)(da) | 02 | Establish perishability and governing law. Inspect expiry and use-by, storage conditions and lot records. | | | |
+| 6(1)(e) | 01,02,04 | Read maximum price and currency. Check excise and exemption context. Review tax wording in force before flagging. Obtain bill for actual sale. | | | |
+| 6(2) | 01,02 | Inspect contact details across all panels, including applicability of email. Verify reachability separately. | | | |
+| 6(11) | 04,05,07,08 | Check price basis and rounding. Verify equal-price and combination/group/multi-piece exceptions. | | | |
+| 7 | 01,02,03 | Measure display area, letter size and printing method on package. Check FSSAI 6 cross-reference. | | | |
+| 9 | 01,02 | Inspect contrast, placement, language and wrapper visibility directly. Blur alone cannot decide. | | | |
+| 26 | 01,08,10 | Verify commodity, threshold and exceptions including pan masala. Record package and sales context. | | | |
+| 6(4A) | 02,14 | Optional codes and cosmetic indicators. Inspect colour and placement. Apply separate food symbol rules. | | | |
+
+Unseen OCR text always requires original-panel confirmation. The controlled benchmark counts absence flags as review leads. A date stamp, transaction price, quantity or font-size dispute requires the relevant independent evidence.
+
 
 ---
 

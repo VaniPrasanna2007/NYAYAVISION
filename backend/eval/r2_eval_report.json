@@ -21,7 +21,9 @@
       "actual": "APPEARS_CORRECT",
       "match": true,
       "explanation_complete": true,
-      "legal_review_status": "PENDING_LEGAL_REVIEW"
+      "legal_review_status": "PENDING_LEGAL_REVIEW",
+      "label_positive": false,
+      "screen_positive": false
     },
     {
       "case_id": "R2-02",
@@ -30,7 +32,9 @@
       "actual": "NOT_DETECTED",
       "match": true,
       "explanation_complete": true,
-      "legal_review_status": "PENDING_LEGAL_REVIEW"
+      "legal_review_status": "PENDING_LEGAL_REVIEW",
+      "label_positive": true,
+      "screen_positive": true
     },
     {
       "case_id": "R2-03",
@@ -39,7 +43,9 @@
       "actual": "POTENTIAL_ISSUE",
       "match": true,
       "explanation_complete": true,
-      "legal_review_status": "PENDING_LEGAL_REVIEW"
+      "legal_review_status": "PENDING_LEGAL_REVIEW",
+      "label_positive": true,
+      "screen_positive": true
     },
     {
       "case_id": "R2-04",
@@ -48,7 +54,9 @@
       "actual": "NOT_DETECTED",
       "match": true,
       "explanation_complete": true,
-      "legal_review_status": "PENDING_LEGAL_REVIEW"
+      "legal_review_status": "PENDING_LEGAL_REVIEW",
+      "label_positive": true,
+      "screen_positive": true
     },
     {
       "case_id": "R2-05",
@@ -57,7 +65,9 @@
       "actual": "POTENTIAL_ISSUE",
       "match": true,
       "explanation_complete": true,
-      "legal_review_status": "PENDING_LEGAL_REVIEW"
+      "legal_review_status": "PENDING_LEGAL_REVIEW",
+      "label_positive": true,
+      "screen_positive": true
     },
     {
       "case_id": "R2-06",
@@ -66,7 +76,9 @@
       "actual": "NOT_APPLICABLE",
       "match": true,
       "explanation_complete": true,
-      "legal_review_status": "PENDING_LEGAL_REVIEW"
+      "legal_review_status": "PENDING_LEGAL_REVIEW",
+      "label_positive": false,
+      "screen_positive": false
     },
     {
       "case_id": "R2-07",
@@ -75,7 +87,9 @@
       "actual": "MANUAL_CHECK",
       "match": true,
       "explanation_complete": true,
-      "legal_review_status": "PENDING_LEGAL_REVIEW"
+      "legal_review_status": "PENDING_LEGAL_REVIEW",
+      "label_positive": false,
+      "screen_positive": false
     },
     {
       "case_id": "R2-08",
@@ -84,7 +98,9 @@
       "actual": "APPEARS_CORRECT",
       "match": true,
       "explanation_complete": true,
-      "legal_review_status": "PENDING_LEGAL_REVIEW"
+      "legal_review_status": "PENDING_LEGAL_REVIEW",
+      "label_positive": false,
+      "screen_positive": false
     },
     {
       "case_id": "R2-09",
@@ -93,7 +109,9 @@
       "actual": "NOT_APPLICABLE",
       "match": true,
       "explanation_complete": true,
-      "legal_review_status": "PENDING_LEGAL_REVIEW"
+      "legal_review_status": "PENDING_LEGAL_REVIEW",
+      "label_positive": false,
+      "screen_positive": false
     },
     {
       "case_id": "R2-10",
@@ -102,7 +120,9 @@
       "actual": "NOT_DETECTED",
       "match": true,
       "explanation_complete": true,
-      "legal_review_status": "PENDING_LEGAL_REVIEW"
+      "legal_review_status": "PENDING_LEGAL_REVIEW",
+      "label_positive": true,
+      "screen_positive": true
     },
     {
       "case_id": "R2-11",
@@ -111,7 +131,9 @@
       "actual": "APPEARS_CORRECT",
       "match": true,
       "explanation_complete": true,
-      "legal_review_status": "PENDING_LEGAL_REVIEW"
+      "legal_review_status": "PENDING_LEGAL_REVIEW",
+      "label_positive": false,
+      "screen_positive": false
     },
     {
       "case_id": "R2-12",
@@ -120,7 +142,9 @@
       "actual": "MANUAL_CHECK",
       "match": true,
       "explanation_complete": true,
-      "legal_review_status": "PENDING_LEGAL_REVIEW"
+      "legal_review_status": "PENDING_LEGAL_REVIEW",
+      "label_positive": false,
+      "screen_positive": false
     },
     {
       "case_id": "R2-13",
@@ -129,7 +153,9 @@
       "actual": "MANUAL_CHECK",
       "match": true,
       "explanation_complete": true,
-      "legal_review_status": "PENDING_LEGAL_REVIEW"
+      "legal_review_status": "PENDING_LEGAL_REVIEW",
+      "label_positive": false,
+      "screen_positive": false
     },
     {
       "case_id": "R2-14",
@@ -138,7 +164,9 @@
       "actual": "POTENTIAL_ISSUE",
       "match": true,
       "explanation_complete": true,
-      "legal_review_status": "PENDING_LEGAL_REVIEW"
+      "legal_review_status": "PENDING_LEGAL_REVIEW",
+      "label_positive": true,
+      "screen_positive": true
     },
     {
       "case_id": "R2-15",
@@ -147,7 +175,9 @@
       "actual": "NOT_DETECTED",
       "match": true,
       "explanation_complete": true,
-      "legal_review_status": "PENDING_LEGAL_REVIEW"
+      "legal_review_status": "PENDING_LEGAL_REVIEW",
+      "label_positive": true,
+      "screen_positive": true
     },
     {
       "case_id": "R2-16",
@@ -156,7 +186,9 @@
       "actual": "CONFLICT_DETECTED",
       "match": true,
       "explanation_complete": true,
-      "legal_review_status": "PENDING_LEGAL_REVIEW"
+      "legal_review_status": "PENDING_LEGAL_REVIEW",
+      "label_positive": true,
+      "screen_positive": true
     },
     {
       "case_id": "R2-17",
@@ -165,7 +197,9 @@
       "actual": "MANUAL_CHECK",
       "match": true,
       "explanation_complete": true,
-      "legal_review_status": "PENDING_LEGAL_REVIEW"
+      "legal_review_status": "PENDING_LEGAL_REVIEW",
+      "label_positive": false,
+      "screen_positive": false
     },
     {
       "case_id": "R2-18",
@@ -174,7 +208,9 @@
       "actual": "EVIDENCE_INSUFFICIENT",
       "match": true,
       "explanation_complete": true,
-      "legal_review_status": "PENDING_LEGAL_REVIEW"
+      "legal_review_status": "PENDING_LEGAL_REVIEW",
+      "label_positive": false,
+      "screen_positive": false
     },
     {
       "case_id": "R2-19",
@@ -183,7 +219,9 @@
       "actual": "UNREADABLE",
       "match": true,
       "explanation_complete": true,
-      "legal_review_status": "PENDING_LEGAL_REVIEW"
+      "legal_review_status": "PENDING_LEGAL_REVIEW",
+      "label_positive": false,
+      "screen_positive": false
     },
     {
       "case_id": "R2-20",
@@ -192,7 +230,18 @@
       "actual": "NOT_APPLICABLE",
       "match": true,
       "explanation_complete": true,
-      "legal_review_status": "PENDING_LEGAL_REVIEW"
+      "legal_review_status": "PENDING_LEGAL_REVIEW",
+      "label_positive": false,
+      "screen_positive": false
     }
-  ]
+  ],
+  "positive_labels": 8,
+  "negative_labels": 12,
+  "distinct_rule_ids": 8,
+  "screen_positive_classes": [
+    "POTENTIAL_ISSUE",
+    "NOT_DETECTED",
+    "CONFLICT_DETECTED"
+  ],
+  "scope": "Controlled declaration fixtures. A positive flag requires investigation. Physical evidence and legal liability are not established."
 }

@@ -107,6 +107,8 @@ def main() -> int:
             "expected": expected_cls,
             "actual": actual_cls,
             "match": matched,
+            "label_positive": gold_viol,
+            "screen_positive": pred_viol,
             "explanation_complete": has_complete_expl,
             "legal_review_status": enriched["source_reference"]["verification_status"],
         })
@@ -117,6 +119,11 @@ def main() -> int:
     fpr = round(fp / max(1, fp + tn), 4)
     summary = {
         "total_cases": total,
+        "positive_labels": tp + fn,
+        "negative_labels": fp + tn,
+        "distinct_rule_ids": len({r["rule_id"] for r in results}),
+        "screen_positive_classes": ["POTENTIAL_ISSUE", "NOT_DETECTED", "CONFLICT_DETECTED"],
+        "scope": "Controlled declaration fixtures. A positive flag requires investigation. Physical evidence and legal liability are not established.",
         "exact_classification_matches": exact_matches,
         "classification_accuracy_pct": round((exact_matches / max(1, total)) * 100.0, 2),
         "explanation_completeness_pct": round((expl_complete / max(1, total)) * 100.0, 2),
