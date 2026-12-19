@@ -1,7 +1,9 @@
 from __future__ import annotations
 
+import asyncio
 import hashlib
 from pathlib import Path
+import re
 from typing import Any, Dict, List, Optional, Tuple
 import uuid
 
@@ -272,6 +274,48 @@ def _lang_mode(language: AssistantLanguage, script_mode: str = "native") -> str:
     return language
 
 
+def _extract_sahayak_ocr_for_side(
+    rec: ScanImageRecord,
+    language: AssistantLanguage,
+):
+    """Run hash-cached Stage A+B OCR, and supplement with local EasyOCR when hi/te text is requested and yields are sparse."""
+    res = ocr_service.extract_ocr_for_image(rec, use_cache=True)
+    if language in ("hi", "te"):
+        needs_ml = (
+            res.word_count < 12
+            or not ocr_service._has_statutory_values(res.raw_full_text)
+            or not ocr_service._has_party_or_pin(res.raw_full_text)
+        )
+        if needs_ml and ocr_service.detect_ocr_engine_capabilities().get("easyocr_installed"):
+            try:
+                ml_res = ocr_service.extract_ocr_multilingual(rec, languages=(language,), use_cache=True)
+                has_native_ml = bool(re.search(r"[\u0900-\u097F\u0C00-\u0C7F]", ml_res.raw_full_text or ""))
+                if ml_res.lines and (has_native_ml or len(ml_res.lines) > len(res.lines)):
+                    merged = ocr_service._merge_rescued_lines(list(res.lines), ml_res.lines, set())
+                    raw_merged = "\n".join(ln.text for ln in merged)
+                    total_wt = sum(max(1, len(ln.text)) for ln in merged)
+                    mean_conf = (
+                        round(sum(ln.confidence * max(1, len(ln.text)) for ln in merged) / total_wt, 2)
+                        if merged
+                        else res.mean_confidence
+                    )
+                    res = res.model_copy(
+                        update={
+                            "ocr_engine": ml_res.ocr_engine,
+                            "raw_full_text": raw_merged,
+                            "lines": merged,
+                            "mean_confidence": mean_conf,
+                            "word_count": sum(len(ln.text.split()) for ln in merged),
+                            "retry_variants_used": list(
+                                dict.fromkeys(list(res.retry_variants_used) + list(ml_res.retry_variants_used))
+                            ),
+                        }
+                    )
+            except Exception:
+                pass
+    return res
+
+
 async def process_and_analyze_chat_images(
     db: AsyncIOMotorDatabase,
     user_email: str,
@@ -305,7 +349,9 @@ async def process_and_analyze_chat_images(
         pre_path = chat_dir / "preprocessed" / f"{side_str}_{image_id}.png"
 
         raw_path.write_bytes(raw_bytes)
-        cropped_png, preprocessed_png, quality, geometry = preprocessing_service.preprocess_package_image(raw_bytes)
+        cropped_png, preprocessed_png, quality, geometry = await asyncio.to_thread(
+            preprocessing_service.preprocess_package_image, raw_bytes
+        )
         cropped_path.write_bytes(cropped_png)
         pre_path.write_bytes(preprocessed_png)
 
@@ -344,10 +390,12 @@ async def process_and_analyze_chat_images(
             )
         )
 
-    # Re-run consolidated OCR + rules across all current images in this conversation
+    # Re-run consolidated OCR (parallelized across uploaded views, backed by SHA-256 cache) + rules
     scan_records = [ScanImageRecord(**m) for m in working_images_meta]
-    per_image_ocr = [ocr_service.extract_ocr_for_image(rec) for rec in scan_records]
-    extracted_map = consolidate_declarations_across_sides(per_image_ocr, scan_records)
+    per_image_ocr = await asyncio.gather(
+        *(asyncio.to_thread(_extract_sahayak_ocr_for_side, rec, language) for rec in scan_records)
+    )
+    extracted_map = consolidate_declarations_across_sides(list(per_image_ocr), scan_records)
     extracted_dict = {k: v.model_dump(mode="json") for k, v in extracted_map.items()}
 
     detected_name = None
