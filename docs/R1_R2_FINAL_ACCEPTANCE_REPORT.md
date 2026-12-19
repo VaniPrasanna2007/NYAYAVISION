@@ -1,8 +1,10 @@
 # R1 and R2 acceptance review, 19 December 2026
 
+**Current R1 status** is [BLOCKED in the latest R1 report](R1_FINAL_ACCEPTANCE_REPORT.md). The 37-image full run measured 40/57 (70.18%). The following historical 45/57 result is retained for comparison.
+
 This review supersedes earlier benchmark summaries for extraction commit 56a007c and screening audit 55021df. Both were pushed to GitHub main from baseline ed4523e. The screening output requires human review.
 
-## R1
+## R1 historical baseline
 
 | Gate | Result | Evidence |
 |---|---|---|
