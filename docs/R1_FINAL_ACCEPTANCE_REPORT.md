@@ -1,104 +1,94 @@
-# R1 acceptance review, 20 December 2026
+# R1 field extraction and timing, 20 December 2026
 
-**BLOCKED**. Open R1 Evaluation at /r1. The [last full benchmark](../backend/eval/r1_eval_report.json) used fingerprint `4e89017504679c07` and zero OCR cache hits. It includes an experimental secondary-image resize that was removed after regressions. These numbers describe that experiment. The complete shipped pipeline is **NOT VERIFIED**. No second full run or substitution of targeted readings.
+**BLOCKED** for Phase 2. [Full result](../backend/eval/r1_eval_report.json) from the full-resolution pipeline `8e7915d7c012397d` in `e868c4d890e69f837b4846a598f172dd026f8537`. The evaluator ran once with --fresh. All 37 original hashes matched the [manifest](../backend/eval/r1_dataset_manifest.json), with zero duplicates and zero OCR hits. Open R1 Evaluation at /r1.
 
-| Criterion | Measured | Status |
-|---|---|---|
-| Unique original files | 37 SHA-256 values, 16 product records, [13 still required](R1_CAPTURE_13.md) | BLOCKED |
-| Independent review | 0 signed photos, 55 unspecified field slots | BLOCKED |
-| Strict score | 40/57 (70.18%), 12 incorrect and 5 missed, target 85% | FAIL |
-| Under 8 seconds | 4/37, average 21.5044 seconds | FAIL |
-| Physical English, Hindi and Telugu accuracy | No independent language-specific references | NOT VERIFIED |
-| Rendered Hindi and Telugu | 2/2 each on price and quantity | PASS |
-| Gemini | Backend disabled and no configured key, no live request | BLOCKED |
+## Accuracy
 
-One check per applicable annotated product field after multi-side consolidation. Wrong or missing values remain in the denominator. Matching, manifest and ground truth are unchanged. OCR confidence cannot earn credit. The cached script search found a Telugu-like fragment on IMG-14. Inspection of the original soap label shows Kannada, which cannot verify Telugu. Neither rendered probe proves physical label performance.
+**FAIL** on available references. 46/57 correct (80.70%), 10 wrong and one missed across 16 products. The previous 40/57 experiment and targeted recovery results remain historical. Seven checks improved and one regressed against 7811b3b. Bisleri's name again included the back descriptor instead of the brand. Its phone remained correct.
 
-| Field | Correct | Incorrect | Missed | Accuracy |
+**BLOCKED** for independent acceptance. The manifest has 37 distinct project originals. No independent signatures or complete per-photo field and language annotations were supplied. All 14 public sample-batch images were already included. Do not publish internal files or create inspection records to fill gaps. Obtain the [13 required views](R1_CAPTURE_13.md) and independent review of all 50.
+
+One check per nonempty annotated product field after multi-side consolidation. All 57 references count, including missed fields. No signed exclusions for inapplicability, unreadability or insufficient evidence. The 55 remaining product-field slots lack a disposition and cannot count as correct. The evaluator retains original matching, including exact phone digits, canonical price and quantity units, date components and full name token comparison. OCR confidence never contributes to this score. Per-image status and evidence line counts are in image_timings. Per-image correctness cannot be inferred from product-level references.
+
+| Field | Correct | Wrong | Missed | Accuracy |
 |---|---|---|---|---|
-| manufacturer_name | 6/10 | 2 | 2 | 60.0% |
+| manufacturer_name | 7/10 | 2 | 1 | 70.0% |
 | product_name | 8/15 | 7 | 0 | 53.33% |
 | consumer_care_phone | 8/8 | 0 | 0 | 100.0% |
-| net_quantity | 10/11 | 0 | 1 | 90.91% |
-| mfg_pack_date | 1/3 | 1 | 1 | 33.33% |
-| mrp | 5/7 | 2 | 0 | 71.43% |
-| unit_sale_price | 2/3 | 0 | 1 | 66.67% |
+| net_quantity | 11/11 | 0 | 0 | 100.0% |
+| mfg_pack_date | 3/3 | 0 | 0 | 100.0% |
+| mrp | 6/7 | 1 | 0 | 85.71% |
+| unit_sale_price | 3/3 | 0 | 0 | 100.0% |
 
-## All 17 original mismatches
+## Remaining errors
 
-Product numbers follow the unchanged manifest. Six improved. The remaining eleven are still scored as failures, including where a shortened reference conflicts with the printed name.
+These are comparison failures, not findings against the manufacturers. Check missing company initials, incomplete variant lettering, marketing text and the currency glyph. The soap image prints a longer corporate name than the reference. No reference was edited.
 
-| Product | Field | Observed cause or review need | Fresh result |
+| Product | Field | Reference | Prediction |
 |---|---|---|---|
-| R1-PROD-01-PARLEG | product_name | Separate logo missing from title despite successful isolated row replay | FAIL ORIGINAL GLUCO BISCUITS |
-| R1-PROD-01-PARLEG | manufacturer_name | First letter lost from corporate line | FAIL ARLE PRODUCTS PVT.LTD. |
-| R1-PROD-04-BISLERI | product_name | Vertical generic title separated from horizontal brand | PASS BISLERI PACKAGED DRINKING WATER |
-| R1-PROD-05-MYSORESANDAL | product_name | Sandal variant lost, generic soap retained | FAIL MYSORE SOOP |
-| R1-PROD-05-MYSORESANDAL | manufacturer_name | Printed Karnataka Soaps & Detergents Ltd. exceeds abbreviated reference | FAIL KARNATAKA SOAPS & DETERGENTS LTD. |
-| R1-PROD-05-MYSORESANDAL | mrp | Currency glyph misread as 7 | PASS INR 42.00 |
-| R1-PROD-06-RAGICHEELA | product_name | Extra brand-like token before title | FAIL ATURIK PROTEIN RICH RAGI CHEELA MIX |
-| R1-PROD-08-ACTII | product_name | Logo merged into generic title | FAIL ACTI POPCORN KERNELS |
-| R1-PROD-10-YIPPEE | mrp | Price in vertical column | PASS INR 75.00 |
-| R1-PROD-11-CEREGROW | product_name | Generic cereal description appended | FAIL CEREGROW MULTIGRAIN CEREAL |
-| R1-PROD-12-MARIEGOLD | product_name | Brand included with biscuit variant | FAIL BRITANNIA MARIE GOLD |
-| R1-PROD-13-LAYS-HOTCHIPS | product_name | Overlapping flavour and promotional typography | PASS LAYS ASIAN FIERY CHILLI |
-| R1-PROD-13-LAYS-HOTCHIPS | manufacturer_name | Web address competing with compact MfgMkt.by row | PASS PEPSICO INDIA HOLDINGS PVT LTD. |
-| R1-PROD-14-SPRITE-250ML | mrp | Currency glyph read as leading digit without corroboration | FAIL INR 710.00 |
-| R1-PROD-15-DESINUTRI-KHICHDI | product_name | Small ready-to-cook and nutrition badges appended | PASS DESI NUTRI MULTI MILLET KHICHDI |
-| R1-PROD-15-DESINUTRI-KHICHDI | manufacturer_name | No reliable manufacturer row, marketer alone is insufficient | FAIL missed |
-| R1-PROD-16-LAYS-HOTCHIPS-FRONT | product_name | Front-only fused variant and promotional lettering | FAIL LAYS SSTYIE' |
+| R1-PROD-01-PARLEG | manufacturer_name | PARLE PRODUCTS PVT LTD | ARLE PRODUCTS PVT.LTD. |
+| R1-PROD-04-BISLERI | product_name | BISLERI PACKAGED DRINKING WATER | PACKAGED DRINKING WATER OZONISED |
+| R1-PROD-05-MYSORESANDAL | product_name | MYSORE SANDAL | MYSORE SOAP |
+| R1-PROD-05-MYSORESANDAL | manufacturer_name | KARNATAKA SOAPS | KARNATAKA SOAPS & DETERGENTS LTD. |
+| R1-PROD-06-RAGICHEELA | product_name | PROTEIN RICH RAGI CHEELA MIX | ATURIK PROTEIN RICH RAGI CHEELA MIX |
+| R1-PROD-08-ACTII | product_name | POPCORN KERNELS | ACTI POPCORN KERNELS |
+| R1-PROD-11-CEREGROW | product_name | CEREGROW | CEREGROW MULTIGRAIN CEREAL |
+| R1-PROD-12-MARIEGOLD | product_name | MARIE GOLD | BRITANNIA MARIE GOLD |
+| R1-PROD-14-SPRITE-250ML | mrp | INR 10.00 | INR 710.00 |
+| R1-PROD-15-DESINUTRI-KHICHDI | manufacturer_name | DESINUTRI FOODS PRIVATE LIMITED | missed |
+| R1-PROD-16-LAYS-HOTCHIPS-FRONT | product_name | LAYS ASIAN FIERY CHILLI | LAYS HOT CHIPSYI ASIANFIERYCHE |
 
-## Performance
+## Languages and quality
 
-Intel Core i5-1235U CPU, Windows. File read through per-image declaration serialization. Network, database and cross-side rules excluded. Cold 35.7365 s, 36 warm mean 21.1090 s, median 15.79385 s, nearest-rank P95 51.1042 s. Prior full mean 25.3266 s. Do not attribute this difference to the shipped build.
+Controlled rendered Hindi and Telugu each passed 2/2 for MRP and net quantity. Original script is preserved in hindi_and_telugu_ocr_probes. English, Hindi and Telugu field accuracy on genuine language-labelled images remains **NOT VERIFIED** with zero independently language-tagged checks. The apparent regional hit on IMG-14 is Kannada on visual inspection. Obtain language-competent review on actual Hindi and Telugu packages. Gemini was disabled without a key.
 
-Mean OCR 20.4378 s, including refinement 11.4135 s and orientation search 1.4508 s. Preprocessing and quality averaged 0.7284 s. Script retries averaged 0.7151 s across the 30 native results. Seven fallback results lack native timing. Stages are nested. Long refinement includes contact polarity and full unenhanced operator retries on IMG-11, badge and headline retries on IMG-13 and operator retries on 21, 23 and 28. Retry lists show successful merges only.
+Retake workflow **PASS** for tested cases. test_r1_gate covers sharp, soft, blurred, angled, rotated, clipped, glare, dark, corrupt and small images. The browser used actual preflight responses through local interception and tested replacement, retaining a readable back alongside a rejected front. The backend end-to-end test expects 422 with an image-specific retake before OCR on blocked images. Local clipping and glare tests are heuristic and cannot certify that every declaration is in frame.
 
-| Image | Rotation ms | Script ms | Refinement ms | Total ms |
-|---|---|---|---|---|
-| R1-IMG-01 | 3619.3 | 1210.8 | 15519.7 | 35736.5 |
-| R1-IMG-02 | 7906.1 | 0.0 | 5373.9 | 16498.4 |
-| R1-IMG-03 | 0.0 | 353.5 | 5235.9 | 12350.8 |
-| R1-IMG-04 | 0.0 | 0.0 | 19839.9 | 22954.7 |
-| R1-IMG-05 | 0.0 | 0.0 | 13517.0 | 22491.3 |
-| R1-IMG-06 | 0.0 | 0.0 | 7473.4 | 14446.0 |
-| R1-IMG-07 | 0.0 | 0.0 | 2838.9 | 4357.7 |
-| R1-IMG-08 | 0.0 | - | 14926.8 | 41050.0 |
-| R1-IMG-09 | 0.0 | - | 5032.1 | 10949.6 |
-| R1-IMG-10 | 0.0 | - | 8069.4 | 9880.4 |
-| R1-IMG-11 | 0.0 | - | 41076.2 | 49873.6 |
-| R1-IMG-12 | 0.0 | 1398.5 | 13658.1 | 38628.8 |
-| R1-IMG-13 | 0.0 | 0.0 | 21012.6 | 25923.0 |
-| R1-IMG-14 | 0.0 | 707.7 | 11011.9 | 19145.7 |
-| R1-IMG-15 | 0.0 | 0.0 | 15076.3 | 18823.9 |
-| R1-IMG-16 | 35427.5 | 8519.4 | 11081.2 | 68182.4 |
-| R1-IMG-17 | 0.0 | 0.0 | 3202.7 | 14067.9 |
-| R1-IMG-18 | 0.0 | 0.0 | 6391.8 | 7875.6 |
-| R1-IMG-19 | 0.0 | 482.8 | 6761.9 | 12920.6 |
-| R1-IMG-20 | 0.0 | 753.5 | 12028.3 | 15658.3 |
-| R1-IMG-21 | 0.0 | - | 28676.7 | 51104.2 |
-| R1-IMG-22 | 0.0 | - | 7712.7 | 9027.5 |
-| R1-IMG-23 | 0.0 | - | 21279.6 | 28460.2 |
-| R1-IMG-24 | 0.0 | 0.0 | 3731.1 | 23491.1 |
-| R1-IMG-25 | 0.0 | 0.0 | 14989.5 | 21325.0 |
-| R1-IMG-26 | 0.0 | 2026.2 | 9527.3 | 29314.3 |
-| R1-IMG-27 | 0.0 | 416.6 | 1831.5 | 6228.5 |
-| R1-IMG-28 | 0.0 | 3141.5 | 27876.9 | 46453.2 |
-| R1-IMG-29 | 0.0 | 0.0 | 13002.4 | 15674.0 |
-| R1-IMG-30 | 0.0 | 0.0 | 7959.9 | 14079.2 |
-| R1-IMG-31 | 0.0 | 1146.0 | 13501.8 | 25309.9 |
-| R1-IMG-32 | 2272.2 | 0.0 | 3661.6 | 9386.8 |
-| R1-IMG-33 | 1457.1 | 0.0 | 4315.6 | 8303.7 |
-| R1-IMG-34 | 1471.0 | 0.0 | 3483.9 | 7123.2 |
-| R1-IMG-35 | 0.0 | 0.0 | 6407.7 | 8623.0 |
-| R1-IMG-36 | 0.0 | 1295.7 | 5394.6 | 15913.7 |
-| R1-IMG-37 | 1524.8 | 0.0 | 9818.7 | 14028.5 |
+## Uncached performance
 
-## Post-run regression checks
+**FAIL**. Windows CPU Intel Core i5-1235U. Local file read through serialized per-image declarations, excluding HTTP, MongoDB, cross-side consolidation and legal evaluation. All 37 reached OCR. Mean 16.5141 s, median 13.0682 s, P95 50.5761 s and maximum 52.3780 s. First image 17.3716 s. Remaining 36 mean 16.4903 s, median 12.6957 s and P95 50.5761 s. Only 8/37 finished below eight seconds. P95 uses nearest rank.
 
-The experimental resize lost five previously correct Dabur readings (operator, quantity, MRP, unit price and manufacture date) and the Ragi Cheela date. Removed resizing and reused the original aligned crop for the second operator read. [Fresh targeted checks](../backend/eval/r1_full_resolution_checks.json) on fingerprint `1e3f3b969168fa51` recovered all six. Dabur 7/7, Ragi Cheela 5/6, Lay's 4/4, Desi Nutri 3/4. These four products overlap the benchmark. Never add their 19/21 to the 40/57 or substitute results. Neither 85% nor a full non-regression result is demonstrated.
+Orientation probes now run in two bounded workers with deterministic scoring order. No recovery stage was removed or input reduced. Average OCR wall time was 15.7152 s including 8.3258 s refinement and 0.9656 s rotation. Native script retries averaged 0.7024 s where recorded. Quality and preprocessing averaged 0.5929 s and declaration parsing 0.1820 s. Stages overlap. Missing script times denote fallback. Earlier 21.5044 s mean involved different processing and cannot isolate the effect of concurrency.
 
-R1 gate tests passed 22/22. The deployed changes preserve full resolution, avoid redundant crop decoding and repeated contact recovery after success, bypass automatic regional retries for numeric-only tokens and retain explicit language selection. The four-product timings do not establish a speed improvement across all photos.
+| Image | Side | Rotation ms | Script ms | Refinement ms | Total ms |
+|---|---|---|---|---|---|
+| R1-IMG-01 | front | 0.0 | 1211.5 | 1241.4 | 17371.6 |
+| R1-IMG-02 | back | 7834.5 | 0.0 | 6015.0 | 18186.5 |
+| R1-IMG-03 | side | 0.0 | 316.1 | 5702.1 | 13068.2 |
+| R1-IMG-04 | front | 0.0 | 0.0 | 19666.6 | 23514.5 |
+| R1-IMG-05 | back | 0.0 | 0.0 | 14139.2 | 22760.7 |
+| R1-IMG-06 | side | 0.0 | 0.0 | 6708.0 | 13718.0 |
+| R1-IMG-07 | front | 0.0 | 0.0 | 2877.0 | 4449.4 |
+| R1-IMG-08 | back | 0.0 | - | 22641.3 | 50576.1 |
+| R1-IMG-09 | side | 0.0 | - | 4956.3 | 11298.7 |
+| R1-IMG-10 | front | 0.0 | - | 8514.4 | 10588.9 |
+| R1-IMG-11 | back | 0.0 | - | 14756.0 | 19179.4 |
+| R1-IMG-12 | side | 0.0 | 1441.2 | 7005.4 | 18182.5 |
+| R1-IMG-13 | front | 0.0 | 0.0 | 584.1 | 4313.0 |
+| R1-IMG-14 | back | 0.0 | 683.3 | 10533.4 | 18110.1 |
+| R1-IMG-15 | front | 0.0 | 0.0 | 11016.0 | 13771.0 |
+| R1-IMG-16 | back | 24336.7 | 8438.7 | 7721.6 | 52378.0 |
+| R1-IMG-17 | front | 0.0 | 0.0 | 2546.1 | 12323.2 |
+| R1-IMG-18 | front | 0.0 | 0.0 | 5264.9 | 7141.0 |
+| R1-IMG-19 | back | 0.0 | 370.4 | 4341.4 | 9002.2 |
+| R1-IMG-20 | front | 0.0 | 678.1 | 8818.2 | 11567.7 |
+| R1-IMG-21 | back | 0.0 | 4688.9 | 23625.9 | 44291.6 |
+| R1-IMG-22 | front | 0.0 | 0.0 | 7676.3 | 9945.9 |
+| R1-IMG-23 | back | 0.0 | 368.8 | 16005.9 | 31786.2 |
+| R1-IMG-24 | front | 0.0 | 0.0 | 3522.1 | 4913.7 |
+| R1-IMG-25 | back | 0.0 | 0.0 | 12343.4 | 18068.1 |
+| R1-IMG-26 | side | 0.0 | 451.6 | 5737.4 | 22611.4 |
+| R1-IMG-27 | front | 0.0 | 293.4 | 1175.1 | 3628.0 |
+| R1-IMG-28 | back | 0.0 | 2305.1 | 19158.2 | 32561.6 |
+| R1-IMG-29 | front | 0.0 | 0.0 | 8211.6 | 9746.3 |
+| R1-IMG-30 | back | 0.0 | 0.0 | 6029.0 | 10393.1 |
+| R1-IMG-31 | side | 0.0 | 912.3 | 10450.2 | 20049.2 |
+| R1-IMG-32 | front | 1343.1 | 0.0 | 3459.6 | 7013.1 |
+| R1-IMG-33 | back | 986.8 | 0.0 | 5516.0 | 8572.2 |
+| R1-IMG-34 | side | 1227.7 | 0.0 | 3606.6 | 6912.0 |
+| R1-IMG-35 | front | 0.0 | 0.0 | 4624.1 | 6567.0 |
+| R1-IMG-36 | back | 0.0 | 1019.2 | 4867.4 | 13072.2 |
+| R1-IMG-37 | front | 0.0 | 0.0 | 6996.3 | 9389.2 |
 
 ## Setup and reproducibility
 

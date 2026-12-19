@@ -1,60 +1,74 @@
-# R1 and R2 acceptance review, 19 December 2026
+# Phase 2 requirement matrix
 
-**Current R1 status** is [BLOCKED in the latest R1 report](R1_FINAL_ACCEPTANCE_REPORT.md). The 37-image full run measured 40/57 (70.18%). The following historical 45/57 result is retained for comparison.
+20 December 2026. Audit baseline 7811b3b. Verified implementation pushed to origin/main at `e868c4d890e69f837b4846a598f172dd026f8537`. Both gates are **BLOCKED**. Test filenames below are relative to backend/tests unless otherwise specified.
 
-This review supersedes earlier benchmark summaries for extraction commit 56a007c and screening audit 55021df. Both were pushed to GitHub main from baseline ed4523e. The screening output requires human review.
+| Gate | Implementation | Existing evidence | Gap and required action | Verification | Status |
+|---|---|---|---|---|---|
+| R1.1 | declaration_service, price_review, EvidenceViewerPage | Six fields plus name, original text and boxes | Verify full-resolution recoveries and protect field roles | test_ocr_and_declarations, test_r1_gate, full report | FAIL |
+| R1.2 | quality_gate, preprocessing_service, useQualityGate | Browser retake and replacement | Exercise rotation, clipping and glare as well as blur | test_r1_gate, quality.browser.mjs | PASS |
+| R1.3 | evaluate_r1_accuracy, r1_metrics | 37 hashes, 46/57 strict | Collect 13 originals and review all annotations independently | test_r1_gate, r1_eval_report.json | BLOCKED |
+| R1.4 | paddle_worker, OCR service and evidence viewer | Rendered Hindi and Telugu 2/2 each | Require verified declarations on physical packs | test_production_quality_upgrade, R1_CAPTURE_13.md | BLOCKED |
+| R1 demo | FastAPI inspections and evidence | API plus three real browser evidence views | Check current isolated workflow and browser | test_r1_demo | PASS |
+| R1 speed | OCR stages A and B | 8/37 below 8 seconds | Measure full resolution with no cache | evaluate_r1_accuracy --fresh | FAIL |
+| R2.1 | mvp_rules_subset, evidence_service | 16 entries, 14 active | Verify scope and commencement, obtain qualified approval | test_knowledge_base, LEGAL_RULE_VERIFICATION_AUDIT.md | BLOCKED |
+| R2.2 | evidence_service, EvidenceViewerPage | 20/20 controlled explanations, physical case absent | Verify underlying evidence and limitations | test_rule_engine_unit, evaluate_r2_rules | NOT VERIFIED |
+| R2.3 | evaluate_r2_rules | 20 controlled fixtures, eight screening positives | Separate issue recall from generic flags, acquire 20 genuine labels | r2_validation_labels.json | BLOCKED |
+| R2.4 | evidence_service, reviewer workflow | Manual review states exist | Check ambiguous fields and overrides | test_r1_r2_compliance, test_reviewer_module | PASS |
+| R2 demo | Inspections and rules | No reviewed known-issue original | Obtain one authorized adjudicated case | Original and issue evidence required | BLOCKED |
 
-## R1 historical baseline
+## R1 evidence
 
-| Gate | Result | Evidence |
+[Per-field, per-image, hardware, timing and error details](R1_FINAL_ACCEPTANCE_REPORT.md) and [machine-readable results](../backend/eval/r1_eval_report.json). 37 unique photos, 16 products and 57 checks. 46 correct, 10 incorrect, one missed. Accuracy 80.70% against 85% is **FAIL**. Zero OCR cache hits. Mean 16.5141 s, median 13.0682 s, P95 50.5761 s, maximum 52.3780 s and 8/37 below eight seconds. Cold 17.3716 s and warm mean 16.4903 s. Seven checks recovered and the Bisleri name regressed. No changes to ground truth.
+
+English, Hindi and Telugu physical field accuracy **NOT VERIFIED**. Hindi and Telugu rendered controls **PASS** at 2/2 each. Obtain independent verification of every visible field and applicability for the current originals and [13 additional views](R1_CAPTURE_13.md).
+
+### Three-product demonstration
+
+**PASS** for uploaded originals. test_r1_demo.py uploaded front, back and side for Parle-G, Haldiram and Bisleri through FastAPI in an isolated database. It checked OCR rows, declaration boxes, findings and original bytes by SHA-256. Chrome opened those three actual scans using tests/browser_demo.py and frontend/evidence.browser.mjs with a local FastAPI server, normal inspector authentication and the built UI. It verified original previews, extracted fields, confidence and rule tabs. No hand-entered values. A physical camera session and Hindi/Telugu display from these packs remain **NOT VERIFIED**.
+
+The first suite's three-product calls took 53.83 s, 122.04 s and 139.12 s with 4, 0 and 0 OCR stage hits respectively. The repeat suite used six hits per product. Neither set enters the fresh per-image calculation. To reproduce, seed a separate MongoDB database named with the r1_validation_ prefix, run test_r1_demo in it and run python -m tests.browser_demo from backend against the same isolated database after the frontend build.
+
+## R2 evidence
+
+[Legal audit, source chain and approval worksheet](../LEGAL_RULE_VERIFICATION_AUDIT.md). **PASS** for inventory only. 16 entries include 14 distinct active provisions, one deferred e-commerce rule and one superseded entry. All 14 stored Gazette hashes matched. The Rule 6(11) seed now reflects the commencement chain through January 2024. Current consolidated applicability across all categories is **NOT VERIFIED**. Approval is **BLOCKED**. All 14 remain PENDING_LEGAL_REVIEW. Obtain signed, dated review of the exact wording, version, exceptions, product scope, food-law routing, evidence and engine outcomes for each row. Do not promote seed changes into historical decisions.
+
+[Controlled results](../backend/eval/r2_controlled_results.json) are written separately to preserve pre-existing changes in r2_eval_report.json. The [frozen cases](../backend/eval/r2_validation_labels.json) supply declarations, artificial image references and expected classes. The evaluator runs the production function for 14 active rules per case. Only the annotated target is scored, covering eight rule IDs. A supported hit requires a potential issue on the target, matching rule reference and class, text, linked side, region, reason and confidence. Generic missing-text and conflict flags alone earn no issue credit.
+
+| Controlled metric | TP | FP | FN | TN | Precision | Recall | False-positive rate |
+|---|---|---|---|---|---|---|---|
+| Investigation flags | 8 | 0 | 0 | 12 | 100% | 100% | 0% |
+| Evidence-supported issues | 3 | 0 | 5 | 12 | 100% | 37.5% | 0% |
+
+**PASS** for 20/20 exact fixture classifications and 20/20 structural explanation checks. Cases 03, 05 and 14 produced supported indications. Cases 02, 04, 10 and 15 produced missing-text states. Case 16 was a conflict. The strict issue proxy is **FAIL** against 90%. Genuine violation recall, precision, FPR and confusion counts are **NOT VERIFIED** with zero verified violations. No classification accuracy is substituted for recall.
+
+| Target rule | TP | FP | FN | TN | Recall |
+|---|---|---|---|---|---|
+| LM-PCR-R26-EXEMPT | 0 | 0 | 0 | 2 | NOT APPLICABLE |
+| LM-PCR-R6-11 | 0 | 0 | 0 | 3 | NOT APPLICABLE |
+| LM-PCR-R6-1A | 1 | 0 | 0 | 0 | 100% |
+| LM-PCR-R6-1AA | 0 | 0 | 1 | 2 | 0% |
+| LM-PCR-R6-1C | 1 | 0 | 1 | 1 | 50% |
+| LM-PCR-R6-1E | 1 | 0 | 2 | 3 | 33.33% |
+| LM-PCR-R6-2 | 0 | 0 | 1 | 0 | 0% |
+| LM-PCR-R6-4A | 0 | 0 | 0 | 1 | NOT APPLICABLE |
+
+### Genuine issue inventory and demonstration
+
+**BLOCKED**. 0/20 genuine, independently adjudicated labels. No verified known-issue label was available for a real violation demo. Reserve the following intake slots, with no cases credited until verified.
+
+| Slots | Distinct packs to seek | Evidence for independent adjudication |
 |---|---|---|
-| Local integrity | PASS | 37 distinct SHA-256 values matched originals across 16 product records. All 40 raw inspection files matched known hashes. Chat attachments and derived images excluded. |
-| 50 genuine, publishable, independently annotated originals | BLOCKED | At least 13 more originals needed. Internal evaluation permission does not establish publication rights. Obtain provenance and rights for existing samples too. |
-| Independent annotation | NOT VERIFIED | 57 supplied product-field values, up from 36. Zero newly signed independent checks. Confirm source links, package roles, total vs promotional weight and exact wording. |
-| 85% on available checks, strict | FAIL | 45/57 (78.95%), 12 mismatches, zero misses. Baseline 28 photos 37/45 (82.22%). |
-| 85% independent 50-photo result | BLOCKED | No estimate extrapolated. |
-| English, Hindi and Telugu physical field accuracy | NOT VERIFIED | No independent language labels per declaration. A Devanagari edge fragment is insufficient. No confirmed Telugu panel. |
-| Controlled script probes | PASS | Hindi 2/2 and Telugu 2/2 rendered checks only. |
+| 01 through 04 | Retail price indications | Complete price panels and all sides, no actual selling-price inference |
+| 05 through 08 | Quantity declarations | Unit, qualifiers and package context, no physical fill inference |
+| 09 through 11 | Non-food manufacturer or packer | Role, operator, address and scope |
+| 12 through 14 | Imported retail packs | Origin, import status and release stage |
+| 15 through 17 | Consumer care | Complete contact block and alternative disclosure channels |
+| 18 through 20 | Unit sale price | Quantity, price basis and adjudicated exception checks |
 
-### Reproducible scoring
+For each secure publication and evaluation permission, record case ID, original hash, product, category, provenance, side, region, transcription and supporting records. Freeze the reviewer's signed expected issue, rule and applicability before OCR. Record prediction, reference, explanation, evidence, manual disposition and detection outcome. Show the first verified example through upload, extraction, rule assessment and human review. Missing OCR alone is insufficient.
 
-With authorised originals restored to manifest paths, run `python eval/evaluate_r1_accuracy.py --no-resume` from backend. The run checked file hashes, rebuilt declarations and used 76 OCR-stage cache hits with zero misses. See [run metadata and predictions](../backend/eval/r1_eval_report.json). A missing original stops scoring. The run signature covers manifest, pipeline, extraction and evaluator bytes and package versions. Local model weights have no independent historical attestation.
+### Regression evidence
 
-Count one nonempty reference per product and field across all sides. Count incorrect and missing predictions in the denominator. Compare complete phone digits, normalized dates, full case-folded name token multisets and remaining values including units after whitespace removal. The older approximate method accepts partial names and scored 55/57 (96.49%). This is diagnostic only. No confidence scores contribute to accuracy.
-
-| Field | Correct / scored | Accuracy |
-|---|---:|---:|
-| product_name | 6/15 | 40.0% |
-| manufacturer_name | 8/10 | 80.0% |
-| net_quantity | 11/11 | 100.0% |
-| consumer_care_phone | 7/8 | 87.5% |
-| mrp | 7/7 | 100.0% |
-| unit_sale_price | 3/3 | 100.0% |
-| mfg_pack_date | 3/3 | 100.0% |
-
-Haldiram now matches in reversed token order. Bisleri recovered 1800-121-1007 from the original back row without changing raw OCR. Lay's 13 still reads 1800224024 instead of 1800224020 and both 13 and 16 have incomplete names. A phone read from a different pack cannot resolve that disagreement. Strict scoring also rejects partial or expanded names on 01, 04, 05, 06, 11, 12 and 15, and manufacturer differences on 01 and 05. Review shortened references independently before changing them.
-
-### Acquisition handoff
-
-Send original camera files privately with the following IDs. Each row group must show one physical pack from distinct angles. Require capture owner, date, product, category, side, explicit evaluation and publication consent, and SHA-256. Avoid faces and other personal information. Reject reshoots of the same view, crops and generated packaging.
-
-| IDs in order | Product | Views in order |
-|---|---|---|
-| 38, 39, 40 | Hindi/English edible oil | Front identity and quantity, rear operator and care, side price and lot |
-| 41, 42, 43 | Hindi biscuits | Front Devanagari name, rear Hindi declarations, side stamp and unit price |
-| 44, 45, 46 | Telugu grain or dal | Front Telugu name, rear Telugu declarations, side price and date |
-| 47, 48 | Snack pouch | Front name and weight, back with crimp price, date and contact |
-| 49, 50 | 1 L water | Front volume, back with neck stamp and contact |
-
-Use prefix R1-IMG-. Before seeing predictions, a second person must transcribe every visible name, price, quantity, manufacturer/packer, date, care detail and unit price with image ID, side, language, reviewer and date. Preserve original script separately from translations. Track unreadable, unavailable and inapplicable declarations separately with reasons and retain every product. Reconcile discrepancies before freezing the labels.
-
-## R2
-
-- **PASS** for 14 active rule branches and 14 local Gazette hashes. One deferred and one superseded entry are excluded. **NOT VERIFIED** for 12 applicable checks on a single package or full current consolidation. The 20 fixtures target eight distinct rule IDs. See [official sources, exceptions and decision sheet](../LEGAL_RULE_VERIFICATION_AUDIT.md).
-- **PASS** for the 90% controlled detection gate. All 20 expected and actual classes agree. The eight positive labels comprise four NOT_DETECTED, three POTENTIAL_ISSUE and one CONFLICT_DETECTED. TP 8, FN 0, FP 0, TN 12. Recall 8/8, precision 8/8 and false-positive rate 0/12. These are investigation flags. Missing OCR alone cannot establish a violation.
-- **PASS** for manual checks 07, 12, 13, 17, insufficient evidence 18, unreadable 19 and conflict 16. Low confidence 61 and 32 led to manual and unreadable outcomes. **PASS** for six required explanation keys on 20/20. **NOT VERIFIED** for complete original-photo and side attribution across all findings because these are controlled fixtures. See [per-case results](../backend/eval/r2_eval_report.json).
-- **BLOCKED** for qualified approval. All 14 remain PENDING_LEGAL_REVIEW. Qualified counsel must resolve commencement dates and food exceptions, review evidence and rule logic, sign and date each decision and record their credentials. No automatic approvals.
-
-## Regression evidence
-
-Targeted checks **PASS** for eight quality tests, 22 rule and OCR tests and the new Bisleri regression. Full isolated backend run **FAIL** with 65 passes and one fresh-install default assertion affected by the explicit development seed override. Isolated retry with that override removed **PASS** (1/1). No frontend changes retained. No full-suite repeat.
+- **PASS**. After correcting four initial failures (98 passed), 16 affected checks passed and a fresh isolated full suite passed 102/102, one warning in 73.98 s. Blank reviewer fixtures now contain readable control text. Blur and dark workflow assertions require a structured 422 and no pre-existing findings. The scope test distinguishes a classified non-farm food pack from unknown farm scope. No production database was seeded.
+- **PASS**. R2 safety tests cover missing, low, medium and strong confidence, unresolved conflicts, missing source links, trusted versus uncertain quantity, exceptions, digest checks and source dates. Price, unit price and manufacture date require at least 88% for automatic assessment, with at least 85% for other fields and higher configured floors respected. These thresholds only trigger review. Reviewer isolation and correction history are exercised by test_reviewer_module and test_r1_r2_compliance.
+- **PASS**. Two frontend checks, TypeScript typecheck and Vite build (9.62 s, large chunk warning). Chrome verified the R1 summary and single and batch retakes using intercepted TestClient responses. The batch test preserved a readable back while replacing an unreadable front. The separate three-product browser demo used actual API responses.
