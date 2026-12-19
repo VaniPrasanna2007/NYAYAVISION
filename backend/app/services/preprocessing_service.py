@@ -385,19 +385,20 @@ def preprocess_package_image(
 
     deskewed_bgr, skew_deg = _estimate_and_deskew(resized_bgr)
 
-    # Preserve razor-sharp edges on crisp high-contrast labels without tile halo; apply CLAHE + unsharp only when softer/low-contrast
+    # Preserve crisp text on sharp labels via mild LAB CLAHE (clipLimit=1.15, no unsharp ringing); stronger CLAHE + unsharp when softer/low-contrast
     deskew_gray = cv2.cvtColor(deskewed_bgr, cv2.COLOR_BGR2GRAY)
     blur_raw = float(cv2.Laplacian(deskew_gray, cv2.CV_64F).var())
     contrast_raw = float(np.std(deskew_gray))
 
+    lab = cv2.cvtColor(deskewed_bgr, cv2.COLOR_BGR2LAB)
+    l_chan, a_chan, b_chan = cv2.split(lab)
+    clip_lim = 1.15 if (blur_raw >= 120.0 and contrast_raw >= 42.0) else 1.50
+    clahe = cv2.createCLAHE(clipLimit=clip_lim, tileGridSize=(8, 8))
+    l_enhanced = clahe.apply(l_chan)
+    clahe_bgr = cv2.cvtColor(cv2.merge((l_enhanced, a_chan, b_chan)), cv2.COLOR_LAB2BGR)
     if blur_raw >= 120.0 and contrast_raw >= 42.0:
-        enhanced_bgr = deskewed_bgr
+        enhanced_bgr = clahe_bgr
     else:
-        lab = cv2.cvtColor(deskewed_bgr, cv2.COLOR_BGR2LAB)
-        l_chan, a_chan, b_chan = cv2.split(lab)
-        clahe = cv2.createCLAHE(clipLimit=1.50, tileGridSize=(8, 8))
-        l_enhanced = clahe.apply(l_chan)
-        clahe_bgr = cv2.cvtColor(cv2.merge((l_enhanced, a_chan, b_chan)), cv2.COLOR_LAB2BGR)
         gauss = cv2.GaussianBlur(clahe_bgr, (0, 0), 0.9)
         enhanced_bgr = cv2.addWeighted(clahe_bgr, 1.28, gauss, -0.28, 0)
 

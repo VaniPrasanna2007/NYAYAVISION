@@ -7,12 +7,12 @@
   "baseline_28_photo_accuracy_pct": 76.0,
   "baseline_28_matched_of_evaluated": "19/25",
   "retake_flagged_images": 2,
-  "overall_annotated_field_accuracy_pct": 75.0,
+  "overall_annotated_field_accuracy_pct": 72.22,
   "per_field_accuracy": {
     "product_name": {
       "evaluated": 14,
-      "matched": 10,
-      "accuracy_pct": 71.43
+      "matched": 9,
+      "accuracy_pct": 64.29
     },
     "manufacturer_name": {
       "evaluated": 7,
@@ -66,25 +66,25 @@
     "limitations_note": "Local OCR supports English/Latin (RapidOCR PP-OCRv4 ONNX) and regional Hindi Devanagari / Telugu (EasyOCR (hi+en, te+en))."
   },
   "average_timings_ms_per_product": {
-    "preprocess_ms": 2149.7,
-    "ocr_ms": 35722.6,
-    "rule_engine_ms": 2.3,
-    "total_ms": 37874.7
+    "preprocess_ms": 2899.9,
+    "ocr_ms": 48343.0,
+    "rule_engine_ms": 3.2,
+    "total_ms": 51246.1
   },
   "products": [
     {
       "product_id": "R1-PROD-01-PARLEG",
       "product_name": "Parle-G Original Gluco Biscuits (45 g)",
       "images_evaluated": 3,
-      "mean_ocr_confidence": 82.56,
+      "mean_ocr_confidence": 82.54,
       "scripts_detected": [
         "latin"
       ],
       "timings_ms": {
-        "preprocess_ms": 4405.2,
-        "ocr_ms": 66622.4,
-        "rule_engine_ms": 17.6,
-        "total_ms": 71045.2
+        "preprocess_ms": 4613.6,
+        "ocr_ms": 73219.3,
+        "rule_engine_ms": 1.3,
+        "total_ms": 77834.2
       },
       "field_checks": {
         "product_name": {
@@ -108,10 +108,10 @@
         "latin"
       ],
       "timings_ms": {
-        "preprocess_ms": 3983.5,
-        "ocr_ms": 34775.0,
-        "rule_engine_ms": 2.1,
-        "total_ms": 38760.6
+        "preprocess_ms": 6136.6,
+        "ocr_ms": 42743.3,
+        "rule_engine_ms": 1.9,
+        "total_ms": 48881.8
       },
       "field_checks": {
         "product_name": {
@@ -135,15 +135,15 @@
       "product_id": "R1-PROD-03-DABURRED",
       "product_name": "Dabur Red Toothpaste",
       "images_evaluated": 3,
-      "mean_ocr_confidence": 85.8,
+      "mean_ocr_confidence": 85.08,
       "scripts_detected": [
         "latin"
       ],
       "timings_ms": {
-        "preprocess_ms": 3015.1,
-        "ocr_ms": 42175.1,
-        "rule_engine_ms": 1.3,
-        "total_ms": 45191.5
+        "preprocess_ms": 3740.1,
+        "ocr_ms": 53694.4,
+        "rule_engine_ms": 1.5,
+        "total_ms": 57436.0
       },
       "field_checks": {
         "product_name": {
@@ -162,15 +162,15 @@
       "product_id": "R1-PROD-04-BISLERI",
       "product_name": "Bisleri Packaged Drinking Water (500 ml)",
       "images_evaluated": 3,
-      "mean_ocr_confidence": 82.03,
+      "mean_ocr_confidence": 82.85,
       "scripts_detected": [
         "latin"
       ],
       "timings_ms": {
-        "preprocess_ms": 3949.5,
-        "ocr_ms": 43356.2,
-        "rule_engine_ms": 1.3,
-        "total_ms": 47307.0
+        "preprocess_ms": 6210.6,
+        "ocr_ms": 45310.0,
+        "rule_engine_ms": 2.1,
+        "total_ms": 51522.7
       },
       "field_checks": {
         "product_name": {
@@ -199,10 +199,10 @@
         "latin"
       ],
       "timings_ms": {
-        "preprocess_ms": 2613.1,
-        "ocr_ms": 13348.7,
-        "rule_engine_ms": 1.3,
-        "total_ms": 15963.1
+        "preprocess_ms": 2952.3,
+        "ocr_ms": 16650.7,
+        "rule_engine_ms": 1.7,
+        "total_ms": 19604.7
       },
       "field_checks": {
         "product_name": {
@@ -226,10 +226,10 @@
         "latin"
       ],
       "timings_ms": {
-        "preprocess_ms": 2646.2,
-        "ocr_ms": 47307.8,
-        "rule_engine_ms": 1.5,
-        "total_ms": 49955.5
+        "preprocess_ms": 3121.5,
+        "ocr_ms": 61183.5,
+        "rule_engine_ms": 2.0,
+        "total_ms": 64307.0
       },
       "field_checks": {
         "product_name": {
@@ -273,10 +273,10 @@
         "latin"
       ],
       "timings_ms": {
-        "preprocess_ms": 1016.2,
-        "ocr_ms": 12656.5,
-        "rule_engine_ms": 0.9,
-        "total_ms": 13673.6
+        "preprocess_ms": 982.2,
+        "ocr_ms": 14625.2,
+        "rule_engine_ms": 1.2,
+        "total_ms": 15608.6
       },
       "field_checks": {
         "mrp": {
@@ -295,15 +295,15 @@
       "product_id": "R1-PROD-08-ACTII",
       "product_name": "ACT II Popcorn Kernels",
       "images_evaluated": 2,
-      "mean_ocr_confidence": 74.75,
+      "mean_ocr_confidence": 75.43,
       "scripts_detected": [
         "latin"
       ],
       "timings_ms": {
-        "preprocess_ms": 686.2,
-        "ocr_ms": 21834.9,
-        "rule_engine_ms": 1.3,
-        "total_ms": 22522.4
+        "preprocess_ms": 619.6,
+        "ocr_ms": 22694.5,
+        "rule_engine_ms": 1.5,
+        "total_ms": 23315.6
       },
       "field_checks": {
         "product_name": {
@@ -317,15 +317,15 @@
       "product_id": "R1-PROD-09-CHOCOS",
       "product_name": "Kellogg's Multigrain Chocos",
       "images_evaluated": 2,
-      "mean_ocr_confidence": 73.98,
+      "mean_ocr_confidence": 73.63,
       "scripts_detected": [
         "latin"
       ],
       "timings_ms": {
-        "preprocess_ms": 883.0,
-        "ocr_ms": 53955.4,
-        "rule_engine_ms": 1.5,
-        "total_ms": 54839.9
+        "preprocess_ms": 1149.5,
+        "ocr_ms": 54273.6,
+        "rule_engine_ms": 1.4,
+        "total_ms": 55424.5
       },
       "field_checks": {
         "product_name": {
@@ -339,20 +339,20 @@
       "product_id": "R1-PROD-10-YIPPEE",
       "product_name": "Sunfeast YiPPee! Noodles",
       "images_evaluated": 2,
-      "mean_ocr_confidence": 80.36,
+      "mean_ocr_confidence": 83.0,
       "scripts_detected": [
         "latin"
       ],
       "timings_ms": {
-        "preprocess_ms": 692.3,
-        "ocr_ms": 33660.1,
-        "rule_engine_ms": 1.0,
-        "total_ms": 34353.4
+        "preprocess_ms": 687.2,
+        "ocr_ms": 54166.0,
+        "rule_engine_ms": 3.1,
+        "total_ms": 54856.3
       },
       "field_checks": {
         "product_name": {
           "expected": "NOODLES",
-          "predicted": "NOODLES",
+          "predicted": "INSTANTNOODLES(FRIED)WITHSEASONING",
           "matched": true
         }
       }
@@ -361,15 +361,15 @@
       "product_id": "R1-PROD-11-CEREGROW",
       "product_name": "Nestle Ceregrow Multigrain Cereal",
       "images_evaluated": 3,
-      "mean_ocr_confidence": 77.13,
+      "mean_ocr_confidence": 76.51,
       "scripts_detected": [
         "latin"
       ],
       "timings_ms": {
-        "preprocess_ms": 1170.8,
-        "ocr_ms": 38648.9,
+        "preprocess_ms": 1675.3,
+        "ocr_ms": 80991.5,
         "rule_engine_ms": 1.2,
-        "total_ms": 39820.9
+        "total_ms": 82668.0
       },
       "field_checks": {
         "product_name": {
@@ -383,15 +383,15 @@
       "product_id": "R1-PROD-12-MARIEGOLD",
       "product_name": "Britannia Marie Gold",
       "images_evaluated": 2,
-      "mean_ocr_confidence": 74.31,
+      "mean_ocr_confidence": 73.6,
       "scripts_detected": [
         "latin"
       ],
       "timings_ms": {
-        "preprocess_ms": 666.1,
-        "ocr_ms": 30378.7,
-        "rule_engine_ms": 1.1,
-        "total_ms": 31045.9
+        "preprocess_ms": 1087.7,
+        "ocr_ms": 40029.6,
+        "rule_engine_ms": 1.7,
+        "total_ms": 41119.0
       },
       "field_checks": {
         "net_quantity": {
@@ -405,21 +405,21 @@
       "product_id": "R1-PROD-13-LAYS-HOTCHIPS",
       "product_name": "Lay's Hot Chips Style Asian Fiery Chilli",
       "images_evaluated": 3,
-      "mean_ocr_confidence": 78.61,
+      "mean_ocr_confidence": 78.52,
       "scripts_detected": [
         "latin"
       ],
       "timings_ms": {
-        "preprocess_ms": 2328.2,
-        "ocr_ms": 31251.8,
-        "rule_engine_ms": 1.3,
-        "total_ms": 33581.3
+        "preprocess_ms": 3742.8,
+        "ocr_ms": 55140.3,
+        "rule_engine_ms": 5.3,
+        "total_ms": 58888.4
       },
       "field_checks": {
         "product_name": {
           "expected": "LAYS ASIAN FIERY CHILLI",
-          "predicted": "LAYS ASIAN FERY CHILLI",
-          "matched": true
+          "predicted": "LAYS ASIANFERY CHILL",
+          "matched": false
         },
         "manufacturer_name": {
           "expected": "PEPSICO INDIA HOLDINGS PVT LTD",
@@ -433,7 +433,7 @@
         },
         "consumer_care_phone": {
           "expected": "1800224020",
-          "predicted": null,
+          "predicted": "1800224024",
           "matched": false
         }
       }
@@ -447,10 +447,10 @@
         "latin"
       ],
       "timings_ms": {
-        "preprocess_ms": 3696.2,
-        "ocr_ms": 55086.9,
-        "rule_engine_ms": 1.3,
-        "total_ms": 58784.4
+        "preprocess_ms": 5735.7,
+        "ocr_ms": 80184.0,
+        "rule_engine_ms": 15.2,
+        "total_ms": 85934.9
       },
       "field_checks": {
         "product_name": {
@@ -474,20 +474,20 @@
       "product_id": "R1-PROD-15-DESINUTRI-KHICHDI",
       "product_name": "DesiNutri Multi Millet Khichdi (450 g)",
       "images_evaluated": 2,
-      "mean_ocr_confidence": 80.69,
+      "mean_ocr_confidence": 81.09,
       "scripts_detected": [
         "latin"
       ],
       "timings_ms": {
-        "preprocess_ms": 1317.0,
-        "ocr_ms": 26985.5,
-        "rule_engine_ms": 1.9,
-        "total_ms": 28304.4
+        "preprocess_ms": 2295.1,
+        "ocr_ms": 37619.7,
+        "rule_engine_ms": 1.3,
+        "total_ms": 39916.1
       },
       "field_checks": {
         "product_name": {
           "expected": "DESI NUTRI MULTI MILLET KHICHDI",
-          "predicted": "DES! NUTRI MULTIMILLET KHICHDI MILLET GOODNESS,HOMESTYLE COMFORT",
+          "predicted": "DES! NUTRI MULTIMILLET KHICHDI MILLET GOODNESS,HOMESTYLE COMFORT READY TO",
           "matched": true
         },
         "net_quantity": {
@@ -511,10 +511,10 @@
         "latin"
       ],
       "timings_ms": {
-        "preprocess_ms": 1326.8,
-        "ocr_ms": 19518.4,
-        "rule_engine_ms": 0.7,
-        "total_ms": 20845.9
+        "preprocess_ms": 1648.1,
+        "ocr_ms": 40962.8,
+        "rule_engine_ms": 9.4,
+        "total_ms": 42620.3
       },
       "field_checks": {
         "product_name": {
