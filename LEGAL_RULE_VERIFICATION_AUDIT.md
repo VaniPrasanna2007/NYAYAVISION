@@ -106,7 +106,7 @@ For NYAYA VISION's five active hackathon/deployment categories (*Biscuits & Bake
 
 ## 4. Qualified Legal Reviewer Sign-Off Worksheet (Required Before Changing Any Rule Status)
 
-Because AI source checking is **not qualified legal approval**, all **14 currently active rules remain strictly `PENDING_LEGAL_REVIEW`**. To promote any rule to `APPROVED_BY_QUALIFIED_REVIEWER`, a qualified Legal Metrology / regulatory counsel must inspect the cited Gazette PDF and complete, sign, and date the individual worksheet row below (and record the determination via the authenticated Legal Review workflow).
+Because AI source checking is **not qualified legal approval**, all **14 currently active rules remain strictly `PENDING_LEGAL_REVIEW`**. To promote any rule to `APPROVED_BY_QUALIFIED_REVIEWER` (using allowed review states: `SOURCE_VERIFIED`, `APPLICABILITY_VERIFIED`, `PENDING_LEGAL_REVIEW`, `APPROVED_BY_QUALIFIED_REVIEWER`, `REQUIRES_AMENDMENT`, or `NOT_APPLICABLE`), a qualified Legal Metrology / regulatory counsel must inspect the cited Gazette PDF and complete, sign, and date the individual worksheet row below (and record the determination via the authenticated Legal Review workflow).
 
 | Rule ID | Official Source | Exact Legal Provision | Applicability Explanation | Exemptions | Evidence Requirements | Proposed System Logic | Legal Reviewer Notes | Reviewer Qualification | Signature / Approval Date | Final Approval Status |
 |---|---|---|---|---|---|---|---|---|---|---|
