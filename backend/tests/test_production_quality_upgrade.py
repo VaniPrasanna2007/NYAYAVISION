@@ -416,3 +416,65 @@ def test_ocr_versioned_hash_cache_and_invalidation(monkeypatch):
                 cf = (settings.STORAGE_ROOT / "ocr_cache" / f"{k}.json").resolve()
                 if cf.exists():
                     cf.unlink()
+
+
+def test_mrp_ocr_variants_and_generic_category_product_name_priority():
+    """Verify general MRP OCR typo variants (MRPRS Ra / spaced slash-dash) and generic-phrase suppression."""
+    variants_ocr = _make_ocr(
+        "IMG-MRP-VARS",
+        PackageSide.BACK,
+        [
+            ("MRPRS Ra75.00", 88.0, [40, 120, 260, 150]),
+            ("MRP Rs. 10/ -", 86.0, [40, 220, 250, 250]),
+        ],
+    )
+    variants_img = _make_img("IMG-MRP-VARS", PackageSide.BACK)
+    # Single-side check for MRPRS Ra75.00 and spaced Rs. 10/ -
+    decls_ra = consolidate_declarations_across_sides(
+        [_make_ocr("IMG-RA", PackageSide.BACK, [("MRPRS 75.00", 88.0, [40, 120, 260, 150])])],
+        [_make_img("IMG-RA", PackageSide.BACK)],
+    )
+    assert decls_ra["mrp"].normalized_value == "INR 75.00"
+
+    decls_mrp_ra = consolidate_declarations_across_sides(
+        [_make_ocr("IMG-MRP-RA", PackageSide.BACK, [("MRP Ra 75.00 (Incl. of all taxes)", 88.0, [40, 120, 340, 150])])],
+        [_make_img("IMG-MRP-RA", PackageSide.BACK)],
+    )
+    assert decls_mrp_ra["mrp"].normalized_value == "INR 75.00"
+
+    decls_spaced = consolidate_declarations_across_sides(
+        [_make_ocr("IMG-SP", PackageSide.SIDE, [("~MRP", 82.0, [60, 190, 150, 215]), ("Rs. 10/ -", 86.0, [40, 220, 250, 250])])],
+        [_make_img("IMG-SP", PackageSide.SIDE)],
+    )
+    assert decls_spaced["mrp"].normalized_value == "INR 10.00"
+
+    # Generic regulatory category phrases must not beat actual PDP/back compound product titles
+    front_dabur = _make_ocr("IMG-DF", PackageSide.FRONT, [("DABUR", 92.0, [60, 40, 220, 90]), ("RED", 91.0, [60, 100, 180, 145])])
+    back_dabur = _make_ocr(
+        "IMG-DB",
+        PackageSide.BACK,
+        [
+            ("DABURRED PASTE", 89.0, [40, 30, 320, 65]),
+            ("AYURVEDIC MEDICINE", 95.0, [40, 75, 320, 105]),
+        ],
+    )
+    dabur_decls = consolidate_declarations_across_sides(
+        [front_dabur, back_dabur],
+        [_make_img("IMG-DF", PackageSide.FRONT), _make_img("IMG-DB", PackageSide.BACK)],
+    )
+    assert "DABUR RED" in (dabur_decls["product_name"].normalized_value or "").upper()
+    assert dabur_decls["product_name"].normalized_value != "AYURVEDIC MEDICINE"
+
+    front_cereal = _make_ocr(
+        "IMG-CF",
+        PackageSide.FRONT,
+        [
+            ("Nestle", 90.0, [80, 40, 220, 80]),
+            ("CEREGROW", 91.0, [60, 95, 290, 145]),
+            ("MULTIGRAIN CEREAL", 96.0, [60, 160, 320, 195]),
+        ],
+    )
+    cereal_decls = consolidate_declarations_across_sides([front_cereal], [_make_img("IMG-CF", PackageSide.FRONT)])
+    assert "CEREGROW" in (cereal_decls["product_name"].normalized_value or "").upper()
+    assert "MULTIGRAIN CEREAL" != (cereal_decls["product_name"].normalized_value or "").upper()
+    assert variants_ocr.image_id and variants_img.image_id

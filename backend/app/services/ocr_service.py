@@ -599,6 +599,7 @@ def _rescue_statutory_panel_crops(
     existing_lines: List[OCRLineBlock],
     image_id: str,
     side: PackageSide,
+    unenhanced_bgr: Optional[np.ndarray] = None,
 ) -> Tuple[List[OCRLineBlock], set[str]]:
     """
     Crop & upscale (2.5x) compact statutory value panels (Net Weight / MRP / Unit Price / Batch / Date)
@@ -614,7 +615,7 @@ def _rescue_statutory_panel_crops(
         return [], set()
 
     anchor_re = re.compile(
-        r"(?:net\s*(?:wt|weight|qty|quantity)|mrp|incl\.?\s*of\s*all\s*tax|unit\s*sale\s*price|"
+        r"(?:net\s*(?:wt|weight|qty|quantity)|mrp|incl\.?\s*of\s*all\s*tax|(?:unit|umit)\s*sale\s*price|"
         r"batch\s*no|lot\s*no|date\s*of\s*mfg|mfg\.?\s*date|pkd|best\s*before)",
         re.I,
     )
@@ -640,12 +641,12 @@ def _rescue_statutory_panel_crops(
     rescued: List[OCRLineBlock] = []
     replaced_ids: set[str] = set()
     for cluster in clusters[:2]:
-        y0 = max(0, min(ln.bbox[1] for ln in cluster) - 25)
-        y1 = min(bh, max(ln.bbox[3] for ln in cluster) + 45)
+        y0 = max(0, min(ln.bbox[1] for ln in cluster) - min(170, max(70, int(bh * 0.10))))
+        y1 = min(bh, max(ln.bbox[3] for ln in cluster) + 60)
         x_min = min(ln.bbox[0] for ln in cluster)
         x_max = max(ln.bbox[2] for ln in cluster)
         panel_w = max(200, x_max - x_min)
-        x0 = max(0, x_min - 20)
+        x0 = max(0, x_min - min(140, max(70, int(bw * 0.09))))
         x1 = min(bw, max(x_max + max(160, int(panel_w * 0.85)), int(x0 + panel_w * 1.45)))
         crop = best_img[y0:y1, x0:x1]
         ch, cw = crop.shape[:2]
@@ -655,6 +656,66 @@ def _rescue_statutory_panel_crops(
         zoom = max(1.6, zoom)
         up = cv2.resize(crop, (int(cw * zoom), int(ch * zoom)), interpolation=cv2.INTER_CUBIC)
         _, _, c_lines, _, _ = _run_ocr_engine(up, image_id, side, box_thresh=0.30, unclip_ratio=1.85, use_cls=False)
+        zoom_used = zoom
+        panel_local_lines = [
+            ln.text
+            for ln in existing_lines
+            if not (ln.bbox[2] < x0 or ln.bbox[0] > x1 or ln.bbox[3] < y0 or ln.bbox[1] > y1)
+        ]
+        combined_panel_txt = "\n".join(panel_local_lines + [cl.text for cl in c_lines])
+        has_panel_price = bool(
+            re.search(
+                r"(?:(?:\b(?:rs|r5|inr)\.?|₹)[ \t]*[0-9]+|\bmrp\b[ \t:.-]{0,6}[0-9]+)",
+                combined_panel_txt,
+                re.I,
+            )
+        )
+        if not has_panel_price:
+            if detect_ocr_engine_capabilities().get("easyocr_installed"):
+                try:
+                    src_for_easy = (
+                        unenhanced_bgr[y0:y1, x0:x1]
+                        if (unenhanced_bgr is not None and unenhanced_bgr.shape[:2] == best_img.shape[:2])
+                        else crop
+                    )
+                    _, e_lines, _, _ = _run_easyocr_multilingual(src_for_easy, ("en",), image_id, side)
+                    if e_lines:
+                        for el in e_lines:
+                            etxt = el.text.strip()
+                            if len(etxt) < 2:
+                                continue
+                            mapped_bbox = [
+                                max(0, min(bw - 1, x0 + el.bbox[0])),
+                                max(0, min(bh - 1, y0 + el.bbox[1])),
+                                max(1, min(bw, x0 + el.bbox[2])),
+                                max(1, min(bh, y0 + el.bbox[3])),
+                            ]
+                            if not any(_box_overlap_ratio(mapped_bbox, ad.bbox) >= 0.55 and ad.text.lower() == etxt.lower() for ad in rescued):
+                                rescued.append(
+                                    OCRLineBlock(
+                                        line_id=f"{image_id}-EC{len(rescued)+1:03d}",
+                                        image_id=image_id,
+                                        side=side,
+                                        text=etxt,
+                                        confidence=el.confidence,
+                                        bbox=mapped_bbox,
+                                        words=[
+                                            OCRWordBox(
+                                                text=w.text,
+                                                confidence=w.confidence,
+                                                bbox=[
+                                                    max(0, min(bw - 1, x0 + w.bbox[0])),
+                                                    max(0, min(bh - 1, y0 + w.bbox[1])),
+                                                    max(1, min(bw, x0 + w.bbox[2])),
+                                                    max(1, min(bh, y0 + w.bbox[3])),
+                                                ],
+                                            )
+                                            for w in el.words
+                                        ],
+                                    )
+                                )
+                except Exception:
+                    pass
         for cl in c_lines:
             txt_clean = cl.text.strip()
             if len(txt_clean) < 2:
@@ -1215,8 +1276,29 @@ def extract_ocr_stage_b_refine(
                 raw_text = "\n".join(ln.text for ln in lines)
                 merged_ortho = True
 
+        # Load unenhanced cropped image once for rare fallback passes on shiny/curved pouches
+        unenhanced_bgr: Optional[np.ndarray] = None
+        if image_rec.cropped_rel_path:
+            try:
+                crop_path = storage_service.resolve_stored_path(image_rec.cropped_rel_path)
+                crop_bgr_raw = cv2.imread(str(crop_path)) if crop_path.exists() else None
+                if crop_bgr_raw is not None:
+                    if crop_bgr_raw.shape[:2] != bgr.shape[:2]:
+                        crop_bgr_raw = cv2.resize(crop_bgr_raw, (bgr.shape[1], bgr.shape[0]), interpolation=cv2.INTER_AREA)
+                    if best_rot == 90:
+                        crop_bgr_raw = cv2.rotate(crop_bgr_raw, cv2.ROTATE_90_CLOCKWISE)
+                    elif best_rot == 180:
+                        crop_bgr_raw = cv2.rotate(crop_bgr_raw, cv2.ROTATE_180)
+                    elif best_rot == 270:
+                        crop_bgr_raw = cv2.rotate(crop_bgr_raw, cv2.ROTATE_90_COUNTERCLOCKWISE)
+                    unenhanced_bgr = crop_bgr_raw
+            except Exception:
+                unenhanced_bgr = None
+
         # Statutory panel crops when stamped values exist alongside anchors
-        panel_lines, panel_replaced = _rescue_statutory_panel_crops(best_img, lines, image_rec.image_id, image_rec.side)
+        panel_lines, panel_replaced = _rescue_statutory_panel_crops(
+            best_img, lines, image_rec.image_id, image_rec.side, unenhanced_bgr=unenhanced_bgr
+        )
         if panel_lines:
             lines = _merge_rescued_lines(lines, panel_lines, panel_replaced)
             raw_text = "\n".join(ln.text for ln in lines)

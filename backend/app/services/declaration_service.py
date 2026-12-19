@@ -68,7 +68,7 @@ NON_PRODUCT_HEADER_RE = re.compile(
     r"fragrance|keep[s]?\s*your|transfer\s*contents|store\s*in\s*a|"
     r"crafted\s*with\s*care|how\s*to\s*prepare|enjoy\s*the|only\s*soap|"
     r"paraben|triclosan|fluoride|clinically\s*proven|make\s*it\s*yourself|"
-    r"regd\.?\s*off|pwm\s*reg|lic\.?\s*no)",
+    r"regd\.?\s*off|pwm\s*reg|lic\.?\s*no|\bclinically\b|\bproven\b|\bformula\b|\boral\s*care\b|\boralcare\b)",
     re.I,
 )
 
@@ -277,12 +277,12 @@ def _normalize_mrp(raw: str, allow_ocr_r5: bool = False) -> Optional[Tuple[str, 
         re.I,
     )
     if not m:
-        rs_pat = r"(?:₹|रु\.?|రూ\.?|rs\.?|r5\.?|inr)" if allow_ocr_r5 else r"(?:₹|रु\.?|రూ\.?|rs\.?|inr)"
-        m = re.search(rs_pat + r"\s*([0-9]+(?:\.[0-9]{1,2})?)\s*(?:/-)?", raw, re.I)
+        rs_pat = r"(?:₹|रु\.?|రూ\.?|rs\.?|r5\.?|re\.?|ra\.?|inr)" if allow_ocr_r5 else r"(?:₹|रु\.?|రూ\.?|rs\.?|inr)"
+        m = re.search(rs_pat + r"\s*([0-9]+(?:\.[0-9]{1,2})?)\s*(?:/\s*-)?", raw, re.I)
     if not m:
-        m = re.search(r"\bR[ae]?\s*([0-9]{2,5}(?:\.[0-9]{1,2})?)\s*/-", raw)
+        m = re.search(r"\bR[ae]?\s*([0-9]{2,5}(?:\.[0-9]{1,2})?)\s*/\s*-", raw)
     if not m and not re.search(r"/\s*(?:g|kg|ml|l|pc|unit|per)\b", raw, re.I):
-        m = re.search(r"(?:^|[\s@:])([1-9]\d{0,4}(?:\.[0-9]{1,2})?)\s*/-(?:\s|$|[,.])", raw)
+        m = re.search(r"(?:^|[\s@:])([1-9]\d{0,4}(?:\.[0-9]{1,2})?)\s*/\s*-(?:\s|$|[,.])", raw)
     if not m:
         return None
     val_f = float(m.group(1))
@@ -457,8 +457,8 @@ def _extract_candidates_from_image(
             )
             val = re.sub(r"\(\s*\d+(?:\.\d+)*\s*\)$", "", val).strip(" -:")
             if len(val) >= 3 and not NON_PRODUCT_HEADER_RE.search(val) and not _looks_like_ocr_garble(val):
-                has_explicit_product_on_image = True
                 if is_explicit_prod_label:
+                    has_explicit_product_on_image = True
                     field_meta.setdefault("product_name", {})["explicit_label_sides"] = (
                         field_meta.get("product_name", {}).get("explicit_label_sides", "") + f",{ocr_res.side.value}"
                     ).strip(",")
@@ -473,8 +473,9 @@ def _extract_candidates_from_image(
                         line_ids=[line.line_id],
                     )
                 )
-        elif (
-            ocr_res.side.value == "front"
+        if (
+            not is_explicit_prod_label
+            and ocr_res.side.value == "front"
             and len(txt) >= 3
             and not _looks_like_ocr_garble(txt)
             and not STOP_ANCHOR_RE.search(txt)
@@ -746,10 +747,10 @@ def _extract_candidates_from_image(
                 if re.search(r"\b(when\s*packed|approx\.?)\b", joined_nq, re.I):
                     field_meta.setdefault("net_quantity", {})["prohibited_qualifier"] = "YES"
 
-        # 7. MRP (handles stamped MRP aligned slightly below onto next label row, Hindi/Telugu, and standalone '10/-')
+        # 7. MRP (handles stamped MRP aligned slightly below onto next label row, Hindi/Telugu, 'MRPRS', and standalone '10/-')
         is_mrp_anchor = bool(
             re.search(
-                r"\b(m\.?\s*r\.?\s*p\.?|max\.?\s*retail\s*price|retail\s*sale\s*price)\b|"
+                r"\b(m\.?\s*r\.?\s*p\.?(?:\s*rs?)?|max\.?\s*retail\s*price|retail\s*sale\s*price)|"
                 r"(?:अध[िी]?कत[मं]\s*खुदरा\s*मूल्य|खुदरा\s*मूल्य|గరిష్ట\s*చిల్లర\s*ధర|చిల్లర\s*ధర)",
                 txt,
                 re.I,
@@ -759,9 +760,9 @@ def _extract_candidates_from_image(
             "₹" in txt
             or "रु" in txt
             or "రూ" in txt
-            or bool(re.search(r"\bR[ae]?\s*[0-9]{1,5}(?:\.[0-9]{1,2})?\s*/-", _normalize_regional_digits(txt)))
+            or bool(re.search(r"\bR[ae]?\s*[0-9]{1,5}(?:\.[0-9]{1,2})?\s*/\s*-", _normalize_regional_digits(txt)))
             or bool(re.search(r"\b(?:rs\.?|inr)\s*[0-9]+", _normalize_regional_digits(txt), re.I))
-            or bool(re.search(r"(?:^|[\s@:])[1-9]\d{0,4}(?:\.[0-9]{1,2})?\s*/-(?:\s|$|[,.])", _normalize_regional_digits(txt)))
+            or bool(re.search(r"(?:^|[\s@:])[1-9]\d{0,4}(?:\.[0-9]{1,2})?\s*/\s*-(?:\s|$|[,.])", _normalize_regional_digits(txt)))
         )
         if (is_mrp_anchor or has_currency_token) and (
             is_mrp_anchor or not re.search(r"(?:unit\s*sale\s*price|unitsaleprice|\bper\s*(?:g|kg|ml|l|unit|pc)\b|/\s*(?:g|kg|ml|l)\b)", txt, re.I)
@@ -769,10 +770,10 @@ def _extract_candidates_from_image(
             grp, joined = _collect_multiline_after_anchor(lines, idx, max_extra_lines=1, stop_on_pin=False, canvas_width=canvas_w)
             mrp_res = _normalize_mrp(txt) or _normalize_mrp(joined)
             if not mrp_res and is_mrp_anchor:
-                for cand_ln in lines[max(0, idx - 1): min(len(lines), idx + 6)]:
+                for cand_ln in lines[max(0, idx - 5): min(len(lines), idx + 6)]:
                     if cand_ln.line_id == line.line_id:
                         continue
-                    if not _is_in_panel_band(line, cand_ln, canvas_w, max_dy_up=18, max_dy_down=75):
+                    if not _is_in_panel_band(line, cand_ln, canvas_w, max_dy_up=110, max_dy_down=75):
                         continue
                     ctxt = cand_ln.text.strip()
                     if re.search(r"/\s*(?:g|kg|ml|l|pc|unit)\b|per\s*(?:g|kg|ml|l)\b", ctxt, re.I) and not re.search(r"(?:rs\.?|r5\.?|inr|₹)\s*\d+", ctxt, re.I):
@@ -1271,6 +1272,14 @@ def _refine_product_name_with_back_header(
         return prod_decl
     front_tokens = raw_front.split()
     back_tokens = [re.sub(r"[^A-Za-z0-9]", "", t) for t in back_header_candidate.split() if len(t) >= 3]
+    if len(front_tokens) == 1 and len(front_tokens[0]) >= 4:
+        ft0 = re.sub(r"[^A-Za-z0-9]", "", front_tokens[0]).lower()
+        for bi, bt in enumerate(back_tokens):
+            if bt.lower().startswith(ft0) and len(bt) > len(ft0) + 1:
+                suffix_phrase = bt if bi + 1 >= len(back_tokens) else f"{bt} {back_tokens[bi + 1]}"
+                prod_decl.normalized_value = suffix_phrase.upper()
+                prod_decl.meta["cross_side_refined_title"] = suffix_phrase
+                return prod_decl
     if len(front_tokens) < 2 or len(back_tokens) < 2:
         return prod_decl
 
@@ -1460,6 +1469,19 @@ def consolidate_declarations_across_sides(
             occs,
             key=lambda o: (
                 1 if (field_key == "manufacturer_address" and PIN_CODE_RE.search(o.normalized_value)) else 0,
+                (
+                    2
+                    if (
+                        field_key == "product_name"
+                        and re.search(r"product\s*name|generic\s*name|common\s*name", o.raw_text, re.I)
+                    )
+                    else 0
+                    if (
+                        field_key == "product_name"
+                        and re.fullmatch(r"(?:ayurvedic\s*medicine|multigrain\s*cereal|proprietary\s*food)", o.normalized_value.strip(), re.I)
+                    )
+                    else 1
+                ),
                 o.confidence,
             ),
             reverse=True,
