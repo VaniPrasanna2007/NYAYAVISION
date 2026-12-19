@@ -1165,5 +1165,9 @@
     "R1-IMG-23": "Confirm marketer vs manufacturer",
     "R1-IMG-25": "Confirm marketer vs manufacturer",
     "R1-IMG-36": "Confirm marketer vs manufacturer"
+  },
+  "review_protocol": {
+    "required": "independent_review VERIFIED, reviewer_id, per-image genuine_verified, permission and source links for each check",
+    "field_metadata": "Per field record language (English, Hindi, Telugu) and status. For absent references explicitly mark NOT_APPLICABLE, UNREADABLE or INSUFFICIENT_EVIDENCE after review."
   }
 }

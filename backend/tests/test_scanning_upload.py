@@ -151,7 +151,7 @@ def test_single_and_multi_image_uploads_and_validations():
             )
             assert r_bad_bytes.status_code == 422
 
-            # 6. Reject undersized image (< 200x200)
+            # 6. Accept small decoded images for quality review
             tiny = _make_sharp_label_bytes("TINY", fmt="PNG", size=(120, 120))
             r_tiny = client.post(
                 "/api/v1/inspections/scan",
@@ -159,7 +159,7 @@ def test_single_and_multi_image_uploads_and_validations():
                 data={"metadata_json": json.dumps(meta_single)},
                 files=[("files", ("tiny.png", tiny, "image/png"))],
             )
-            assert r_tiny.status_code == 422
+            assert r_tiny.status_code == 201, r_tiny.text
 
             # 7. Reject within-scan duplicate image bytes
             unique_dup_png = _make_sharp_label_bytes("DUP WITHIN SCAN", fmt="PNG")

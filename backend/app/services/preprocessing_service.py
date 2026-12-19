@@ -133,14 +133,14 @@ def _resize_for_ocr(img: np.ndarray) -> Tuple[np.ndarray, bool]:
     min_side = min(h, w)
     if max_side > 2100:
         scale = 2100.0 / float(max_side)
-        resized = cv2.resize(img, (int(w * scale), int(h * scale)), interpolation=cv2.INTER_AREA)
+        resized = cv2.resize(img, (max(1, int(w * scale)), max(1, int(h * scale))), interpolation=cv2.INTER_AREA)
         return resized, True
     if min_side < 1050:
         scale = min(1.3, 1150.0 / float(min_side))
         if int(max_side * scale) > 2100:
             scale = 2100.0 / float(max_side)
         if scale > 1.05:
-            resized = cv2.resize(img, (int(w * scale), int(h * scale)), interpolation=cv2.INTER_LINEAR)
+            resized = cv2.resize(img, (max(1, int(w * scale)), max(1, int(h * scale))), interpolation=cv2.INTER_LINEAR)
             return resized, True
     return img, False
 
@@ -288,7 +288,20 @@ def _assess_quality(
         retake_recommended = False
         retake_reason = None
 
+    from app.services.quality_gate import issue
+    blocking = issue(gray)
+    if blocking:
+        quality_condition = QualityCondition(blocking[0])
+        retake_reason = blocking[1]
+        retake_guidance.insert(0, retake_reason)
+        readability = ReadabilityStatus.POOR
+        retake_recommended = True
+    elif quality_condition == QualityCondition.LOW_RESOLUTION:
+        readability = ReadabilityStatus.FAIR
+        retake_recommended = False
+        retake_reason = None
     return ImageQualityMetrics(
+        retake_required=bool(blocking),
         blur_score=round(blur_score, 2),
         brightness_mean=round(brightness_mean, 2),
         contrast_std=round(contrast_std, 2),

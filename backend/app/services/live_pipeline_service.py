@@ -620,6 +620,16 @@ async def stream_live_pipeline(
                     })
                     await asyncio.sleep(0)
 
+                from app.services.quality_gate import failure
+                rejected = [failure(rec) for _, rec in prep_pairs if rec.quality.retake_required]
+                if rejected:
+                    await db.inspections.update_one({"scan_id": scan_id}, {"$set": {"retake_required": rejected}})
+                    for rejection in rejected:
+                        yield emit({"type": "retake_required", **rejection, "log": rejection["reason"]})
+                    prep_pairs = [(item, rec) for item, rec in prep_pairs if not rec.quality.retake_required]
+                    if not prep_pairs:
+                        raise RuntimeError("RETAKE_REQUIRED: " + rejected[0]["reason"])
+
                 # 2. Stage A — Fast Concurrent Initial OCR across all pending surfaces (~10-22s wall time)
                 active_stage_key = "ocr_extraction"
                 stage_states["ocr_extraction"] = (

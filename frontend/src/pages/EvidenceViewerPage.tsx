@@ -1,3 +1,4 @@
+import { R1Summary } from '../components/inspection/R1Summary';
 import React, { useEffect, useMemo, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import {
@@ -764,6 +765,7 @@ export const EvidenceViewerPage: React.FC<Props> = ({ scanId, user, onBack }) =>
               </div>
             )}
 
+            <R1Summary />
             {/* Dedicated Independent A-D Confidence Assessment Strip */}
             <div className="grid grid-cols-2 sm:grid-cols-4 gap-1.5 text-[11px]">
               <div className="bg-white border border-slate-200 rounded-md px-2 py-1.5" title={conf?.ocr_confidence.explanation}>

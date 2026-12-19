@@ -1,3 +1,4 @@
+import { useQualityGate } from '../components/inspection/useQualityGate';
 import React, { useEffect, useRef, useState } from 'react';
 import { useLocation, useNavigate, useSearchParams } from 'react-router-dom';
 import {
@@ -532,6 +533,7 @@ export const ProductScanPage: React.FC<ProductScanPageProps> = ({ user, onOpenOc
     }
   };
 
+  const qualityGate = useQualityGate(setError);
   const validateClientFile = async (file: File): Promise<{ url: string; width: number; height: number }> => {
     if (!ALLOWED_TYPES.has(file.type.toLowerCase()) && !/\.(jpe?g|png|webp)$/i.test(file.name)) {
       throw new Error(`Unsupported file type for '${file.name}'. Allowed: JPG, JPEG, PNG, WEBP.`);
@@ -539,16 +541,13 @@ export const ProductScanPage: React.FC<ProductScanPageProps> = ({ user, onOpenOc
     if (file.size === 0) throw new Error(`File '${file.name}' is empty.`);
     if (file.size > MAX_SIZE_BYTES) throw new Error(`File '${file.name}' exceeds 15 MB limit.`);
     const dim = await readImageDimensions(file);
-    if (dim.width < 200 || dim.height < 200) {
-      URL.revokeObjectURL(dim.url);
-      throw new Error(`Image '${file.name}' (${dim.width}×${dim.height}px) is below minimum 200×200px.`);
-    }
     return dim;
   };
 
   const addFileAsSide = async (file: File, side: PackageSide) => {
     setError(null);
     setIsDuplicateConflict(false);
+    if (!await qualityGate.check(file, side, '', f => void addFileAsSide(f, side))) return;
     const dim = await validateClientFile(file);
     setStaged((prev) => {
       const existingOnSide = prev.find((p) => p.side === side);
@@ -585,11 +584,13 @@ export const ProductScanPage: React.FC<ProductScanPageProps> = ({ user, onOpenOc
         continue;
       }
       try {
-        const dim = await validateClientFile(file);
+
         const used = new Set(nextList.map((s) => s.side));
         const assignSide =
           preferredSide || ALL_SIDES.find((s) => !used.has(s.value))?.value || 'front';
 
+        if (!await qualityGate.check(file, assignSide, '', f => void addFileAsSide(f, assignSide))) continue;
+        const dim = await validateClientFile(file);
         const prevIdx = nextList.findIndex((s) => s.side === assignSide);
         if (prevIdx >= 0) {
           URL.revokeObjectURL(nextList[prevIdx].previewUrl);
@@ -615,14 +616,17 @@ export const ProductScanPage: React.FC<ProductScanPageProps> = ({ user, onOpenOc
     if (!fileList || fileList.length === 0 || !replacingId) return;
     setError(null);
     try {
-      const dim = await validateClientFile(fileList[0]);
+      const side = staged.find(s => s.localId === replacingId)?.side;
+      const file = fileList[0];
+      if (!side || !await qualityGate.check(file, side, '', f => void addFileAsSide(f, side))) return;
+      const dim = await validateClientFile(file);
       setStaged((prev) =>
         prev.map((item) => {
           if (item.localId !== replacingId) return item;
           URL.revokeObjectURL(item.previewUrl);
           return {
             ...item,
-            file: fileList[0],
+            file,
             previewUrl: dim.url,
             widthPx: dim.width,
             heightPx: dim.height,
@@ -846,6 +850,7 @@ export const ProductScanPage: React.FC<ProductScanPageProps> = ({ user, onOpenOc
 
   return (
     <div className="space-y-3 nv-fade-in">
+      {qualityGate.modal}
       <PageHeader
         icon={<ScanLine className="w-5 h-5" />}
         title="Scan & Inspect"

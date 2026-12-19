@@ -27,6 +27,48 @@ from app.services import inspection_service, live_pipeline_service, storage_serv
 router = APIRouter(prefix="/inspections", tags=["Product Scanning & Inspections"])
 
 
+@router.get("/r1-summary")
+def r1_summary(current_user: UserPublic = Depends(require_roles([UserRole.INSPECTOR, UserRole.REVIEWER, UserRole.ADMIN]))):
+    from pathlib import Path
+    from hashlib import sha256
+    from app.services.r1_metrics import summarize
+    folder = Path(__file__).resolve().parents[3] / "eval"
+    try:
+        raw = (folder / "r1_dataset_manifest.json").read_bytes()
+        report = json.loads((folder / "r1_eval_report.json").read_bytes())
+        if sha256(raw).hexdigest() != report.get("manifest_sha256"):
+            return {"status": "NOT VERIFIED"}
+        summary = summarize(json.loads(raw), report["products"])
+        return summary if summary == report.get("summary") else {"status": "NOT VERIFIED"}
+    except (OSError, ValueError, TypeError, KeyError):
+        return {"status": "NOT VERIFIED"}
+
+
+@router.post("/quality")
+async def check_quality(file: UploadFile = File(...), side: str = Form(...),
+                        current_user: UserPublic = Depends(require_roles([UserRole.INSPECTOR, UserRole.REVIEWER, UserRole.ADMIN])),
+                        db: AsyncIOMotorDatabase = Depends(get_database)):
+    import asyncio
+    from datetime import datetime, timezone
+    from app.core.config import settings
+    from app.schemas.inspection import PackageSide
+    from app.services.preprocessing_service import preprocess_package_image
+    if side not in {s.value for s in PackageSide}:
+        raise HTTPException(422, "Invalid package side")
+    data = await file.read(settings.MAX_IMAGE_SIZE_BYTES + 1)
+
+    def assess():
+        digest, *_ = storage_service.validate_and_inspect_upload(data, file.filename)
+        quality = preprocess_package_image(data)[2]
+        return dict(status="RETAKE_REQUIRED" if quality.retake_required else "READY",
+                    image_id=digest, side=side, issue=quality.quality_condition.value,
+                    reason=quality.retake_reason, action=quality.retake_guidance)
+    result = await asyncio.to_thread(assess)
+    if result["status"] == "RETAKE_REQUIRED":
+        await db.quality_attempts.insert_one({**result, "actor": current_user.email, "at": datetime.now(timezone.utc)})
+    return result
+
+
 @router.post("/scan", response_model=InspectionScanResponse, status_code=status.HTTP_201_CREATED)
 async def upload_and_scan_product(
     metadata_json: str = Form(...),

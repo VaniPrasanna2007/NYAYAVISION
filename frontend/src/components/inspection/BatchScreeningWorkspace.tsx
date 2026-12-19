@@ -1,3 +1,4 @@
+import { useQualityGate } from './useQualityGate';
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
   AlertCircle,
@@ -568,53 +569,22 @@ export const BatchScreeningWorkspace: React.FC<Props> = ({
     setSlots(remainingCustom.length > 0 ? remainingCustom : [createEmptySlot(1), createEmptySlot(2)]);
   };
 
-  const addFilesToSlot = (slotId: string, fileList: FileList | null, forcedSide?: PackageSide) => {
-    const incomingFiles = fileList ? Array.from(fileList) : [];
-    if (incomingFiles.length === 0) return;
-    setSlots((prev) =>
-      prev.map((slot) => {
-        if (slot.slotId !== slotId) return slot;
-        let nextFiles = [...slot.files];
-        for (const f of incomingFiles) {
-          const validMime = ['image/jpeg', 'image/png', 'image/webp'].includes(f.type);
-          const validExt = /\.(jpe?g|png|webp)$/i.test(f.name);
-          if (!validMime && !validExt) continue;
-          if (forcedSide) {
-            const old = nextFiles.find((x) => x.side === forcedSide);
-            if (old) URL.revokeObjectURL(old.previewUrl);
-            nextFiles = nextFiles.filter((x) => x.side !== forcedSide);
-            nextFiles.push({
-              id: `${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
-              file: f,
-              previewUrl: URL.createObjectURL(f),
-              side: forcedSide,
-              description: `Inspector uploaded ${forcedSide.toUpperCase()} image`,
-            });
-            break;
-          }
-          if (nextFiles.length >= 3) break;
-          const used = nextFiles.map((x) => x.side);
-          const nextSide = SIDES.find((s) => !used.includes(s)) || 'front';
-          nextFiles.push({
-            id: `${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
-            file: f,
-            previewUrl: URL.createObjectURL(f),
-            side: nextSide,
-          });
-        }
-        return {
-          ...slot,
-          files: nextFiles,
-          unavailableSides: (slot.unavailableSides || []).filter(
-            (u) => !nextFiles.some((f) => f.side === u),
-          ),
-          error: undefined,
-        };
-      }),
-    );
+  const qualityGate = useQualityGate(setSampleError);
+  const addFilesToSlot = async (slotId: string, fileList: FileList | null, forcedSide?: PackageSide) => {
+    const used = new Set(slots.find(s => s.slotId === slotId)?.files.map(f => f.side));
+    for (const file of Array.from(fileList || [])) {
+      const side = forcedSide || SIDES.find(s => !used.has(s));
+      if (!side) break;
+      used.add(side);
+      await addCapturedToSlot(slotId, file, side);
+      if (forcedSide) break;
+    }
   };
 
-  const addCapturedToSlot = (slotId: string, file: File, side: PackageSide) => {
+  const addCapturedToSlot = async (slotId: string, file: File, side: PackageSide) => {
+    const idx = slots.findIndex(s => s.slotId === slotId);
+    if (idx < 0 || !await qualityGate.check(file, side, `Product ${idx+1} ${slots[idx].productName}`,
+      f => void addCapturedToSlot(slotId, f, side))) return;
     setSlots((prev) =>
       prev.map((slot) => {
         if (slot.slotId !== slotId) return slot;
@@ -623,6 +593,7 @@ export const BatchScreeningWorkspace: React.FC<Props> = ({
         if (removed) URL.revokeObjectURL(removed.previewUrl);
         return {
           ...slot,
+          unavailableSides: (slot.unavailableSides || []).filter(s => s !== side),
           files: [
             ...filtered,
             {
@@ -932,6 +903,7 @@ export const BatchScreeningWorkspace: React.FC<Props> = ({
 
   return (
     <div className="space-y-4">
+      {qualityGate.modal}
       {activeIncompleteBatch && !isBusy && (
         <div className="bg-white border border-[#8DBBE8] rounded-xl px-3.5 py-2 flex flex-wrap items-center justify-between gap-2 text-xs">
           <span className="text-[#101D35]">

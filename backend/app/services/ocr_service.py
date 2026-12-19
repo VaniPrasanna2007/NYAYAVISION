@@ -1277,6 +1277,10 @@ def extract_ocr_stage_a(image_rec: ScanImageRecord, use_cache: bool = True) -> I
     Stage A — Fast Initial OCR Pass (~4-12s/image cold; ~2ms cached when hash & pipeline match).
     Runs single upright PP-OCRv4 inference with orientation check only when sideways/inverted cues appear.
     """
+    if image_rec.quality.retake_required:
+        from app.services.quality_gate import failure
+        from fastapi import HTTPException
+        raise HTTPException(422, detail=failure(image_rec))
     t_start = time.perf_counter()
     img_path = storage_service.resolve_stored_path(image_rec.preprocessed_rel_path)
     cache_key = _build_ocr_cache_key(image_rec, img_path, "stage_a") if use_cache else None

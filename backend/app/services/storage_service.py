@@ -62,12 +62,17 @@ def validate_and_inspect_upload(
 
     try:
         with Image.open(io.BytesIO(raw_bytes)) as img:
+            if max(img.size) > settings.MAX_IMAGE_DIMENSION_PX or img.width * img.height > 32000000:
+                raise HTTPException(422, "Image exceeds safe decoded dimensions (32 MP maximum).")
+            if getattr(img, "is_animated", False):
+                raise HTTPException(422, "Use a single still package photograph.")
             img.verify()
         with Image.open(io.BytesIO(raw_bytes)) as img2:
             img_format = img2.format
+            img2.load()
             transposed = ImageOps.exif_transpose(img2)
             width, height = transposed.size
-    except (UnidentifiedImageError, OSError, ValueError) as exc:
+    except (UnidentifiedImageError, OSError, ValueError, SyntaxError, Image.DecompressionBombError) as exc:
         raise HTTPException(
             status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
             detail=f"File '{safe_name}' is not a valid readable image: {exc}",
@@ -77,15 +82,6 @@ def validate_and_inspect_upload(
         raise HTTPException(
             status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
             detail=f"Detected image format '{img_format}' for '{safe_name}' is not allowed (JPG, PNG, WEBP only).",
-        )
-
-    if width < settings.MIN_IMAGE_DIMENSION_PX or height < settings.MIN_IMAGE_DIMENSION_PX:
-        raise HTTPException(
-            status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
-            detail=(
-                f"Image '{safe_name}' ({width}x{height}px) is too small. "
-                f"Minimum required dimensions are {settings.MIN_IMAGE_DIMENSION_PX}x{settings.MIN_IMAGE_DIMENSION_PX}px."
-            ),
         )
 
     if width > settings.MAX_IMAGE_DIMENSION_PX or height > settings.MAX_IMAGE_DIMENSION_PX:

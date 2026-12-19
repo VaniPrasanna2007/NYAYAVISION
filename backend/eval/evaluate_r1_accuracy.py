@@ -256,6 +256,8 @@ def main() -> int:
                 )
                 img_records.append(rec)
 
+                if quality.retake_required:
+                    continue
                 ocr_res = extract_ocr_for_image(rec, use_cache=(not args.fresh))
                 ocr_results.append(ocr_res)
                 ocr_ms_item += float(ocr_res.ocr_duration_ms or 0.0)
@@ -373,17 +375,21 @@ def main() -> int:
     n_imgs = max(1, all_images_evaluated)
     ml_probes = _evaluate_hindi_telugu_probes()
 
+    from app.services.r1_metrics import summarize
+    summary = summarize(manifest, product_results)
     report = {
+        "manifest_sha256": hashlib.sha256(manifest_bytes).hexdigest(),
+        "summary": summary,
         "pipeline_cache_version": pipeline_ver,
         "run_signature": run_sig,
         "dependencies": dependencies,
         "legacy_matches": sum(fc["legacy_match"] for p in product_results for fc in p["field_checks"].values()),
-        "independent_50_photo_accuracy": "BLOCKED" if all_images_evaluated < 50 else "NOT VERIFIED",
-        "physical_language_accuracy": {lang: "NOT VERIFIED" for lang in ("English", "Hindi", "Telugu")},
+        "independent_50_photo_accuracy": summary["status"],
+        "physical_language_accuracy": summary["languages"],
         "dataset_target_photos": manifest.get("target_genuine_photos", 50),
         "available_genuine_photos": all_images_evaluated,
         "missing_genuine_photos": max(0, manifest.get("target_genuine_photos", 50) - all_images_evaluated),
-        "fifty_photo_benchmark_status": "BLOCKED" if all_images_evaluated < 50 else "NOT VERIFIED",
+        "fifty_photo_benchmark_status": summary["dataset"],
         "products_evaluated": len(product_results),
         "total_annotated_checks": total_evals,
         "correct_extractions": total_hits,

@@ -38,3 +38,6 @@ backend/storage/
 .env.*
 !.env.example
 backend/eval/r1_eval_checkpoint.jsonl
+
+backend/.venv-paddle/
+backend/.paddle-models/

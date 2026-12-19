@@ -61,6 +61,11 @@ async def run_ocr_and_extraction(
     actor_email: str,
 ) -> ScanOCRResponse:
     scan = await inspection_service.get_inspection_by_scan_id(db, scan_id)
+    from app.services.quality_gate import failure
+    readable = [im for im in scan.images if not im.quality.retake_required]
+    if not readable:
+        from fastapi import HTTPException
+        raise HTTPException(422, detail={"status": "RETAKE_REQUIRED", "images": [failure(im) for im in scan.images]})
     await inspection_service.update_processing_stage(
         db,
         scan_id,
@@ -76,7 +81,7 @@ async def run_ocr_and_extraction(
         total_imgs = max(1, len(scan.images))
         per_image_ocr = list(
             await asyncio.gather(
-                *[asyncio.to_thread(ocr_service.extract_ocr_for_image, img) for img in scan.images]
+                *[asyncio.to_thread(ocr_service.extract_ocr_for_image, img) for img in readable]
             )
         )
         ocr_wall_ms = round((_t.perf_counter() - t_ocr_wall) * 1000.0, 1)

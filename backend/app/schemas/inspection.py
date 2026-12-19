@@ -205,6 +205,7 @@ class ImageQualityMetrics(BaseModel):
     quality_score: float = Field(..., ge=0.0, le=100.0)
     readability_status: ReadabilityStatus
     quality_condition: QualityCondition = QualityCondition.ACCEPTABLE
+    retake_required: bool = False
     retake_recommended: bool = False
     retake_reason: Optional[str] = None
     retake_guidance: List[str] = Field(default_factory=list)
