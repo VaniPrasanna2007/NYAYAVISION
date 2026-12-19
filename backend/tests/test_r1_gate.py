@@ -241,3 +241,17 @@ def test_adjacent_brand_title(rows,expected):
     label = _make_ocr("front",side,rows)
     result = consolidate_declarations_across_sides([label],[_make_img("front",side)])
     assert result["product_name"].normalized_value == expected
+
+
+def test_clipped_ink_glare_and_rotation():
+    from app.services.quality_gate import issue
+    label = np.full((400,600), 175, np.uint8)
+    for y in range(32,390,35):
+        cv2.putText(label, "NET 100 g      MRP Rs 52", (12,y), cv2.FONT_HERSHEY_SIMPLEX, 1, 5, 2)
+    assert not issue(cv2.rotate(label, cv2.ROTATE_90_CLOCKWISE))
+    cv2.circle(label, (300,200), 115, 255, -1)
+    assert issue(label)[0] == "OVEREXPOSED"
+    clipped = np.full_like(label,230)
+    for y in range(10,390,30):
+        cv2.line(clipped,(0,y),(599,y), 10, 3)
+    assert issue(clipped)[0] == "INSUFFICIENT_EVIDENCE"

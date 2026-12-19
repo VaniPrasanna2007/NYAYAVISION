@@ -14,7 +14,14 @@ from app.main import app
 
 
 def _tiny_png(rgb=(245, 246, 248)) -> bytes:
+    # Use a readable control for reviewer workflow tests. Blank images must stop before OCR.
+    from PIL import ImageDraw, ImageFont
     img = Image.new("RGB", (480, 360), rgb)
+    draw = ImageDraw.Draw(img)
+    font = ImageFont.load_default(size=22)
+    for idx, line in enumerate(("Review QA", "Net quantity 100 g", "MRP Rs 25.00",
+                                "Packed on 10/2025", "Lot A123", "Reviewer workflow control")):
+        draw.text((25, 25+idx*48), line, font=font, fill="black")
     buf = io.BytesIO()
     img.save(buf, format="PNG")
     return buf.getvalue()

@@ -42,6 +42,9 @@ export interface StructuredRuleExplanation {
   manual_check_status: string;
   next_action: string;
   legal_review_notice: string;
+  evidence_side?: string | null;
+  evidence_region?: number[] | null;
+  limitations?: string | null;
 }
 
 export interface SourceReference {

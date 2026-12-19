@@ -1139,6 +1139,17 @@ export const CompletedInspectionResultsView: React.FC<CompletedInspectionResults
                         <strong className="text-[#101D35]">Next Action:</strong> {f.structured_explanation.next_action}
                       </div>
                     </div>
+                    <p><strong>{f.structured_explanation.rule_number}</strong> {f.structured_explanation.expected_requirement}</p>
+                    <p>{f.structured_explanation.legal_source_ref}</p>
+                    {f.structured_explanation.evidence_image_id && (
+                      <p className="break-words">
+                        {f.structured_explanation.evidence_image_id} {f.structured_explanation.evidence_side}
+                        {f.structured_explanation.evidence_region && ` [${f.structured_explanation.evidence_region.join(', ')}]`}
+                        {f.structured_explanation.confidence != null && ` | OCR ${f.structured_explanation.confidence.toFixed(1)}%`}
+                        <bdi className="block whitespace-pre-wrap">{f.structured_explanation.evidence_text}</bdi>
+                      </p>
+                    )}
+                    <p>{f.structured_explanation.manual_check_status}. {f.structured_explanation.limitations}</p>
                     <div className="text-[10px] text-amber-900 bg-amber-50/90 border border-amber-200 rounded px-2 py-0.5">
                       {f.structured_explanation.legal_review_notice}
                     </div>

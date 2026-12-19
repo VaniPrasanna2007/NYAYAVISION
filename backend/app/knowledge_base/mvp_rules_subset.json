@@ -352,15 +352,15 @@
         "statutory": true,
         "logic": "Check exemptions first (net_qty == 1kg / 1L / 1m / 1 unit -> RSP equals USP -> NOT_APPLICABLE; or combination/group/multi-piece package -> NOT_APPLICABLE). Otherwise require 'Rs./₹ <amt> per <g|kg|ml|l|cm|m|unit>'."
       },
-      "effective_from_date": "2023-01-01",
+      "effective_from_date": "2024-01-01",
       "effective_until_date": null,
       "official_source_url": "https://consumeraffairs.gov.in/public/upload/files/GSR226_1732871458.pdf",
-      "source_document_name": "05_PCR_2022_Amendment_Mar28.pdf (G.S.R. 226(E)), 07_PCR_2022_Amendment_Nov30.pdf (G.S.R. 859(E)) & 08_PCR_2023_Amendment_Oct06.pdf (G.S.R. 722(E))",
-      "source_page_number": "G.S.R. 226(E) pp. 2-3; G.S.R. 859(E) p. 2; G.S.R. 722(E) p. 4",
-      "notification_number": "G.S.R. 226(E) / G.S.R. 859(E) / G.S.R. 722(E)",
+      "source_document_name": "05_PCR_2022_Amendment_Mar28.pdf (G.S.R. 226(E)), 07_PCR_2022_Amendment_Nov30.pdf (G.S.R. 859(E)), Gazette G.S.R. 714(E) & 08_PCR_2023_Amendment_Oct06.pdf (G.S.R. 722(E))",
+      "source_page_number": "G.S.R. 226(E) pp. 2-3; G.S.R. 859(E) p. 2; G.S.R. 714(E) p. 2; G.S.R. 722(E) p. 4",
+      "notification_number": "G.S.R. 226(E) / G.S.R. 859(E) / G.S.R. 714(E) / G.S.R. 722(E)",
       "publication_date": "2022-03-28",
       "verification_status": "PENDING_LEGAL_REVIEW",
-      "version": 1,
+      "version": 2,
       "is_active": true,
       "amendment_history": [
         {
@@ -380,12 +380,76 @@
           "summary": "Refined USP rounding to 2 decimals & RSP=USP exemption."
         },
         {
+          "notification_number": "G.S.R. 747(E)",
+          "publication_date": "2022-09-30",
+          "effective_date": "2022-12-01",
+          "source_document_name": "Official Gazette G.S.R. 747(E)",
+          "source_page_number": "p. 2",
+          "summary": "Amends commencement in rule 1(2) of the 2022 amendment. See the dated source chain in LEGAL_RULE_VERIFICATION_AUDIT.md."
+        },
+        {
           "notification_number": "G.S.R. 859(E)",
           "publication_date": "2022-11-30",
           "effective_date": "2023-01-01",
           "source_document_name": "07_PCR_2022_Amendment_Nov30.pdf",
           "source_page_number": "p. 2",
           "summary": "Extended commencement to 1st January 2023."
+        },
+        {
+          "notification_number": "G.S.R. 910(E)",
+          "publication_date": "2022-12-29",
+          "effective_date": "2023-02-01",
+          "source_document_name": "Official Gazette G.S.R. 910(E)",
+          "source_page_number": "p. 2",
+          "summary": "Amends commencement in rule 1(2) of the 2022 amendment. See the dated source chain in LEGAL_RULE_VERIFICATION_AUDIT.md."
+        },
+        {
+          "notification_number": "G.S.R. 60(E)",
+          "publication_date": "2023-01-27",
+          "effective_date": "2023-04-01",
+          "source_document_name": "Official Gazette G.S.R. 60(E)",
+          "source_page_number": "p. 2",
+          "summary": "Amends commencement in rule 1(2) of the 2022 amendment. See the dated source chain in LEGAL_RULE_VERIFICATION_AUDIT.md."
+        },
+        {
+          "notification_number": "G.S.R. 214(E)",
+          "publication_date": "2023-03-24",
+          "effective_date": "2023-06-01",
+          "source_document_name": "Official Gazette G.S.R. 214(E)",
+          "source_page_number": "p. 2",
+          "summary": "Amends commencement in rule 1(2) of the 2022 amendment. See the dated source chain in LEGAL_RULE_VERIFICATION_AUDIT.md."
+        },
+        {
+          "notification_number": "G.S.R. 412(E)",
+          "publication_date": "2023-06-05",
+          "effective_date": "2023-07-01",
+          "source_document_name": "Official Gazette G.S.R. 412(E)",
+          "source_page_number": "p. 2",
+          "summary": "Amends commencement in rule 1(2) of the 2022 amendment. See the dated source chain in LEGAL_RULE_VERIFICATION_AUDIT.md."
+        },
+        {
+          "notification_number": "G.S.R. 463(E)",
+          "publication_date": "2023-06-28",
+          "effective_date": "2023-09-01",
+          "source_document_name": "Official Gazette G.S.R. 463(E)",
+          "source_page_number": "p. 2",
+          "summary": "Amends commencement in rule 1(2) of the 2022 amendment. See the dated source chain in LEGAL_RULE_VERIFICATION_AUDIT.md."
+        },
+        {
+          "notification_number": "G.S.R. 640(E)",
+          "publication_date": "2023-08-30",
+          "effective_date": "2023-10-01",
+          "source_document_name": "Official Gazette G.S.R. 640(E)",
+          "source_page_number": "p. 2",
+          "summary": "Amends commencement in rule 1(2) of the 2022 amendment. See the dated source chain in LEGAL_RULE_VERIFICATION_AUDIT.md."
+        },
+        {
+          "notification_number": "G.S.R. 714(E)",
+          "publication_date": "2023-09-30",
+          "effective_date": "2024-01-01",
+          "source_document_name": "Official Gazette G.S.R. 714(E)",
+          "source_page_number": "p. 2",
+          "summary": "Amends commencement in rule 1(2) of the 2022 amendment. See the dated source chain in LEGAL_RULE_VERIFICATION_AUDIT.md."
         },
         {
           "notification_number": "G.S.R. 722(E)",

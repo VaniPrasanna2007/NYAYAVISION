@@ -271,7 +271,7 @@ def main() -> int:
                 )
                 img_records.append(rec)
 
-                timing = dict(image_id=image_id, decode_validate_ms=round(decode_ms,1),
+                timing = dict(image_id=image_id, side=side.value, decode_validate_ms=round(decode_ms,1),
                               quality_preprocessing_ms=p_ms, status="RETAKE_REQUIRED" if quality.retake_required else "READY")
                 image_times.append(timing)
                 if quality.retake_required:
@@ -282,6 +282,11 @@ def main() -> int:
                 ocr_res = extract_ocr_for_image(rec, use_cache=(not args.fresh))
                 extraction = time.perf_counter()
                 declarations = consolidate_declarations_across_sides([ocr_res], [rec])
+                timing["field_evidence"] = {
+                    k: dict(status=v.r1_status, line_count=sum(len(o.line_ids) for o in v.occurrences))
+                    for k,v in declarations.items() if k in item.get("ground_truth", {}) or
+                    (k == "consumer_care" and "consumer_care_phone" in item.get("ground_truth", {}))
+                }
                 response = time.perf_counter()
                 json.dumps({k:v.model_dump(mode="json") for k,v in declarations.items()})
                 done = time.perf_counter()
@@ -424,6 +429,11 @@ def main() -> int:
                    warm_median_ms=statistics.median(warm) if warm else None,
                    warm_p95_ms=sorted(warm)[int(.95*len(warm))] if len(warm)>=20 else None,
                    warm_under_8s=sum(ms<8000 for ms in warm), warm_count=len(warm))
+    if samples:
+        import math
+        latency.update(mean_ms=round(statistics.mean(samples),1), median_ms=statistics.median(samples),
+                       p95_ms=sorted(samples)[math.ceil(.95*len(samples))-1], max_ms=max(samples),
+                       under_8s=sum(ms < 8000 for ms in samples), fresh_requested=args.fresh)
     report = {
         "latency": latency,
         "native_models_installed": paddle_bridge.available(),

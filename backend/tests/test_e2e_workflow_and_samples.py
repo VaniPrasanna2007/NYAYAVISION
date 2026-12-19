@@ -65,6 +65,7 @@ def _upload_and_run_pipeline(
     file_specs: list[tuple[str, bytes, str, str]],
     calibration: dict | None = None,
     is_test_record: bool = True,
+    expected_retake: bool = False,
 ) -> tuple[str, dict, dict, dict]:
     assignments = [{"side": side} for _, _, side, _ in file_specs]
     meta = {
@@ -87,6 +88,14 @@ def _upload_and_run_pipeline(
     scan_id = scan_doc["scan_id"]
 
     ocr_res = client.post(f"/api/v1/inspections/{scan_id}/ocr", headers=headers)
+    if expected_retake:
+        assert ocr_res.status_code == 422
+        rejection = ocr_res.json()["detail"]
+        assert rejection["status"] == "RETAKE_REQUIRED"
+        assert rejection["images"][0]["image_id"] == scan_doc["images"][0]["image_id"]
+        assert scan_doc["images"][0]["quality"]["retake_required"]
+        assert not scan_doc.get("extracted_declarations") and not scan_doc.get("findings")
+        return scan_id, scan_doc, rejection, {}
     assert ocr_res.status_code == 200, ocr_res.text
 
     ev_res = client.post(f"/api/v1/inspections/{scan_id}/evaluate", headers=headers)
@@ -209,7 +218,7 @@ def test_documented_sample_product_cases_and_20_step_e2e_workflow():
             blur_jpg = _mem_label_bytes(["Product Name: Blurred Spice", "MRP: Rs. 95.00"], "BLUR", blur_radius=7.0, fmt="JPEG")
             s_blur, sr_blur, _, _ = _upload_and_run_pipeline(
                 client, insp_headers, "TEST Blur Case", "chips_snacks",
-                [("blur.jpg", blur_jpg, "front", "image/jpeg")], is_test_record=True,
+                [("blur.jpg", blur_jpg, "front", "image/jpeg")], is_test_record=True, expected_retake=True,
             )
             created_scans.append(s_blur)
             assert sr_blur["images"][0]["quality"]["readability_status"] in ("FAIR", "POOR")
@@ -220,7 +229,7 @@ def test_documented_sample_product_cases_and_20_step_e2e_workflow():
             )
             s_dark, sr_dark, _, _ = _upload_and_run_pipeline(
                 client, insp_headers, "TEST Unreadable Case", "edible_oils",
-                [("dark.jpg", dark_jpg, "front", "image/jpeg")], is_test_record=True,
+                [("dark.jpg", dark_jpg, "front", "image/jpeg")], is_test_record=True, expected_retake=True,
             )
             created_scans.append(s_dark)
             assert sr_dark["overall_readability_status"] == "POOR"

@@ -1405,13 +1405,19 @@ def _initial_ocr(image_rec: ScanImageRecord, use_cache: bool = True) -> ImageOCR
 
         cand_winner_deg = 0
         cand_winner_code = None
-        for rot_deg, rot_code in [
-            (90, cv2.ROTATE_90_CLOCKWISE),
-            (180, cv2.ROTATE_180),
-            (270, cv2.ROTATE_90_COUNTERCLOCKWISE),
-        ]:
-            cand_probe = cv2.rotate(probe_0, rot_code)
-            _, c_raw, c_lines, c_conf, c_count = _run_ocr_engine(cand_probe, image_rec.image_id, image_rec.side, use_cls=False)
+        # Independent orientation probes share the existing bounded ONNX pool.
+        # Score in the original order so the tie-breaking policy is unchanged.
+        rotations = [(90, cv2.ROTATE_90_CLOCKWISE), (180, cv2.ROTATE_180),
+                     (270, cv2.ROTATE_90_COUNTERCLOCKWISE)]
+
+        def probe(rotation):
+            image = cv2.rotate(probe_0, rotation[1])
+            return _run_ocr_engine(image, image_rec.image_id, image_rec.side, use_cls=False)
+
+        from concurrent.futures import ThreadPoolExecutor
+        with ThreadPoolExecutor(max_workers=2) as workers:
+            readings = list(workers.map(probe, rotations))
+        for (rot_deg, rot_code), (_, c_raw, c_lines, c_conf, c_count) in zip(rotations, readings):
             cand_score = _score_orientation_candidate(c_raw, c_lines, c_conf, c_count)
             cand_has_party = (_has_party_or_pin(c_raw) or bool(_RESCUE_PARTY_PIN_RE.search(c_raw))) and not _has_party_or_pin(p_raw0)
             if (

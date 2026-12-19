@@ -59,6 +59,30 @@ def _build_scan_doc(case: Dict[str, Any]) -> Dict[str, Any]:
     }
 
 
+def supported_issue(finding, doc):
+    """Only count an actual rule indication tied to text and a known side."""
+    exp = finding.get("structured_explanation") or {}
+    return (finding["r2_classification"] == "POTENTIAL_ISSUE"
+            and bool(exp.get("evidence_text") and exp.get("evidence_region")
+                     and exp.get("rule_number") and exp.get("flag_reason"))
+            and exp.get("confidence") is not None
+            and any(i["image_id"] == exp.get("evidence_image_id")
+                    and i["side"] == exp.get("evidence_side") for i in doc["images"]))
+
+
+def issue_metrics(rows):
+    tp = sum(r["label_positive"] and r["issue_hit"] for r in rows)
+    fp = sum(not r["label_positive"] and r["issue_predicted"] for r in rows)
+    fn = sum(r["label_positive"] for r in rows) - tp
+    tn = len(rows) - tp - fp - fn
+
+    def ratio(a, b):
+        return round(a/b, 4) if b else None
+
+    return dict(tp=tp, fp=fp, fn=fn, tn=tn, precision=ratio(tp,tp+fp),
+                recall=ratio(tp,tp+fn), false_positive_rate=ratio(fp,fp+tn))
+
+
 def main() -> int:
     data = json.loads((Path(__file__).parent / "r2_validation_labels.json").read_text(encoding="utf-8"))
     mvp_data = json.loads((settings.KNOWLEDGE_BASE_DIR / "mvp_rules_subset.json").read_text(encoding="utf-8"))
@@ -72,8 +96,14 @@ def main() -> int:
     for case in data["cases"]:
         doc = _build_scan_doc(case)
         rid = case["target_rule_id"]
-        rule_doc = rule_by_id[rid]
-        finding = _evaluate_single_rule(1, rule_doc, "EVAL-SNAP-2011", doc)
+        # Run all active rules before selecting the annotated target. Off-target
+        # rules are unlabelled and cannot supply additional true negatives.
+        findings = {}
+        for index, rule in enumerate(rule_by_id.values(), 1):
+            evaluated = _evaluate_single_rule(index, rule, "EVAL-SNAP-2011", doc)
+            if evaluated:
+                findings[evaluated.rule_id] = evaluated
+        finding = findings.get(rid)
         assert finding is not None, f"Rule {rid} returned None for {case['case_id']}"
 
         enriched = _build_r2_classification_and_explanation(finding.model_dump(mode="json"), doc)
@@ -87,6 +117,10 @@ def main() -> int:
         has_complete_expl = all(
             expl.get(k) for k in ("declaration_name", "expected_requirement", "rule_number", "legal_source_ref", "manual_check_status", "legal_review_notice")
         )
+        supported = supported_issue(enriched, doc)
+        has_complete_expl = bool(has_complete_expl and expl.get("flag_reason")
+            and expl.get("limitations") and expl.get("next_action")
+            and (actual_cls != "POTENTIAL_ISSUE" or supported))
         if has_complete_expl:
             expl_complete += 1
 
@@ -107,6 +141,14 @@ def main() -> int:
             "expected": expected_cls,
             "actual": actual_cls,
             "match": matched,
+            "issue_predicted": supported,
+            "issue_hit": bool(supported and matched and finding.rule_id == rid
+                              and expl["rule_number"] == rule_by_id[rid]["rule_number_subrule"]),
+            "predicted_rule": finding.rule_id,
+            "rule_reference": expl.get("rule_number"),
+            "manual_check_status": expl.get("manual_check_status"),
+            "reason": expl.get("flag_reason"),
+            "evaluated_rules": len(findings),
             "label_positive": gold_viol,
             "screen_positive": pred_viol,
             "explanation_complete": has_complete_expl,
@@ -127,11 +169,16 @@ def main() -> int:
         "exact_classification_matches": exact_matches,
         "classification_accuracy_pct": round((exact_matches / max(1, total)) * 100.0, 2),
         "explanation_completeness_pct": round((expl_complete / max(1, total)) * 100.0, 2),
-        "violation_metrics": {"tp": tp, "fp": fp, "fn": fn, "tn": tn, "precision": precision, "recall": recall, "false_positive_rate": fpr},
+        "issue_metrics": issue_metrics(results),
+        "per_rule": {rid: issue_metrics([r for r in results if r["rule_id"] == rid])
+                     for rid in sorted({r["rule_id"] for r in results})},
+        "genuine_labels": 0, "genuine_violation_recall": None, "acceptance": "BLOCKED",
+        "screening_metrics": {"tp": tp, "fp": fp, "fn": fn, "tn": tn, "precision": precision, "recall": recall, "false_positive_rate": fpr},
         "all_rules_pending_legal_review": all(r["legal_review_status"] == "PENDING_LEGAL_REVIEW" for r in results),
         "results": results,
     }
-    out_path = Path(__file__).parent / "r2_eval_report.json"
+    # Keep the original working report intact during independent validation.
+    out_path = Path(__file__).parent / "r2_controlled_results.json"
     out_path.write_text(json.dumps(summary, indent=2), encoding="utf-8")
     print(json.dumps({k: v for k, v in summary.items() if k != "results"}, indent=2))
     return 0

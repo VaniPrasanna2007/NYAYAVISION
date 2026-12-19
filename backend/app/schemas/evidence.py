@@ -45,6 +45,9 @@ class StructuredRuleExplanation(BaseModel):
     rule_number: str
     legal_source_ref: str
     evidence_image_id: Optional[str] = None
+    evidence_side: Optional[str] = None
+    evidence_region: Optional[List[int]] = None
+    limitations: Optional[str] = None
     evidence_text: Optional[str] = None
     confidence: Optional[float] = None
     manual_check_status: str
@@ -164,6 +167,7 @@ class EvidenceFinding(BaseModel):
     rule_id: str
     rule_number_subrule: str
     rule_title: str
+    legal_requirement: Optional[str] = None
     visual_indicator: VisualIndicator
     automated_indicator: VisualIndicator
     declaration_key: Optional[str] = None

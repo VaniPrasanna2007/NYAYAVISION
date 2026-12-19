@@ -87,6 +87,7 @@ class ProductContextInput(BaseModel):
     is_food: bool = True
     is_ecommerce: bool = False
     is_small_pack: bool = False
+    is_agricultural_farm_produce: Optional[bool] = None
     is_pan_masala: bool = False
     name_auto_generated: bool = False
 

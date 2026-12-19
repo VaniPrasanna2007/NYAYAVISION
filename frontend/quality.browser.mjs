@@ -12,7 +12,7 @@ function assess(file, side) {
   const output = execFileSync(python, ['-m', 'tests.quality_probe', file, side], {cwd:'../backend',encoding:'utf8'})
   return JSON.parse(output.trim().split('\n').at(-1))
 }
-const bad = assess(blurred,'front'), good = assess(clear,'front')
+const bad = assess(blurred,'front'), good = assess(clear,'front'), back = assess(clear,'back')
 assert.equal(bad.status, 'RETAKE_REQUIRED')
 assert.equal(good.status, 'READY')
 const report = JSON.parse(fs.readFileSync('../backend/eval/r1_eval_report.json')).summary
@@ -22,7 +22,7 @@ try {
   page.setDefaultTimeout(12000)
   page.on('pageerror', e => console.error(e.message))
   await page.addInitScript(() => localStorage.setItem('nyaya_vision_token','local-fixture'))
-  let submitted = 0
+  let submitted = 0, assessments = 0
   await page.route('**/*', route => {
     const req = route.request()
     const url = new URL(req.url())
@@ -32,8 +32,9 @@ try {
     }})
     if (url.pathname.endsWith('/r1-summary')) return route.fulfill({json:report})
     if (url.pathname.endsWith('/quality')) {
+      assessments++
       const body = req.postDataBuffer()
-      const candidate = body.includes(Buffer.from(path.basename(blurred))) ? bad : good
+      const candidate = body.includes(Buffer.from(path.basename(blurred))) ? bad : body.includes(Buffer.from('\r\n\r\nback\r\n')) ? back : good
 
       return route.fulfill({json:candidate})
     }
@@ -57,16 +58,25 @@ try {
     await page.goto('http://test.local/scan?mode='+mode)
     const picker = mode === 'single' ? page.locator('input[type=file][multiple]').last() : page.locator('input[type=file]').first()
 
+    if (mode === 'batch') {
+      await page.locator('input[type=file]').nth(1).setInputFiles(clear)
+      await page.locator('img[src^="blob:"]').first().waitFor()
+    }
+    const count = assessments
+    const readySide = mode === 'batch' ? await page.locator('img[src^="blob:"]').first().getAttribute('src') : null
     await picker.setInputFiles(blurred)
     const popup = page.getByRole('dialog').filter({hasText:'Retake Required'})
     await popup.waitFor()
     assert.match(await popup.innerText(), /FRONT/)
     if(mode==='batch') assert.match(await popup.innerText(), /Product 1/)
+    if (readySide) assert.ok(await page.locator('img').evaluateAll((imgs,src)=>imgs.some(i=>i.src===src), readySide))
     const chosen = page.waitForEvent('filechooser')
     await popup.getByText('Retake / Upload Again').click()
     await (await chosen).setFiles(clear)
     await popup.waitFor({state:'hidden'})
     await page.locator('img[src^="blob:"]').first().waitFor()
+    await page.waitForFunction(src => Array.from(document.images).some(i => i.src.startsWith('blob:') && i.src !== src), readySide)
+    assert.equal(assessments-count,2)
     assert.equal(submitted,0)
     console.log(mode, 'retake, replacement and readable preview passed')
   }

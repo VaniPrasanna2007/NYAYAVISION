@@ -132,18 +132,27 @@ def _evaluate_single_rule(
                 decl_key, extracted, corrected
             )
             has_manual_corr = bool(corrected.get(decl_key) and str(corrected[decl_key].get("corrected_value") or "").strip())
-            if (
-                indicator == VisualIndicator.PASS
-                and rule_id not in ("LM-PCR-R3-SCOPE", "LM-PCR-R9-LEGIBILITY")
-                and not has_manual_corr
-                and conf is not None
-                and float(conf) < settings.OCR_LOW_CONFIDENCE_THRESHOLD
-            ):
+            # These are review thresholds, not estimates of legal correctness.
+            minimum = max(settings.OCR_LOW_CONFIDENCE_THRESHOLD,
+                          88 if decl_key in {"mrp", "unit_sale_price", "mfg_pack_date"} else 85)
+            field = extracted.get(decl_key) or {}
+            uncertain = (conf is None or not minimum <= float(conf) <= 100
+                         or field.get("status") in {"UNREADABLE", "NEEDS_MANUAL_REVIEW"}
+                         or field.get("r1_status") in {"MANUAL_CHECK", "UNREADABLE"})
+            if (indicator in (VisualIndicator.PASS, VisualIndicator.POTENTIAL_ISSUE)
+                    and eff_val and not has_manual_corr and uncertain
+                    and not (indicator == VisualIndicator.POTENTIAL_ISSUE and field.get("has_conflict"))):
                 indicator = VisualIndicator.REVIEW_REQUIRED
-                message = (
-                    f"LOW CONFIDENCE ({float(conf):.1f}% < {settings.OCR_LOW_CONFIDENCE_THRESHOLD:.0f}% target) / "
-                    f"REVIEW REQUIRED: {message}"
-                )
+                message = (f"Uncertain {decl_key} reading. Check the printed value and source "
+                           f"before assessment (minimum OCR confidence {minimum:g}%).")
+            if indicator == VisualIndicator.POTENTIAL_ISSUE:
+                source = next((im for im in images if im.get("image_id") == img_id
+                               and im.get("side") == side), None)
+                if (not raw_ocr or (img_id and not source) or
+                        (source and ((source.get("quality") or {}).get("retake_required") or
+                         (source.get("quality") or {}).get("readability_status") == "POOR"))):
+                    indicator = VisualIndicator.REVIEW_REQUIRED
+                    message = "Evidence is missing or unreadable. Inspect the original declaration."
         # Only bind fallback image for package-level / quality / scope rules — never fabricate source evidence for missing declarations
         allow_pkg_fallback = rule_id in (
             "LM-PCR-R3-SCOPE",
@@ -161,6 +170,7 @@ def _evaluate_single_rule(
             rule_id=rule_id,
             rule_number_subrule=rule_doc["rule_number_subrule"],
             rule_title=rule_doc["rule_title"],
+            legal_requirement=rule_doc.get("legal_requirement"),
             visual_indicator=indicator,
             automated_indicator=indicator,
             declaration_key=decl_key,
@@ -179,7 +189,12 @@ def _evaluate_single_rule(
 
     # Small pack exemption check (Rule 26(a) except pan masala) & parsed net quantity check
     nq_eff_top, _, _, _, _, _, _, _, _, _ = _effective_field_info("net_quantity", extracted, corrected)
-    parsed_qty = _parse_net_qty_g_or_ml(nq_eff_top)
+    qty = extracted.get("net_quantity") or {}
+    trusted_qty = bool((corrected.get("net_quantity") or {}).get("corrected_value")) or (
+        qty.get("status") == "EXTRACTED" and not qty.get("has_conflict")
+        and qty.get("r1_status") not in ("MANUAL_CHECK", "UNREADABLE")
+        and settings.OCR_LOW_CONFIDENCE_THRESHOLD <= float(qty.get("confidence") or 0) <= 100)
+    parsed_qty = _parse_net_qty_g_or_ml(nq_eff_top) if trusted_qty else None
     is_bulk_over_25 = bool(parsed_qty and parsed_qty[0] > 25000.0)
     is_small_qty_le_10 = bool(parsed_qty and parsed_qty[0] <= 10.0)
     is_exact_unit_pack = bool(parsed_qty and abs(parsed_qty[0] - 1000.0) < 1e-6)
@@ -187,14 +202,25 @@ def _evaluate_single_rule(
     is_food_ctx = bool(pctx.get("is_food")) or is_food_category(pctx.get("category"))
     cat_key = str(pctx.get("category") or "").strip().lower()
 
+    if rule_id.startswith("LM-PCR-R6-") and rule_id != "LM-PCR-R6-4A" and (
+        is_bulk_over_25 or is_small_exempt or pctx.get("is_industrial") or pctx.get("is_institutional")
+    ):
+        return make_finding(VisualIndicator.REVIEW_REQUIRED,
+            "Confirm retail scope, commodity exceptions and any independent food obligations "
+            "under Rules 3 and 26 before applying this declaration check.", "net_quantity", first_img)
+
     if rule_id == "LM-PCR-R3-SCOPE":
         nq_eff, _, _, _, _, _, _, nq_st, _, _ = _effective_field_info("net_quantity", extracted, corrected)
         pn_eff, _, _, _, _, _, _, pn_st, _, _ = _effective_field_info("product_name", extracted, corrected)
         cat_cls = scan_doc.get("category_classification") or {}
         if is_bulk_over_25:
+            if pctx.get("is_agricultural_farm_produce") is False and is_food_ctx:
+                return make_finding(VisualIndicator.NOT_APPLICABLE,
+                    "Non-farm food package exceeds 25 kg or 25 L. Confirm Rule 3(a) scope and quantity physically.",
+                    "net_quantity", first_img)
             return make_finding(
-                VisualIndicator.NOT_APPLICABLE,
-                f"Package net quantity ({nq_eff}) exceeds 25 kg / 25 litre threshold under Rule 3(a); Chapter II retail declarations do not apply.",
+                VisualIndicator.REVIEW_REQUIRED,
+                f"Quantity ({nq_eff}) exceeds 25 kg or L. Check Rule 3 commodity exceptions before excluding Chapter II.",
                 decl_key="net_quantity",
                 fallback_img=first_img,
             )
@@ -470,6 +496,10 @@ def _evaluate_single_rule(
         )
 
     if rule_id == "LM-PCR-R6-4A":
+        if not is_food_ctx and cat_key in ("cosmetics_toiletries", "soap", "toothpaste", "shampoo"):
+            return make_finding(VisualIndicator.REVIEW_REQUIRED,
+                "Verify Rule 6(4A)(d) scope, origin and dot placement on the principal display panel. "
+                "OCR cannot determine composition or legal applicability.", "other_declarations", first_img)
         msg_4a = (
             "Cosmetics/toiletry optional veg/non-veg origin dot under Rule 6(4A)(d) (G.S.R. 826(E)) does not apply to packaged food; FSSAI veg/non-veg symbols apply separately."
             if is_food_ctx
@@ -615,8 +645,6 @@ def _build_r2_classification_and_explanation(
     from app.schemas.evidence import R2RuleClassification, StructuredRuleExplanation
     from app.core.categories import get_category_label
 
-    if enriched.get("r2_classification") and enriched.get("structured_explanation"):
-        return enriched
 
     extracted = doc.get("extracted_declarations") or {}
     corrected = doc.get("corrected_declarations") or {}
@@ -646,9 +674,21 @@ def _build_r2_classification_and_explanation(
     if ind == VisualIndicator.NOT_APPLICABLE:
         r2_cls = R2RuleClassification.NOT_APPLICABLE
     elif has_conflict:
-        r2_cls = R2RuleClassification.CONFLICT_DETECTED
+        # Preserve the conflict indicator for reconciliation. A weak conflict
+        # cannot serve as a supported rule hit.
+        if float(ext.get("confidence") or 0) < settings.OCR_LOW_CONFIDENCE_THRESHOLD:
+            enriched["visual_indicator"] = VisualIndicator.REVIEW_REQUIRED.value
+            r2_cls = R2RuleClassification.MANUAL_CHECK
+        else:
+            r2_cls = R2RuleClassification.CONFLICT_DETECTED
     elif ind == VisualIndicator.POTENTIAL_ISSUE:
-        r2_cls = R2RuleClassification.POTENTIAL_ISSUE
+        linked = any(im.get("image_id") == enriched.get("evidence_image_id")
+                     and im.get("side") == enriched.get("evidence_side") for im in images)
+        if not linked or not enriched.get("ocr_text"):
+            r2_cls = R2RuleClassification.EVIDENCE_INSUFFICIENT
+            enriched["visual_indicator"] = VisualIndicator.REVIEW_REQUIRED.value
+        else:
+            r2_cls = R2RuleClassification.POTENTIAL_ISSUE
     elif ext_status == FieldExtractionStatus.UNREADABLE.value or (
         ind == VisualIndicator.REVIEW_REQUIRED and has_poor and not eff_val
     ):
@@ -714,13 +754,16 @@ def _build_r2_classification_and_explanation(
     expl = StructuredRuleExplanation(
         declaration_name=str(ext.get("label") or enriched.get("rule_title") or (decl_key or "Package Surface")),
         detected_value=eff_val,
-        expected_requirement=str(enriched.get("rule_title") or src.get("rule_title") or ""),
+        expected_requirement=str(enriched.get("legal_requirement") or enriched.get("rule_title") or src.get("rule_title") or ""),
         flag_reason=str(enriched.get("message") or ""),
         applicable_category=f"{cat_label} ({'Food' if (pctx.get('is_food') or is_food_category(pctx.get('category'))) else 'Non-Food'})",
         rule_number=str(enriched.get("rule_number_subrule") or src.get("rule_number_subrule") or enriched.get("rule_id") or ""),
         legal_source_ref=src_ref,
         evidence_image_id=enriched.get("evidence_image_id"),
         evidence_text=enriched.get("ocr_text"),
+        evidence_side=enriched.get("evidence_side"),
+        evidence_region=enriched.get("evidence_bbox_original") or enriched.get("evidence_bbox_preprocessed"),
+        limitations="Check all package sides. OCR cannot prove absence, actual weight, sale price or physical print size.",
         confidence=enriched.get("ocr_confidence"),
         manual_check_status=manual_chk_str,
         next_action=next_act,

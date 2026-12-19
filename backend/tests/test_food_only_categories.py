@@ -227,10 +227,10 @@ def test_rule_engine_food_category_threshold_and_fssai_boundaries():
         _base_rule("LM-PCR-R3-SCOPE", "Rule 3(a)", "Retail Package Threshold"),
         "SNAP-FOOD",
         _unit_scan(
-            {"category": "cereals_grains", "is_food": True, "is_imported": False},
+            {"category": "cereals_grains", "is_agricultural_farm_produce": False, "is_food": True, "is_imported": False},
             {
                 "product_name": {"status": FieldExtractionStatus.EXTRACTED.value, "extracted_value": "Basmati Rice Bulk"},
-                "net_quantity": {"status": FieldExtractionStatus.EXTRACTED.value, "extracted_value": "30 kg"},
+                "net_quantity": {"status": FieldExtractionStatus.EXTRACTED.value, "extracted_value": "30 kg", "confidence": 96.0},
             },
         ),
     )
@@ -244,7 +244,7 @@ def test_rule_engine_food_category_threshold_and_fssai_boundaries():
         "SNAP-FOOD",
         _unit_scan(
             pctx_oil,
-            {"net_quantity": {"status": FieldExtractionStatus.EXTRACTED.value, "extracted_value": "1 L"}},
+            {"net_quantity": {"status": FieldExtractionStatus.EXTRACTED.value, "extracted_value": "1 L", "confidence": 96.0}},
         ),
     )
     assert f_1l is not None and f_1l.visual_indicator == VisualIndicator.NOT_APPLICABLE

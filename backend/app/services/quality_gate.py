@@ -31,6 +31,24 @@ def issue(gray):
     threshold = .010 if max(w,h) > 750 else .016
     if not details or np.percentile(details, 75) < threshold:
         return "BLURRED", "Text edges are blurry. Hold steady and focus on the print."
+    # A large clipped highlight interrupting detail on both sides is unsafe.
+    # Require an isolated bright patch to avoid rejecting plain white labels.
+    if np.mean(gray >= 254) > .12 and np.median(gray) < 205:
+        contours, _ = cv2.findContours((gray >= 254).astype("uint8"), cv2.RETR_EXTERNAL, cv2.CHAIN_APPROX_SIMPLE)
+        for contour in contours:
+            x,y,cw,ch = cv2.boundingRect(contour)
+            if (cv2.contourArea(contour) > .12*w*h and 0 < x < w/2 < x+cw < w
+                    and 0 < y < h/2 < y+ch < h
+                    and max(min(gray[y:y+ch,:x].std(), gray[y:y+ch,x+cw:].std()),
+                            min(gray[:y,x:x+cw].std(), gray[y+ch:,x:x+cw].std())) > 18):
+                return "OVEREXPOSED", "Central glare obscures the label. Move away from direct flash."
+    # Repeated ink strokes cut by both edges suggest a clipped text column.
+    if w >= 150 and h >= 150 and np.median(gray) > 200:
+        def cut_rows(strip):
+            dark = np.all(strip < 80, axis=1)
+            return np.count_nonzero(dark[1:] & ~dark[:-1]) if dark.mean() < .35 else 0
+        if min(cut_rows(gray[:,:3]), cut_rows(gray[:,-3:])) >= 7:
+            return "INSUFFICIENT_EVIDENCE", "Text is cut off at both edges. Include the entire label."
     edges = cv2.Canny(gray, 55, 145)
     minimum = max(24, min(w,h)//5)
     segments = cv2.HoughLinesP(edges, 1, np.pi/180, minimum//2, minLineLength=minimum, maxLineGap=6)
