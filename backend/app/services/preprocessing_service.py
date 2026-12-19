@@ -1,3 +1,6 @@
+import hashlib
+import threading
+from collections import OrderedDict
 import io
 from typing import List, Optional, Tuple
 
@@ -298,8 +301,9 @@ def _assess_quality(
         retake_recommended = True
     elif quality_condition == QualityCondition.LOW_RESOLUTION:
         readability = ReadabilityStatus.FAIR
-        retake_recommended = False
-        retake_reason = None
+        # Advisory only. The readability gate alone controls retake_required.
+        retake_recommended = True
+        retake_reason = "Higher resolution may improve fine print recognition."
     return ImageQualityMetrics(
         retake_required=bool(blocking),
         blur_score=round(blur_score, 2),
@@ -355,7 +359,33 @@ def build_ocr_retry_variants(bgr: np.ndarray) -> List[Tuple[str, np.ndarray]]:
     return variants
 
 
-def preprocess_package_image(
+# Preflight and submission often decode the exact same image within seconds.
+# Retain only a bounded number of compressed intermediate artifacts in RAM.
+_prepared = OrderedDict()
+_prepare_lock = threading.Lock()
+_prepare_slots = threading.BoundedSemaphore(2)
+_prepare_keys = [threading.Lock() for _ in range(32)]
+
+
+def preprocess_package_image(raw_bytes: bytes, crop: Optional[CropRegion] = None) -> Tuple[bytes, bytes, ImageQualityMetrics, ImageGeometryMeta]:
+    key = (hashlib.sha256(raw_bytes).digest(), str(crop))
+    with _prepare_lock:
+        hit = _prepared.get(key)
+    if hit is None:
+        with _prepare_keys[hash(key) % len(_prepare_keys)], _prepare_slots:
+            with _prepare_lock:
+                hit = _prepared.get(key)
+            if hit is None:
+                hit = _prepare_uncached(raw_bytes, crop)
+                if len(hit[0])+len(hit[1]) <= 8*1024*1024:
+                    with _prepare_lock:
+                        _prepared[key] = hit
+                        if len(_prepared)>6:
+                            _prepared.popitem(last=False)
+    return hit[0], hit[1], hit[2].model_copy(deep=True), hit[3].model_copy(deep=True)
+
+
+def _prepare_uncached(
     raw_bytes: bytes,
     crop: Optional[CropRegion] = None,
 ) -> Tuple[bytes, bytes, ImageQualityMetrics, ImageGeometryMeta]:

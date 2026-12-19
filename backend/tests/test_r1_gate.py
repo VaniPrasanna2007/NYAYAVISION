@@ -95,3 +95,134 @@ def test_acceptance_and_denominator():
     products[-1]["images"][0]["sha256"] = "49"
     products[0]["ground_truth"].pop("mrp")
     assert score()["incomplete"] == 1 and score()["status"] == "BLOCKED"
+
+
+def test_block_before_ocr_and_keep_other_side(monkeypatch):
+    import asyncio
+    from types import SimpleNamespace
+    from app.services import ocr_service
+    from app.schemas.inspection import PackageSide
+    from app.services.ocr_pipeline_service import run_ocr_and_extraction
+    from app.services import inspection_service
+    q = preprocess_package_image(encode(np.zeros((250,188), np.uint8)))[2]
+    rec = SimpleNamespace(quality=q, image_id="test-id", side=PackageSide.BACK, sha256="a"*64)
+    def forbidden(*args):
+        pytest.fail("Unclear side entered OCR")
+    monkeypatch.setattr(ocr_service.paddle_bridge, "predict", forbidden)
+    with pytest.raises(HTTPException) as error:
+        ocr_service.extract_ocr_for_image(rec)
+    assert error.value.detail["status"] == "RETAKE_REQUIRED"
+    assert error.value.detail["side"] == "back"
+    async def scan(*args):
+        return SimpleNamespace(images=[rec])
+    monkeypatch.setattr(inspection_service, "get_inspection_by_scan_id", scan)
+    with pytest.raises(HTTPException) as blocked:
+        asyncio.run(run_ocr_and_extraction(None,"id","tester"))
+    assert blocked.value.detail["images"][0]["image_id"] == "test-id"
+
+
+def test_gemini_timeout_and_high_confidence(monkeypatch):
+    import httpx
+    from types import SimpleNamespace
+    from app.services import visual_review as review
+    monkeypatch.setattr(review.settings,"R1_GEMINI_ENABLED",True)
+    monkeypatch.setattr(review.settings,"GEMINI_API_KEY","fake")
+    calls = []
+    def timeout(*args, **kwargs):
+        calls.append(kwargs["timeout"])
+        assert "inlineData" in kwargs["json"]["contents"][0]["parts"][1]
+        raise httpx.ReadTimeout("timeout")
+    monkeypatch.setattr(httpx,"post",timeout)
+    image = np.ones((80,120,3),np.uint8)
+    line = SimpleNamespace(confidence=94,text="MRP Rs",bbox=[1,2,40,34])
+    assert review.review(image,[line]) == [] and not calls
+    line.confidence=44
+    assert review.review(image,[line]) == [] and calls==[2.]
+
+
+def test_flavour_stack_and_contact_number_regressions():
+    from app.services.declaration_service import consolidate_declarations_across_sides
+    from app.schemas.inspection import PackageSide
+    from tests.test_production_quality_upgrade import _make_img, _make_ocr
+    side = PackageSide.FRONT
+    label = _make_ocr("R1-IMG-29",side,[
+        ("Lay's",98.42,[370,431,809,775]),
+        ("HOT'",76.88,[317,763,491,906]),
+        ("STYLE",94.72,[608,765,849,939]),
+        ("CHIPS",65.17,[448,824,644,944]),
+        ("ASIAN FIERY CHILLI",73.17,[416,910,711,1006]),
+        ("FLAVOUR",99.93,[515,991,585,1030])])
+    fields=consolidate_declarations_across_sides([label],[_make_img("R1-IMG-29",side)])
+    assert fields["product_name"].normalized_value=="LAYS ASIAN FIERY CHILLI"
+    side = PackageSide.BACK
+    truncated = _make_ocr("phone",side,[("Customer Care: 1800-12-0",78,[10,10,80,20])])
+    phone=consolidate_declarations_across_sides([truncated],[_make_img("phone",side)])
+    assert not phone["consumer_care"].meta.get("phone")
+
+
+def test_original_contact_rows(monkeypatch):
+    from app.services import storage_service
+    from app.services.declaration_service import consolidate_declarations_across_sides
+    from app.schemas.inspection import PackageSide
+    from tests.test_production_quality_upgrade import _make_img, _make_ocr
+    import json
+    root = Path(__file__).resolve().parents[2]
+    products=json.loads((root/"backend/eval/r1_dataset_manifest.json").read_bytes())["products"]
+    for pos, text, bbox, phone in [
+        (11,"ONIACT:CUSTOMERCAREEXECUTIVE1800-12-0",[80,992,1616,1144],"1800-121-1007"),
+        (31,"ORCALLUSAT180224020",[214,156,554,230],"1800224020")]:
+        img=[im for p in products for im in p["images"]][pos-1]
+        photo=root/img["rel_path"]
+        if not photo.exists():
+            pytest.skip("Internal photo absent")
+        monkeypatch.setattr(storage_service,"resolve_stored_path",lambda _:photo)
+        side=PackageSide(img["side"])
+        result=_make_ocr(img["image_id"],side,[(text,78,bbox)])
+        result.lines[0].original_bbox=bbox
+        decl=consolidate_declarations_across_sides([result],[_make_img(img["image_id"],side)])
+        assert decl["consumer_care"].meta["phone"]==phone
+        assert result.lines[0].text==text
+
+
+def test_authorized_r1_snapshot():
+    from fastapi.testclient import TestClient
+    from types import SimpleNamespace
+    from app.main import app
+    from app.api.deps import get_current_user
+    from app.schemas.auth import UserRole
+    import json
+    report = json.loads((Path(__file__).resolve().parents[1]/"eval/r1_eval_report.json").read_bytes())
+    client=TestClient(app)
+    try:
+        for role in UserRole:
+            app.dependency_overrides[get_current_user] = lambda: SimpleNamespace(role=role)
+            response=client.get("/api/v1/inspections/r1-summary")
+            if role==UserRole.VIEWER:
+                assert response.status_code == 403
+            else:
+                assert response.status_code==200
+                assert response.json()==report["summary"]
+                assert "image_paths" not in response.text
+    finally:
+        app.dependency_overrides.pop(get_current_user,None)
+
+
+def test_preprocessing_reuse_without_mutable_leaks(monkeypatch):
+    from app.services import preprocessing_service as prep
+    raw=encode(np.full((251,187),143,np.uint8))
+    original=prep._prepare_uncached
+    calls=[]
+    def count(*args):
+        calls.append(1)
+        return original(*args)
+    monkeypatch.setattr(prep,"_prepare_uncached",count)
+    first=prep.preprocess_package_image(raw)
+    first[2].warnings.append("unique-marker")
+    second=prep.preprocess_package_image(raw)
+    assert "unique-marker" not in second[2].warnings
+    assert calls==[1]
+
+
+def test_non_matching_dates_cannot_share_a_month():
+    assert not _match_field("mfg_pack_date","02/06/2023","03/06/2023")
+    assert _match_field("mfg_pack_date","02/06/2023","2023-06-02")

@@ -14,9 +14,9 @@ from app.schemas.ocr import (
     ScanOCRResponse,
 )
 from app.services import inspection_service, ocr_service, product_service
+from app.services.price_review import consolidate_declarations_across_sides
 from app.services.declaration_service import (
     FIELD_CATALOG,
-    consolidate_declarations_across_sides,
     infer_product_context_from_ocr,
 )
 
@@ -72,13 +72,13 @@ async def run_ocr_and_extraction(
         "ocr_extraction",
         ProcessingStageStatus.PROCESSING,
         15,
-        f"Running local OCR across {len(scan.images)} surface(s)...",
+        f"Running local OCR across {len(readable)} surface(s)...",
     )
     try:
         import asyncio
         import time as _t
         t_ocr_wall = _t.perf_counter()
-        total_imgs = max(1, len(scan.images))
+        total_imgs = len(readable)
         per_image_ocr = list(
             await asyncio.gather(
                 *[asyncio.to_thread(ocr_service.extract_ocr_for_image, img) for img in readable]
@@ -120,7 +120,7 @@ async def run_ocr_and_extraction(
         40,
         "Extracting mandatory Legal Metrology declarations & cross-side conflicts...",
     )
-    extracted_map = consolidate_declarations_across_sides(per_image_ocr, scan.images)
+    extracted_map = await asyncio.to_thread(consolidate_declarations_across_sides, per_image_ocr, readable)
 
     now = datetime.now(timezone.utc)
     ocr_ms_total = round(sum(float(getattr(item, "ocr_duration_ms", 0.0) or 0.0) for item in per_image_ocr), 1)

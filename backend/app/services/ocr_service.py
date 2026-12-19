@@ -13,6 +13,7 @@ import cv2
 import numpy as np
 
 from app.core.config import settings
+from app.services import paddle_bridge, visual_review
 from app.schemas.inspection import PackageSide, ReadabilityStatus, ScanImageRecord
 from app.schemas.ocr import ImageOCRResult, OCRLineBlock, OCRWordBox, ScriptDetectionSummary
 from app.services import storage_service
@@ -32,11 +33,28 @@ def _compute_pipeline_cache_version() -> str:
     """Bind OCR cache keys to exact preprocessing + OCR source bytes & model IDs so edits invalidate stale results."""
     h = hashlib.sha256()
     here = Path(__file__).resolve().parent
-    for fname in ("preprocessing_service.py", "ocr_service.py"):
+    for fname in ("preprocessing_service.py", "ocr_service.py", "declaration_service.py",
+                  "quality_gate.py", "price_review.py", "paddle_worker.py", "paddle_bridge.py", "visual_review.py"):
         fpath = here / fname
         if fpath.exists():
             h.update(fpath.read_bytes())
-    h.update(b"PP-OCRv4|EasyOCR-hi-te|v1")
+    from importlib.metadata import version, PackageNotFoundError
+    for package in ("rapidocr-onnxruntime", "onnxruntime", "easyocr", "opencv-python-headless"):
+        try:
+            h.update(version(package).encode())
+        except PackageNotFoundError:
+            h.update(b"missing")
+    h.update((paddle_bridge.ROOT/"requirements-paddle.txt").read_bytes())
+    h.update(f"RapidOCR|EasyOCR-hi-te|en-hi-te|{settings.R1_GEMINI_ENABLED}|{settings.R1_GEMINI_MODEL}".encode())
+    from importlib.util import find_spec
+    rapid = find_spec("rapidocr_onnxruntime")
+    if rapid and rapid.origin:
+        for weight in sorted((Path(rapid.origin).parent/"models").glob("*.onnx")):
+            h.update(weight.read_bytes())
+    if paddle_bridge.available():
+        for model in paddle_bridge.MODELS:
+            for file in sorted((paddle_bridge.MODEL_DIR/model).glob("inference.*")):
+                h.update(file.read_bytes())
     return h.hexdigest()[:16]
 
 
@@ -168,7 +186,25 @@ def _checkout_rapid_ocr() -> Iterator[object]:
             if _RAPID_CREATED < 3:
                 from rapidocr_onnxruntime import RapidOCR
 
-                inst = RapidOCR(intra_op_num_threads=3, inter_op_num_threads=1)
+                # The 1.2.3 adapter ignores thread kwargs and defaults to all cores per session.
+                from rapidocr_onnxruntime import utils as ort_utils
+                if hasattr(ort_utils, "SessionOptions"):
+                    factory = ort_utils.SessionOptions
+
+                    def bounded_options():
+                        opt = factory()
+                        opt.intra_op_num_threads = 2
+                        opt.inter_op_num_threads = 1
+                        opt.add_session_config_entry("session.intra_op.allow_spinning", "0")
+                        return opt
+
+                    ort_utils.SessionOptions = bounded_options
+                    try:
+                        inst = RapidOCR()
+                    finally:
+                        ort_utils.SessionOptions = factory
+                else:
+                    inst = RapidOCR(intra_op_num_threads=2, inter_op_num_threads=1)
                 _RAPID_CREATED += 1
             else:
                 inst = None
@@ -187,6 +223,8 @@ def _get_easyocr_reader(langs: Tuple[str, ...]):
         reader = _EASY_READERS.get(key)
         if reader is None:
             import easyocr
+            import torch
+            torch.set_num_threads(2)
 
             reader = easyocr.Reader(list(key), gpu=False, verbose=False)
             _EASY_READERS[key] = reader
@@ -276,9 +314,24 @@ def _run_rapid_paddle_ocr(
     unclip_ratio: float = 1.80,
     use_cls: bool = True,
 ) -> Tuple[str, List[OCRLineBlock], float, int]:
-    """Run local PaddleOCR PP-OCRv4 models via thread-safe RapidOCR ONNX worker pool."""
+    """Run local PaddleOCR ONNX models via thread-safe RapidOCR ONNX worker pool."""
+    # RapidOCR 1.2 scales the short side to 736. Pad extreme ratios for inference
+    # only to bound intermediate pixels without resampling the label.
+    h, w = bgr.shape[:2]
+    if max(h,w) > min(h,w)*5:
+        edge = max(h,w)//5
+        bgr = cv2.copyMakeBorder(bgr, 0, max(0,edge-h), 0, max(0,edge-w), cv2.BORDER_REPLICATE)
     with _checkout_rapid_ocr() as engine:
         result, _ = engine(bgr, box_thresh=box_thresh, unclip_ratio=unclip_ratio, use_cls=use_cls)  # type: ignore[misc]
+    if result and max(h,w)>min(h,w)*5:
+        result = [r for r in result if min(x for x,_ in r[0]) < w and min(y for _,y in r[0]) < h]
+        for box, _, _ in result:
+            for point in box:
+                point[0], point[1] = min(w,point[0]), min(h,point[1])
+    return _structure_rows(result, image_id, side)
+
+
+def _structure_rows(result, image_id, side):
     if not result:
         return "", [], 0.0, 0
 
@@ -411,7 +464,7 @@ def _run_ocr_engine(
             unclip_ratio=unclip_ratio,
             use_cls=use_cls,
         )
-        return "PaddleOCR (PP-OCRv4 local ONNX)", raw_text, lines, mean_conf, wc
+        return "PaddleOCR (RapidOCR local ONNX)", raw_text, lines, mean_conf, wc
     except ImportError:
         tess = resolve_tesseract_cmd()
         if not tess:
@@ -1198,7 +1251,7 @@ def _build_ocr_cache_key(image_rec: ScanImageRecord, proc_path: Path, stage_tag:
             else "nogeom"
         )
         key_raw = (
-            f"{_PIPELINE_CACHE_VERSION}|{stage_tag}|{image_rec.side.value}|"
+            f"{_PIPELINE_CACHE_VERSION}|{image_rec.sha256}|{stage_tag}|{image_rec.side.value}|"
             f"{image_rec.quality.original_width_px}x{image_rec.quality.original_height_px}|{geom_sig}|{proc_hash}"
         )
         return hashlib.sha256(key_raw.encode("utf-8")).hexdigest()[:32]
@@ -1272,7 +1325,15 @@ def _save_ocr_cache(cache_key: Optional[str], result: ImageOCRResult) -> None:
         pass
 
 
+_IMAGE_LOCKS = [threading.Lock() for _ in range(64)]
+
+
 def extract_ocr_stage_a(image_rec: ScanImageRecord, use_cache: bool = True) -> ImageOCRResult:
+    with _IMAGE_LOCKS[hash(image_rec.sha256) % len(_IMAGE_LOCKS)]:
+        return _initial_ocr(image_rec, use_cache)
+
+
+def _initial_ocr(image_rec: ScanImageRecord, use_cache: bool = True) -> ImageOCRResult:
     """
     Stage A — Fast Initial OCR Pass (~4-12s/image cold; ~2ms cached when hash & pipeline match).
     Runs single upright PP-OCRv4 inference with orientation check only when sideways/inverted cues appear.
@@ -1297,9 +1358,22 @@ def extract_ocr_stage_a(image_rec: ScanImageRecord, use_cache: bool = True) -> I
     best_rot = 0
     best_img = bgr
 
-    engine_name, raw_text, lines, mean_conf, word_count = _run_ocr_engine(
-        bgr, image_rec.image_id, image_rec.side, box_thresh=0.33, unclip_ratio=1.75, use_cls=True
-    )
+    native = paddle_bridge.predict(img_path) if _run_ocr_engine is _DEFAULT_RUN_OCR_ENGINE else None
+    if native:
+        engine_name = "PaddleOCR 3.8 (PP-OCRv5 mobile)"
+        raw_text, lines, mean_conf, word_count = _structure_rows(native["rows"], image_rec.image_id, image_rec.side)
+        capabilities = {**capabilities, "detection_ms": native["detection_ms"], "recognition_ms": native["recognition_ms"]}
+        if mean_conf < 88 or word_count < 10 or (image_rec.side != PackageSide.FRONT and not _has_consumer_care_phone(raw_text)):
+            _, _, support, _, _ = _run_ocr_engine(bgr, image_rec.image_id, image_rec.side, box_thresh=.33, unclip_ratio=1.75)
+            # Ignore single-character debris when the primary model splits a word.
+            lines = _merge_rescued_lines([ln for ln in lines if ln.confidence >= 50], support, set())
+            raw_text = "\n".join(line.text for line in lines)
+            word_count = len(raw_text.split())
+            engine_name += " + RapidOCR"
+    else:
+        engine_name, raw_text, lines, mean_conf, word_count = _run_ocr_engine(
+            bgr, image_rec.image_id, image_rec.side, box_thresh=.33, unclip_ratio=1.75
+        )
 
     horiz_count_0 = sum(1 for ln in lines if (ln.bbox[2] - ln.bbox[0]) >= (ln.bbox[3] - ln.bbox[1]))
     vert_count_0 = sum(1 for ln in lines if (ln.bbox[3] - ln.bbox[1]) > 1.2 * max(1, ln.bbox[2] - ln.bbox[0]))
@@ -1364,12 +1438,23 @@ def extract_ocr_stage_a(image_rec: ScanImageRecord, use_cache: bool = True) -> I
         merged_ortho=False,
         ocr_duration_ms=elapsed_ms,
     )
-    if use_cache:
+    if native:
+        res_a.native_text = "\n".join(str(r[1]) for r in native["rows"])
+    if use_cache and (native or not paddle_bridge.available()):
         _save_ocr_cache(cache_key, res_a)
     return res_a
 
 
-def extract_ocr_stage_b_refine(
+_REFINE_LOCKS = [threading.Lock() for _ in range(64)]
+
+
+def extract_ocr_stage_b_refine(image_rec: ScanImageRecord, stage_a_res: ImageOCRResult,
+                               missing_fields: Optional[set[str]] = None, use_cache: bool = True) -> ImageOCRResult:
+    with _REFINE_LOCKS[hash(image_rec.sha256) % len(_REFINE_LOCKS)]:
+        return _refine(image_rec, stage_a_res, missing_fields, use_cache)
+
+
+def _refine(
     image_rec: ScanImageRecord,
     stage_a_res: ImageOCRResult,
     missing_fields: Optional[set[str]] = None,
@@ -1382,7 +1467,7 @@ def extract_ocr_stage_b_refine(
     t_start = time.perf_counter()
     img_path = storage_service.resolve_stored_path(image_rec.preprocessed_rel_path)
     missing_sig = ",".join(sorted(missing_fields)) if missing_fields else "all"
-    stage_b_tag = f"stage_b:{stage_a_res.applied_rotation_deg}:{len(stage_a_res.lines)}:{missing_sig}"
+    stage_b_tag = f"stage_b:{stage_a_res.ocr_engine}:{stage_a_res.applied_rotation_deg}:{len(stage_a_res.lines)}:{missing_sig}"
     cache_key = _build_ocr_cache_key(image_rec, img_path, stage_b_tag) if use_cache else None
     cached_res = _load_ocr_cache(cache_key, image_rec, t_start) if use_cache else None
     if cached_res is not None:
@@ -1402,15 +1487,22 @@ def extract_ocr_stage_b_refine(
     else:
         best_img = bgr
 
-    lines = list(stage_a_res.lines)
-    raw_text = stage_a_res.raw_full_text
+    resolved = stage_a_res
+    if image_rec.side in (PackageSide.BACK, PackageSide.SIDE):
+        # A tiny contact row is cheaper and more precise than another full band pass.
+        from app.services.declaration_service import _retry_contact_number
+        resolved = _retry_contact_number(stage_a_res, image_rec)
+    lines = list(resolved.lines)
+    raw_text = "\n".join(line.text for line in lines)
     word_count = stage_a_res.word_count
     mean_conf = stage_a_res.mean_confidence
     retry_variants_used = list(stage_a_res.retry_variants_used)
+    if resolved is not stage_a_res:
+        retry_variants_used.append("contact_row")
     merged_ortho = False
 
     # 1. Very low yield / glared / translucent bottle -> run compact contrast variants (max 2)
-    if word_count < 8 or mean_conf < 65.0:
+    if word_count < 8 or (mean_conf < 65.0 and word_count < 25):
         for var_name, var_bgr in build_ocr_retry_variants(best_img)[:2]:
             _, v_raw, v_lines, v_conf, v_cnt = _run_ocr_engine(
                 var_bgr, image_rec.image_id, image_rec.side, box_thresh=0.28, unclip_ratio=1.85
@@ -1516,7 +1608,7 @@ def extract_ocr_stage_b_refine(
             lines = _merge_rescued_lines(lines, panel_lines, panel_replaced)
             raw_text = "\n".join(ln.text for ln in lines)
 
-        if _has_consumer_care_cue(raw_text) and not _has_consumer_care_phone(raw_text):
+        if resolved is stage_a_res and _has_consumer_care_cue(raw_text) and not _has_consumer_care_phone(raw_text):
             cc_src = unenhanced_bgr if unenhanced_bgr is not None and unenhanced_bgr.shape[:2] == best_img.shape[:2] else best_img
             cc_lines, cc_rep = _rescue_consumer_care_panel(cc_src, lines, image_rec.image_id, image_rec.side)
             if cc_lines:
@@ -1586,7 +1678,12 @@ def extract_ocr_stage_b_refine(
         merged_ortho=merged_ortho,
         ocr_duration_ms=total_ms,
     )
-    if use_cache:
+    res_b.native_text = stage_a_res.native_text
+    if settings.R1_GEMINI_ENABLED and not image_rec.image_id.startswith(("R1-", "PROBE-")):
+        review_start = time.perf_counter()
+        res_b.warnings.extend(visual_review.review(best_img, res_b.lines))
+        res_b.ocr_engine_capabilities["gemini_review_ms"] = round((time.perf_counter()-review_start)*1000,1)
+    if use_cache and not settings.R1_GEMINI_ENABLED:
         _save_ocr_cache(cache_key, res_b)
     return res_b
 
@@ -1597,6 +1694,10 @@ def extract_ocr_multilingual(
     use_cache: bool = True,
 ) -> ImageOCRResult:
     """Run local multilingual OCR combining RapidOCR (Latin/digits) with EasyOCR Hindi Devanagari & Telugu."""
+    if image_rec.quality.retake_required:
+        from app.services.quality_gate import failure
+        from fastapi import HTTPException
+        raise HTTPException(422, detail=failure(image_rec))
     t_start = time.perf_counter()
     img_path = storage_service.resolve_stored_path(image_rec.preprocessed_rel_path)
     ml_tag = f"ml:{','.join(languages)}"
@@ -1623,6 +1724,12 @@ def extract_ocr_multilingual(
     lines = list(base.lines)
     variants = list(base.retry_variants_used)
     caps = detect_ocr_engine_capabilities()
+    if not best_rot and paddle_bridge.available() and not (base.script_summary and base.script_summary.non_latin_detected):
+        native = paddle_bridge.predict(img_path, languages)
+        if native:
+            _, regional, _, _ = _structure_rows(native["rows"], image_rec.image_id, image_rec.side)
+            lines = _merge_rescued_lines(lines, [ln for ln in regional if _DEVANAGARI_RE.search(ln.text) or _TELUGU_RE.search(ln.text)], set())
+            variants.append("paddle_regional")
     if caps.get("easyocr_installed"):
         reader_pairs: List[Tuple[str, ...]] = []
         if "hi" in languages:
@@ -1647,6 +1754,13 @@ def extract_ocr_multilingual(
         merged_ortho=False,
         ocr_duration_ms=elapsed_ms,
     )
+    # Preserve a full Latin price anchor when a regional recognizer loses the digits.
+    for source in base.lines:
+        if re.search(r"\bMRP\s*[:.-]?\s*\d+\.\d{2}\b", source.text, re.I) and not any(
+                re.search(r"\d+\.\d{2}", line.text) for line in res_ml.lines):
+            res_ml.lines.append(source.model_copy(update={"line_id":f"{image_rec.image_id}-L{len(res_ml.lines)+1:03d}"}))
+            res_ml.raw_full_text += "\n" + source.text
+            res_ml.word_count += len(source.text.split())
     if use_cache:
         _save_ocr_cache(cache_key, res_ml)
     return res_ml

@@ -51,6 +51,7 @@ class OCRLineBlock(BaseModel):
 
 
 class ImageOCRResult(BaseModel):
+    native_text: Optional[str] = None
     image_id: str
     side: PackageSide
     ocr_engine: str

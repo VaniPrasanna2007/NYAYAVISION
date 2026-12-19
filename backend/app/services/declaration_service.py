@@ -270,6 +270,9 @@ def _normalize_regional_digits(text: str) -> str:
 
 
 def _normalize_mrp(raw: str, allow_ocr_r5: bool = False) -> Optional[Tuple[str, bool]]:
+    # Currency glyphs on bilingual price rows can become an isolated native digit.
+    # Require an adjacent complete decimal amount and colon before that glyph.
+    raw = re.sub(r"(:\s*)[\u0966-\u096f\u0c66-\u0c6f]\s+(?=[0-9]+\.[0-9]{2}\b)", r"\1", raw)
     raw = _normalize_regional_digits(raw)
     # Note: PP-OCRv4 often renders ₹ as R, Re, Ra, Rs, and dot-matrix Rs as R5
     m = re.search(
@@ -335,6 +338,14 @@ def _normalize_date_value(raw: str) -> Optional[Tuple[str, Optional[str], bool]]
     """
     if _CAMERA_WATERMARK_RE.match(raw):
         return None
+    m_dmy = re.search(r"\b(0?[1-9]|[12]\d|3[01])\s*([/:\-.])\s*(0?[1-9]|1[0-2])\s*([/:\-.])\s*((?:20)?\d{2})\b", raw)
+    if m_dmy:
+        d, sep1, mon, sep2, yr = m_dmy.groups()
+        yr_num = int(yr) + 2000 if len(yr) == 2 else int(yr)
+        if 2000 <= yr_num <= 2099:
+            iso_full = f"{yr_num:04d}-{int(mon):02d}-{int(d):02d}"
+            uncertain = sep1 != "/" or sep2 != "/"
+            return f"{int(d):02d}/{int(mon):02d}/{yr_num:04d}", iso_full, uncertain
     m_my = re.search(r"\b(0?[1-9]|1[0-2])\s*[/\-]\s*(20\d{2})\b", raw)
     if m_my:
         iso_ym = f"{int(m_my.group(2)):04d}-{int(m_my.group(1)):02d}"
@@ -347,14 +358,6 @@ def _normalize_date_value(raw: str) -> Optional[Tuple[str, Optional[str], bool]]
     if m_ym:
         iso_ym = f"{int(m_ym.group(1)):04d}-{int(m_ym.group(2)):02d}"
         return iso_ym, iso_ym, False
-    m_dmy = re.search(r"\b(0?[1-9]|[12]\d|3[01])\s*([/:\-.])\s*(0?[1-9]|1[0-2])\s*([/:\-.])\s*((?:20)?\d{2})\b", raw)
-    if m_dmy:
-        d, sep1, mon, sep2, yr = m_dmy.groups()
-        yr_num = int(yr) + 2000 if len(yr) == 2 else int(yr)
-        if 2000 <= yr_num <= 2099:
-            iso_full = f"{yr_num:04d}-{int(mon):02d}-{int(d):02d}"
-            uncertain = sep1 != "/" or sep2 != "/"
-            return f"{int(d):02d}/{int(mon):02d}/{yr_num:04d}", iso_full, uncertain
     m_txt = re.search(
         r"\b(jan(?:uary)?|feb(?:[\.\s]*r?uary)?|mar(?:ch)?|apr(?:il)?|may|jun(?:e)?|jul(?:y)?|"
         r"aug(?:ust)?|sep(?:t|tember)?|oct(?:ober)?|nov(?:ember)?|dec(?:ember)?)\s*[\-,/\s']*(20\d{2})\b",
@@ -617,6 +620,7 @@ def _extract_candidates_from_image(
                         candidates["manufacturer_address"] = [o for o in candidates["manufacturer_address"] if o.side != ocr_res.side]
                     if (
                         comp_name
+                        and not re.search(r"www\.|https?://|find us on", comp_name, re.I)
                         and not _looks_like_ocr_garble(comp_name)
                         and len(re.sub(r"[^A-Za-z]", "", comp_name)) >= 4
                         and not re.fullmatch(r"(?:PRIVATE\s+LIMITED|PVT\.?\s*LTD\.?|LIMITED|LTD\.?)", comp_name.strip(), re.I)
@@ -1080,6 +1084,13 @@ def _extract_candidates_from_image(
 
     # Front PDP fallback for Product Name ONLY when no explicit product declaration was extracted on this image
     if not has_explicit_product_on_image and front_fallback_lines:
+        # Do not let lower preparation or nutrition claims join the title stack.
+        claims = [l.bbox[1] for l in lines if re.search(r"\b(?:ready\s*to|source\s*of|goodness|homestyle)\b",l.text,re.I)]
+        if claims:
+            front_fallback_lines = [l for l in front_fallback_lines if l.bbox[1] < min(claims)] or front_fallback_lines
+        front_fallback_lines = [l for l in front_fallback_lines if not re.search(
+            r"\b(?:goodness|homestyle|ready\s*to|source\s*of|serving suggestion|new look|extra free)\b",
+            l.text, re.I)] or front_fallback_lines
         clean_front_pool = [l for l in front_fallback_lines if l.confidence >= 40.0] or front_fallback_lines
         focal = max(clean_front_pool, key=lambda ln: (ln.bbox[3] - ln.bbox[1], ln.confidence))
         focal_h = max(16, focal.bbox[3] - focal.bbox[1])
@@ -1126,6 +1137,18 @@ def _extract_candidates_from_image(
             scored = sorted(front_fallback_lines, key=lambda ln: (ln.bbox[3] - ln.bbox[1], ln.confidence), reverse=True)
             reordered = sorted(scored[:2], key=lambda ln: (ln.bbox[1], ln.bbox[0]))
 
+        # A standalone flavour caption directly below a central variant line
+        # distinguishes the variant from surrounding promotional style callouts.
+        for label in lines:
+            if not re.fullmatch(r"flavou?r", label.text.strip(), re.I):
+                continue
+            center = (label.bbox[0] + label.bbox[2]) / 2
+            variants = [v for v in lines if v.bbox[0] < center < v.bbox[2]
+                        and v.bbox[1] < label.bbox[1] and abs(v.bbox[3]-label.bbox[1]) < 30
+                        and len(v.text.split()) >= 2 and v.confidence >= 65]
+            if len(variants) == 1 and focal.confidence >= 80 and focal.bbox[3] < variants[0].bbox[1] and focal.bbox[0] < center < focal.bbox[2]:
+                reordered = [focal, variants[0]]
+                break
         joined_name = re.sub(r"\s+", " ", " ".join(l.text.strip() for l in reordered)).strip()
         if len(joined_name) >= 3:
             if back_header_lines:
@@ -1138,7 +1161,7 @@ def _extract_candidates_from_image(
                     side=ocr_res.side,
                     bbox=_union_bbox(reordered),
                     raw_text=joined_name,
-                    normalized_value=joined_name.upper(),
+                    normalized_value=re.sub(r"(?<=\w)[\u2019\x27](?=\w)", "", joined_name.upper()),
                     confidence=_avg_conf(reordered),
                     line_ids=[l.line_id for l in reordered],
                 )
@@ -1219,7 +1242,7 @@ def _extract_candidates_from_image(
             r"consumer\s*care(?:\s*(?:cell|details))?",
             r"customer\s*care(?:\s*(?:executive\s*number|details))?[.,:]?",
         ])
-        m_phone = re.search(r"(?:(?:\+?91[\s\-]?)?[6-9]\d{4}[\s\-]?\d{5}|1800[\s\-]?\d{2,4}(?:[\s\-]?\d{2,6})?)", cleaned_cc)
+        m_phone = re.search(r"(?<!\d)(?:(?:\+?91[\s\-]?)?[6-9]\d{4}[\s\-]?\d{5}|1800[\s\-]?\d{2,3}[\s\-]?\d{4})(?!\d)", cleaned_cc)
         m_email = re.search(r"(?:e-?mail(?:\s*id)?[\s:\-]*)?([A-Za-z0-9._%+\-]+@[A-Za-z0-9.\-]+\.[A-Za-z]{2,})", cleaned_cc, re.I)
         cc_meta = field_meta.setdefault("consumer_care", {})
         if m_phone:
@@ -1447,13 +1470,13 @@ def infer_product_context_from_ocr(
 
 def _retry_contact_number(result: ImageOCRResult, record: ScanImageRecord) -> ImageOCRResult:
     """Re-read compressed digits at the end of a wide contact row, preserving raw OCR."""
-    if result.applied_rotation_deg or re.search(r"1800[\d -]{6,}", result.raw_full_text):
+    if result.applied_rotation_deg or re.search(r"1800[ -]?\d{2,3}[ -]?\d{4}(?!\d)", result.raw_full_text):
         return result
     for index, line in enumerate(result.lines):
-        if not line.original_bbox or not re.search(r"(?:customer|consumer)\s*care", line.text, re.I):
+        if not line.original_bbox or not re.search(r"(?:customer|consumer)\s*care|call\s*us\s*(?:at|on)", line.text, re.I):
             continue
         x, y, right, bottom = line.original_bbox
-        if bottom - y < 40 or right - x < 4 * (bottom - y) or re.search(r"\d{5}", line.text):
+        if bottom - y < 40 or right - x < 4 * (bottom - y):
             continue
         from fastapi import HTTPException
         import cv2
@@ -1466,14 +1489,24 @@ def _retry_contact_number(result: ImageOCRResult, record: ScanImageRecord) -> Im
             frame = cv2.imdecode(np.frombuffer(raw, np.uint8), cv2.IMREAD_COLOR)
             if frame is None:
                 return result
-            strip = frame[max(y, 0):bottom, max(0, x + int(.70 * (right - x))):right]
-            if not strip.size:
-                return result
-            widened = cv2.resize(strip, None, fx=1.65, fy=1)
-            _, rows, _, _ = _run_rapid_paddle_ocr(widened, result.image_id, result.side, use_cls=False)
+            w, h = right-x, bottom-y
+            if re.search(r"call\s*us", line.text, re.I):
+                regions = [(frame[max(y,0):bottom, max(0,x):right+int(w*.05)], 1.)]
+            else:
+                regions = [(frame[max(y,0):bottom, max(0,x+int(.70*w)):right], 1.65),
+                           (frame[max(0,int(y-.6*h)):bottom+int(.2*h), max(0,x+int(.65*w)):right+int(.05*w)],1.65)]
+            for strip, scale in regions:
+                if not strip.size:
+                    continue
+                widened = cv2.resize(strip, None, fx=scale, fy=1)
+                _, rows, _, _ = _run_rapid_paddle_ocr(widened, result.image_id, result.side, use_cls=False)
+                hits = [r for r in rows if re.fullmatch(r"1800[ -]?\d{2,3}[ -]?\d{4}", r.text.strip())]
+                if len(hits) == 1:
+                    break
+            else:
+                continue
         except (HTTPException, OSError, RuntimeError, cv2.error):
             return result
-        hits = [r for r in rows if re.fullmatch(r"1800[ -]?\d{2,3}[ -]?\d{4}", r.text.strip())]
         if len(hits) == 1:
             lines = list(result.lines)
             lines[index] = line.model_copy(update={

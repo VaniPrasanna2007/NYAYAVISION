@@ -39,7 +39,7 @@ from app.services import (
     rule_kb_service,
     storage_service,
 )
-from app.services.declaration_service import consolidate_declarations_across_sides
+from app.services.price_review import consolidate_declarations_across_sides
 from app.services.preprocessing_service import preprocess_package_image
 
 _CANONICAL_PRIMARY_SIDES: List[PackageSide] = [PackageSide.FRONT, PackageSide.BACK, PackageSide.SIDE]

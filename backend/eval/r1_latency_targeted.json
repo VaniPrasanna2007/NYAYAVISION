@@ -1,0 +1,52 @@
+{
+  "pipeline": "798f5d4912af9054",
+  "samples": [
+    {
+      "image_id": "R1-IMG-11",
+      "engine": "PaddleOCR 3.8 (PP-OCRv5 mobile) + RapidOCR",
+      "decode_ms": 46.5,
+      "prep_ms": 1247.1,
+      "initial_ms": 16187.7,
+      "refinement_ms": 31734.6,
+      "fields_response_ms": 34.9,
+      "total_ms": 49250.9,
+      "retries": [
+        "contact_row",
+        "unenhanced_crop_party_rescue"
+      ],
+      "detections": 579.9,
+      "recognition": 1215.8
+    },
+    {
+      "image_id": "R1-IMG-29",
+      "engine": "PaddleOCR 3.8 (PP-OCRv5 mobile)",
+      "decode_ms": 17.2,
+      "prep_ms": 660.7,
+      "initial_ms": 1110.4,
+      "refinement_ms": 9168.1,
+      "fields_response_ms": 5.4,
+      "total_ms": 10961.8,
+      "retries": [
+        "front_badge_green_clahe",
+        "front_dark_headline_rescue"
+      ],
+      "detections": 450.3,
+      "recognition": 550.1
+    },
+    {
+      "image_id": "R1-IMG-31",
+      "engine": "PaddleOCR 3.8 (PP-OCRv5 mobile) + RapidOCR",
+      "decode_ms": 17.9,
+      "prep_ms": 554.8,
+      "initial_ms": 9697.2,
+      "refinement_ms": 13237.5,
+      "fields_response_ms": 1857.0,
+      "total_ms": 25364.4,
+      "retries": [
+        "consumer_care_polarity_rescue"
+      ],
+      "detections": 316.2,
+      "recognition": 4692.2
+    }
+  ]
+}

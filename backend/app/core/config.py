@@ -49,6 +49,8 @@ class Settings(BaseSettings):
     LLM_API_KEY: str = ""
     OPENAI_API_KEY: str = ""
     GEMINI_API_KEY: str = ""
+    R1_GEMINI_ENABLED: bool = False
+    R1_GEMINI_MODEL: str = "gemini-2.5-flash-lite"
     LLM_MODEL: str = ""
     LLM_BASE_URL: str = ""
     LLM_TIMEOUT_SECONDS: float = 25.0

@@ -64,6 +64,9 @@ async def check_quality(file: UploadFile = File(...), side: str = Form(...),
                     image_id=digest, side=side, issue=quality.quality_condition.value,
                     reason=quality.retake_reason, action=quality.retake_guidance)
     result = await asyncio.to_thread(assess)
+    if result["status"] == "READY":
+        from app.services import paddle_bridge
+        await asyncio.to_thread(paddle_bridge.warmup)
     if result["status"] == "RETAKE_REQUIRED":
         await db.quality_attempts.insert_one({**result, "actor": current_user.email, "at": datetime.now(timezone.utc)})
     return result

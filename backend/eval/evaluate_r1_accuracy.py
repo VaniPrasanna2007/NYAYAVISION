@@ -9,6 +9,8 @@ from pathlib import Path
 import re
 import sys
 import time
+import statistics
+import platform
 from typing import Any, Dict, List
 
 from PIL import Image, ImageDraw, ImageFont
@@ -21,7 +23,8 @@ if str(BACKEND_ROOT) not in sys.path:
 
 from app.core.config import settings
 from app.schemas.inspection import PackageSide, ScanImageRecord
-from app.services.declaration_service import _normalize_date_value, consolidate_declarations_across_sides
+from app.services.declaration_service import _normalize_date_value
+from app.services.price_review import consolidate_declarations_across_sides
 from app.services.evidence_service import _evaluate_single_rule
 from app.services.ocr_service import (
     detect_ocr_engine_capabilities,
@@ -42,11 +45,17 @@ def _match_field(field_key: str, expected: str, predicted: str) -> bool:
     if not expected or not predicted:
         return False
     if field_key == "consumer_care_phone":
+        if not re.search(r"\d", expected):
+            return False
         return re.sub(r"\D", "", expected) == re.sub(r"\D", "", predicted)
     if field_key == "mfg_pack_date":
         def canonical(text):
             if re.fullmatch(r"\d{4}-\d{2}(?:-\d{2})?", text):
                 return text
+            full = re.fullmatch(r"(\d{1,2})[/.\-](\d{1,2})[/.\-](20\d{2})", text)
+            if full:
+                d, m, y = map(int, full.groups())
+                return f"{y:04d}-{m:02d}-{d:02d}"
             parsed = _normalize_date_value(text)
             return parsed[1] if parsed and parsed[1] else text
         return canonical(expected) == canonical(predicted)
@@ -131,6 +140,7 @@ def _evaluate_hindi_telugu_probes() -> Dict[str, Any]:
             mrp_ok = bool(decls.get("mrp") and decls["mrp"].normalized_value == "INR 45.00")
             nq_ok = bool(decls.get("net_quantity") and decls["net_quantity"].normalized_value == "200 g")
             out[tag] = {
+                "original_text": res.raw_full_text,
                 "probe_type": "controlled_rendered_script_label",
                 "dominant_script": res.script_summary.dominant_script if res.script_summary else None,
                 "scripts_found": res.script_summary.scripts_found if res.script_summary else [],
@@ -159,6 +169,7 @@ def main() -> int:
     extractor = BACKEND_ROOT / "app/services/declaration_service.py"
     dependencies = {name: version(name) for name in ("rapidocr-onnxruntime", "onnxruntime", "easyocr", "rapidfuzz")}
     digest = hashlib.sha256(extractor.read_bytes() + Path(__file__).read_bytes())
+    digest.update((BACKEND_ROOT/"app/services/r1_metrics.py").read_bytes())
     digest.update(json.dumps(dependencies, sort_keys=True).encode())
     run_sig = f"{manifest_sha}|{pipeline_ver}|{digest.hexdigest()}"
     manifest = json.loads(manifest_bytes.decode("utf-8"))
@@ -209,6 +220,7 @@ def main() -> int:
 
         img_records: List[ScanImageRecord] = []
         ocr_results = []
+        image_times = []
         prep_ms_item = 0.0
         ocr_ms_item = 0.0
         retake_item = 0
@@ -222,7 +234,10 @@ def main() -> int:
                 src_path = REPO_ROOT / side_entry["rel_path"]
                 if not src_path.exists():
                     continue
+                started = time.perf_counter()
                 raw_bytes = src_path.read_bytes()
+                storage_service.validate_and_inspect_upload(raw_bytes, src_path.name)
+                decode_ms = (time.perf_counter()-started)*1000
                 img_sha = hashlib.sha256(raw_bytes).hexdigest()
                 seen_sha256.add(img_sha)
                 side = PackageSide(side_entry["side"])
@@ -256,13 +271,31 @@ def main() -> int:
                 )
                 img_records.append(rec)
 
+                timing = dict(image_id=image_id, decode_validate_ms=round(decode_ms,1),
+                              quality_preprocessing_ms=p_ms, status="RETAKE_REQUIRED" if quality.retake_required else "READY")
+                image_times.append(timing)
                 if quality.retake_required:
+                    timing["total_ms"] = round((time.perf_counter()-started)*1000,1)
                     continue
+                before_ocr = time.perf_counter()
+                before_hits = get_ocr_cache_metrics()["hits"]
                 ocr_res = extract_ocr_for_image(rec, use_cache=(not args.fresh))
+                extraction = time.perf_counter()
+                declarations = consolidate_declarations_across_sides([ocr_res], [rec])
+                response = time.perf_counter()
+                json.dumps({k:v.model_dump(mode="json") for k,v in declarations.items()})
+                done = time.perf_counter()
+                timing.update(engine=ocr_res.ocr_engine, cache_hits=get_ocr_cache_metrics()["hits"]-before_hits,
+                              detection_ms=ocr_res.ocr_engine_capabilities.get("detection_ms"),
+                              recognition_ms=ocr_res.ocr_engine_capabilities.get("recognition_ms"),
+                              ocr_wall_ms=round((extraction-before_ocr)*1000,1),
+                              declaration_ms=round((response-extraction)*1000,1),
+                              serialization_ms=round((done-response)*1000,1),
+                              total_ms=round((done-started)*1000,1))
                 ocr_results.append(ocr_res)
                 ocr_ms_item += float(ocr_res.ocr_duration_ms or 0.0)
 
-            consolidated = consolidate_declarations_across_sides(ocr_results, img_records)
+            consolidated = consolidate_declarations_across_sides(ocr_results, img_records) if ocr_results else {}
 
             t_r = time.perf_counter()
             dummy_doc = {
@@ -307,6 +340,7 @@ def main() -> int:
             "product_name": item["product_name"],
             "dataset_tier": item.get("dataset_tier", "baseline_28"),
             "images_evaluated": len(img_records),
+            "image_timings": image_times,
             "image_paths": [im["rel_path"] for im in item["images"]],
             "retake_flagged_in_product": retake_item,
             "mean_ocr_confidence": round(sum(o.mean_confidence for o in ocr_results) / max(1, len(ocr_results)), 2),
@@ -376,8 +410,19 @@ def main() -> int:
     ml_probes = _evaluate_hindi_telugu_probes()
 
     from app.services.r1_metrics import summarize
+    from app.services import paddle_bridge
     summary = summarize(manifest, product_results)
+    samples = [i["total_ms"] for p in product_results for i in p["image_timings"]
+               if i["status"]=="READY" and not i["cache_hits"]]
+    warm = samples[1:]
+    latency = dict(cpu=platform.processor(), device="CPU", samples=len(samples), cold_ms=samples[0] if samples else None,
+                   warm_mean_ms=round(statistics.mean(warm),1) if warm else None,
+                   warm_median_ms=statistics.median(warm) if warm else None,
+                   warm_p95_ms=sorted(warm)[int(.95*len(warm))] if len(warm)>=20 else None,
+                   warm_under_8s=sum(ms<8000 for ms in warm), warm_count=len(warm))
     report = {
+        "latency": latency,
+        "native_models_installed": paddle_bridge.available(),
         "manifest_sha256": hashlib.sha256(manifest_bytes).hexdigest(),
         "summary": summary,
         "pipeline_cache_version": pipeline_ver,

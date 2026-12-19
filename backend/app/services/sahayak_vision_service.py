@@ -26,8 +26,8 @@ from app.schemas.sahayak import (
     SahayakProductAnalysisSummary,
 )
 from app.services import ocr_service, preprocessing_service, rule_kb_service, storage_service
+from app.services.price_review import consolidate_declarations_across_sides
 from app.services.declaration_service import (
-    consolidate_declarations_across_sides,
     infer_product_context_from_ocr,
 )
 from app.services.evidence_service import _effective_field_info, _evaluate_single_rule

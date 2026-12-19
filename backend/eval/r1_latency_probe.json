@@ -1,0 +1,94 @@
+{
+  "pipeline": "f1bc37b3a5074560",
+  "samples": [
+    {
+      "image_id": "R1-IMG-04",
+      "engine": "PaddleOCR 3.8 (PP-OCRv5 mobile) + RapidOCR",
+      "decode_ms": 57.7,
+      "prep_ms": 1028.1,
+      "initial_ms": 36135.7,
+      "refinement_ms": 17146.8,
+      "fields_response_ms": 24.1,
+      "total_ms": 54392.4,
+      "retries": [
+        "front_badge_green_clahe",
+        "front_dark_headline_rescue"
+      ],
+      "detections": 662.1,
+      "recognition": 458.8
+    },
+    {
+      "image_id": "R1-IMG-11",
+      "engine": "PaddleOCR 3.8 (PP-OCRv5 mobile) + RapidOCR",
+      "decode_ms": 27.7,
+      "prep_ms": 1098.2,
+      "initial_ms": 5004.4,
+      "refinement_ms": 30980.3,
+      "fields_response_ms": 1936.1,
+      "total_ms": 39046.6,
+      "retries": [
+        "consumer_care_polarity_rescue",
+        "unenhanced_crop_party_rescue"
+      ],
+      "detections": 512.6,
+      "recognition": 1139.8
+    },
+    {
+      "image_id": "R1-IMG-14",
+      "engine": "PaddleOCR 3.8 (PP-OCRv5 mobile)",
+      "decode_ms": 19.2,
+      "prep_ms": 820.1,
+      "initial_ms": 5238.7,
+      "refinement_ms": 9369.1,
+      "fields_response_ms": 1467.0,
+      "total_ms": 16914.1,
+      "retries": [],
+      "detections": 491.5,
+      "recognition": 4586.8
+    },
+    {
+      "image_id": "R1-IMG-23",
+      "engine": "PaddleOCR 3.8 (PP-OCRv5 mobile) + RapidOCR",
+      "decode_ms": 29.9,
+      "prep_ms": 230.1,
+      "initial_ms": 11633.9,
+      "refinement_ms": 15995.9,
+      "fields_response_ms": 35.5,
+      "total_ms": 27925.4,
+      "retries": [],
+      "detections": 614.7,
+      "recognition": 5198.9
+    },
+    {
+      "image_id": "R1-IMG-29",
+      "engine": "PaddleOCR 3.8 (PP-OCRv5 mobile)",
+      "decode_ms": 14.5,
+      "prep_ms": 591.5,
+      "initial_ms": 1255.3,
+      "refinement_ms": 8909.4,
+      "fields_response_ms": 3.9,
+      "total_ms": 10774.6,
+      "retries": [
+        "front_badge_green_clahe",
+        "front_dark_headline_rescue"
+      ],
+      "detections": 492.5,
+      "recognition": 649.9
+    },
+    {
+      "image_id": "R1-IMG-31",
+      "engine": "PaddleOCR 3.8 (PP-OCRv5 mobile) + RapidOCR",
+      "decode_ms": 21.9,
+      "prep_ms": 600.8,
+      "initial_ms": 8597.3,
+      "refinement_ms": 13668.3,
+      "fields_response_ms": 1699.0,
+      "total_ms": 24587.4,
+      "retries": [
+        "consumer_care_polarity_rescue"
+      ],
+      "detections": 369.4,
+      "recognition": 3461.4
+    }
+  ]
+}
