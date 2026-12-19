@@ -63,8 +63,8 @@ def test_evidence_viewer_coordinate_mapping_comments_and_history():
                 "product_context": {
                     "product_name": "Premium Roasted Almonds 250g",
                     "brand": "Apex",
-                    "category": "retail_non_food",
-                    "is_food": False,
+                    "category": "chips_snacks",
+                    "is_food": True,
                     "is_imported": False,
                 },
                 "calibration": {"mode": "none"},

@@ -31,7 +31,7 @@ def test_provenance_metadata_persisted_and_rendered_in_reports():
         admin_h = {"Authorization": f"Bearer {_login(client, 'admin@nyayavision.in', 'Admin@2026!')}"}
         try:
             meta = {
-                "product_context": {"product_name": "TEST Provenance Tea", "category": "retail_food", "is_food": True},
+                "product_context": {"product_name": "TEST Provenance Tea", "category": "cereals_grains", "is_food": True},
                 "calibration": {"mode": "none"},
                 "provenance": {
                     "image_source_type": "public_web_url",

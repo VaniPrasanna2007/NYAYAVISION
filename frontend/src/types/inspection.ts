@@ -1,8 +1,28 @@
 import type { GeneratedReportRecord, SupportingAttachmentRecord } from './report';
 
-export type PackageSide = 'front' | 'back' | 'left' | 'right' | 'top' | 'bottom';
+export type PackageSide = 'front' | 'back' | 'side' | 'left' | 'right' | 'top' | 'bottom';
 
 export type ReadabilityStatus = 'GOOD' | 'FAIR' | 'POOR';
+
+export type QualityCondition =
+  | 'GOOD'
+  | 'ACCEPTABLE'
+  | 'BLURRED'
+  | 'TOO_DARK'
+  | 'OVEREXPOSED'
+  | 'LOW_RESOLUTION'
+  | 'ANGLED_DISTORTED'
+  | 'INSUFFICIENT_EVIDENCE';
+
+export interface ProcessingTimings {
+  upload_ms: number;
+  preprocess_ms: number;
+  stage_a_ms?: number;
+  stage_b_ms?: number;
+  ocr_ms: number;
+  rule_engine_ms: number;
+  total_ms: number;
+}
 
 export type ImageSourceType = 'mobile_camera' | 'public_web_url' | 'physical_scan' | 'user_upload';
 
@@ -24,14 +44,46 @@ export interface CropRegion {
 }
 
 export interface ProductContextInput {
-  product_name: string;
+  product_name?: string;
   brand?: string;
   category: string;
+  manufacturer_or_packer?: string;
+  batch_lot_number?: string;
+  country_of_origin?: string;
+  package_type?: string;
   is_imported: boolean;
   is_food: boolean;
   is_ecommerce: boolean;
   is_small_pack: boolean;
   is_pan_masala: boolean;
+  name_auto_generated?: boolean;
+}
+
+export type ProcessingStageStatus = 'PENDING' | 'PROCESSING' | 'COMPLETED' | 'REVIEW_REQUIRED' | 'FAILED';
+
+export interface ProcessingStageItem {
+  key: string;
+  label: string;
+  description: string;
+  status: ProcessingStageStatus;
+  percent: number;
+  detail?: string | null;
+  started_at?: string | null;
+  completed_at?: string | null;
+}
+
+export interface ScanProgressResponse {
+  scan_id: string;
+  overall_percent: number;
+  current_stage: string;
+  status: string;
+  stages: ProcessingStageItem[];
+}
+
+export interface ScanMetadataUpdatePayload {
+  product_context?: ProductContextInput;
+  calibration?: CalibrationInput;
+  provenance?: ImageProvenance;
 }
 
 export interface CalibrationInput {
@@ -59,6 +111,11 @@ export interface ImageQualityMetrics {
   processed_height_px: number;
   quality_score: number;
   readability_status: ReadabilityStatus;
+  quality_condition?: QualityCondition;
+  retake_recommended?: boolean;
+  retake_reason?: string | null;
+  retake_guidance?: string[];
+  preprocess_ms?: number;
   warnings: string[];
 }
 
@@ -75,7 +132,15 @@ export interface ScanImageRecord {
   quality: ImageQualityMetrics;
 }
 
-export type InspectionStatusEnum = 'OPEN' | 'IN_REVIEW' | 'COMPLETED' | 'APPROVED' | 'RETURNED' | 'REOPENED';
+export type InspectionStatusEnum =
+  | 'DRAFT'
+  | 'OPEN'
+  | 'SUBMITTED'
+  | 'IN_REVIEW'
+  | 'COMPLETED'
+  | 'APPROVED'
+  | 'RETURNED'
+  | 'REOPENED';
 
 export interface InspectorInfo {
   email: string;
@@ -91,6 +156,19 @@ export interface InspectionNoteItem {
   created_at: string;
 }
 
+export interface WorkflowExplanation {
+  status: string;
+  summary: string;
+  assigned_reviewer: string;
+  reviewer_assigned: boolean;
+  submitted_or_evaluated_at?: string | null;
+  pending_action: string;
+  workflow_stage: string;
+  return_reason?: string | null;
+  approval_date?: string | null;
+  reviewer_notes: string[];
+}
+
 export interface InspectionScanResponse {
   scan_id: string;
   inspection_id?: string | null;
@@ -98,6 +176,11 @@ export interface InspectionScanResponse {
   rule_set_snapshot_id: string;
   status: string;
   inspection_status: InspectionStatusEnum;
+  assigned_reviewer_email?: string | null;
+  last_decision?: string | null;
+  last_decision_by?: string | null;
+  last_decision_at?: string | null;
+  last_decision_comments?: string | null;
   inspector?: InspectorInfo | null;
   inspection_date?: string | null;
   reopen_count: number;
@@ -111,8 +194,26 @@ export interface InspectionScanResponse {
   duplicate_warnings: string[];
   generated_reports?: GeneratedReportRecord[];
   supporting_attachments?: SupportingAttachmentRecord[];
+  is_test_record?: boolean;
+  submission_mode?: 'single' | 'batch' | string;
+  batch_id?: string | null;
+  batch_position?: number | null;
+  batch_name?: string | null;
+  is_sample_batch?: boolean;
+  processing_stages?: ProcessingStageItem[];
+  ocr_confidence_score?: number | null;
+  evidence_confidence_score?: number | null;
+  rule_assessment_confidence_score?: number | null;
+  complaint_confidence_status?: string;
+  workflow_explanation?: WorkflowExplanation | null;
+  processing_timings?: ProcessingTimings | null;
   created_by: string;
   created_at: string;
+  updated_at?: string | null;
+  submitted_at?: string | null;
+  reviewer_assigned_at?: string | null;
+  review_started_at?: string | null;
+  resubmitted_at?: string | null;
 }
 
 export interface InspectionListItem {
@@ -126,6 +227,8 @@ export interface InspectionListItem {
   category: string;
   image_count: number;
   sides: PackageSide[];
+  first_image_id?: string | null;
+  first_image_side?: PackageSide | null;
   overall_image_quality_score: number;
   overall_readability_status: ReadabilityStatus;
   verified_count: number;
@@ -134,13 +237,36 @@ export interface InspectionListItem {
   review_required_count: number;
   not_detected_count?: number;
   not_applicable_count?: number;
+  ocr_confidence_score?: number | null;
+  evidence_confidence_score?: number | null;
+  rule_assessment_confidence_score?: number | null;
+  complaint_confidence_status?: string;
   inspector_email?: string | null;
   inspector_name?: string | null;
   reviewer_email?: string | null;
+  assigned_reviewer_email?: string | null;
+  submitted_at?: string | null;
+  reviewer_assigned_at?: string | null;
+  review_started_at?: string | null;
+  resubmitted_at?: string | null;
+  total_declarations?: number;
+  last_decision?: string | null;
+  last_decision_by?: string | null;
+  last_decision_at?: string | null;
+  last_decision_comments?: string | null;
+  workflow_explanation?: WorkflowExplanation | null;
   reopen_count: number;
   rule_set_snapshot_id: string;
+  is_test_record?: boolean;
+  submission_mode?: 'single' | 'batch' | string;
+  batch_id?: string | null;
+  batch_position?: number | null;
+  batch_name?: string | null;
+  is_sample_batch?: boolean;
+  processing_stages?: ProcessingStageItem[];
   created_by: string;
   created_at: string;
+  updated_at?: string | null;
 }
 
 export interface PaginatedInspectionsResponse {

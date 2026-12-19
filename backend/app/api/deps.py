@@ -38,6 +38,9 @@ async def get_token_payload_and_user(
     if not user_doc or not user_doc.get("is_active", True):
         raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="Inactive or unknown user")
 
+    pref_lang = user_doc.get("preferred_language")
+    if pref_lang not in {"te", "en", "hi"}:
+        pref_lang = None
     user = UserPublic(
         id=str(user_doc["_id"]),
         email=user_doc["email"],
@@ -45,6 +48,8 @@ async def get_token_payload_and_user(
         role=UserRole(user_doc["role"]),
         department=user_doc.get("department"),
         is_active=user_doc["is_active"],
+        preferred_language=pref_lang,
+        voice_output_enabled=bool(user_doc.get("voice_output_enabled", True)),
         created_at=user_doc["created_at"],
         last_login_at=user_doc.get("last_login_at"),
     )

@@ -1,0 +1,230 @@
+{
+  "dataset_name": "NYAYA_VISION_R1_GENUINE_PACKAGING_BENCHMARK",
+  "target_genuine_photos": 50,
+  "available_genuine_photos": 37,
+  "missing_genuine_photos": 13,
+  "coverage_note": "Preserves all 28 original baseline photos (12 products) and adds all 9 remaining unique genuine user-captured product photos on disk (16 products, 37 unique SHA-256 photos total). The remaining 13 genuine photos needed for the 50-photo target remain BLOCKED BY MISSING DATA and are never fabricated.",
+  "products": [
+    {
+      "product_id": "R1-PROD-01-PARLEG",
+      "product_name": "Parle-G Original Gluco Biscuits (45 g)",
+      "product_context": {"product_name": "Parle-G Original Gluco Biscuits", "category": "biscuits_bakery", "is_food": true, "is_imported": false},
+      "images": [
+        {"side": "front", "rel_path": "frontend/public/sample-batch/sample-01-parleg/front.jpg"},
+        {"side": "back", "rel_path": "frontend/public/sample-batch/sample-01-parleg/back.jpg"},
+        {"side": "side", "rel_path": "frontend/public/sample-batch/sample-01-parleg/side.jpg"}
+      ],
+      "ground_truth": {
+        "product_name": "PARLE-G ORIGINAL GLUCO BISCUITS",
+        "manufacturer_name": "PARLE PRODUCTS PVT LTD"
+      }
+    },
+    {
+      "product_id": "R1-PROD-02-HALDIRAM",
+      "product_name": "Haldiram's Aloo Bhujia Sev (200 g)",
+      "product_context": {"product_name": "Haldiram's Aloo Bhujia Sev", "category": "chips_snacks", "is_food": true, "is_imported": false},
+      "images": [
+        {"side": "front", "rel_path": "frontend/public/sample-batch/sample-02-haldiram/front.jpg"},
+        {"side": "back", "rel_path": "frontend/public/sample-batch/sample-02-haldiram/back.jpg"},
+        {"side": "side", "rel_path": "frontend/public/sample-batch/sample-02-haldiram/side.jpg"}
+      ],
+      "ground_truth": {
+        "product_name": "ALOO BHUJIA",
+        "manufacturer_name": "HALDIRAM FOODS INTERNATIONAL PVT LTD",
+        "net_quantity": "200 g"
+      }
+    },
+    {
+      "product_id": "R1-PROD-03-DABURRED",
+      "product_name": "Dabur Red Toothpaste",
+      "product_context": {"product_name": "Dabur Red Toothpaste", "category": "retail_non_food", "is_food": false, "is_imported": false},
+      "images": [
+        {"side": "front", "rel_path": "frontend/public/sample-batch/sample-03-dabur-red/front.jpg"},
+        {"side": "back", "rel_path": "frontend/public/sample-batch/sample-03-dabur-red/back.jpg"},
+        {"side": "side", "rel_path": "frontend/public/sample-batch/sample-03-dabur-red/side.jpg"}
+      ],
+      "ground_truth": {
+        "product_name": "DABUR RED",
+        "manufacturer_name": "DABUR INDIA LTD"
+      }
+    },
+    {
+      "product_id": "R1-PROD-04-BISLERI",
+      "product_name": "Bisleri Packaged Drinking Water (500 ml)",
+      "product_context": {"product_name": "Bisleri Packaged Drinking Water", "category": "packaged_drinking_water", "is_food": true, "is_imported": false},
+      "images": [
+        {"side": "front", "rel_path": "frontend/public/sample-batch/sample-04-bisleri/front.jpg"},
+        {"side": "back", "rel_path": "frontend/public/sample-batch/sample-04-bisleri/back.jpg"},
+        {"side": "side", "rel_path": "frontend/public/sample-batch/sample-04-bisleri/side.jpg"}
+      ],
+      "ground_truth": {
+        "product_name": "BISLERI PACKAGED DRINKING WATER",
+        "net_quantity": "500 ml",
+        "consumer_care_phone": "1800-121-1007"
+      }
+    },
+    {
+      "product_id": "R1-PROD-05-MYSORESANDAL",
+      "product_name": "Mysore Sandal Soap",
+      "product_context": {"product_name": "Mysore Sandal Soap", "category": "retail_non_food", "is_food": false, "is_imported": false},
+      "images": [
+        {"side": "front", "rel_path": "frontend/public/sample-batch/sample-05-mysore-sandal/front.jpg"},
+        {"side": "back", "rel_path": "frontend/public/sample-batch/sample-05-mysore-sandal/back.jpg"}
+      ],
+      "ground_truth": {
+        "product_name": "MYSORE SANDAL",
+        "manufacturer_name": "KARNATAKA SOAPS"
+      }
+    },
+    {
+      "product_id": "R1-PROD-06-RAGICHEELA",
+      "product_name": "The Naturik Co. Protein Rich Ragi Cheela Mix (250 g)",
+      "product_context": {"product_name": "Protein Rich Ragi Cheela Mix", "category": "cereals_grains", "is_food": true, "is_imported": false},
+      "images": [
+        {"side": "front", "rel_path": "backend/storage/inspections/NYV-20261217-7BBDB4/raw/IMG-BBCDB36F_front.jpg"},
+        {"side": "back", "rel_path": "backend/storage/inspections/NYV-20261217-7BBDB4/raw/IMG-8936249A_back.jpg"}
+      ],
+      "ground_truth": {
+        "product_name": "PROTEIN RICH RAGI CHEELA MIX",
+        "manufacturer_name": "SAMASTA FOODS PVT LTD",
+        "net_quantity": "250 g",
+        "mrp": "INR 199.00",
+        "unit_sale_price": "INR 0.79 per g",
+        "mfg_pack_date": "02/06/2023"
+      }
+    },
+    {
+      "product_id": "R1-PROD-07-LAYS",
+      "product_name": "Lays Potato chips",
+      "product_context": {"product_name": "Lays Potato chips", "category": "chips_snacks", "is_food": true, "is_imported": false},
+      "images": [
+        {"side": "front", "rel_path": "backend/storage/inspections/NYV-20261209-6278DF/raw/IMG-E0618A67_front.jpg"}
+      ],
+      "ground_truth": {
+        "mrp": "INR 35.00",
+        "manufacturer_name": "PEPSICO INDIA HOLDINGS PVT LTD"
+      }
+    },
+    {
+      "product_id": "R1-PROD-08-ACTII",
+      "product_name": "ACT II Popcorn Kernels",
+      "product_context": {"product_name": "ACT II", "category": "chips_snacks", "is_food": true, "is_imported": false},
+      "images": [
+        {"side": "front", "rel_path": "backend/storage/inspections/NYV-20261216-0FC80A/raw/IMG-54AE4800_front.png"},
+        {"side": "back", "rel_path": "backend/storage/inspections/NYV-20261216-0FC80A/raw/IMG-35E820E8_back.png"}
+      ],
+      "ground_truth": {
+        "product_name": "POPCORN KERNELS"
+      }
+    },
+    {
+      "product_id": "R1-PROD-09-CHOCOS",
+      "product_name": "Kellogg's Multigrain Chocos",
+      "product_context": {"product_name": "BREAKFAST CEREAL", "category": "cereals_grains", "is_food": true, "is_imported": false},
+      "images": [
+        {"side": "front", "rel_path": "backend/storage/inspections/NYV-20261216-647A64/raw/IMG-0D5DCA69_front.png"},
+        {"side": "back", "rel_path": "backend/storage/inspections/NYV-20261216-647A64/raw/IMG-22B19180_back.png"}
+      ],
+      "ground_truth": {
+        "product_name": "BREAKFAST CEREAL"
+      }
+    },
+    {
+      "product_id": "R1-PROD-10-YIPPEE",
+      "product_name": "Sunfeast YiPPee! Noodles",
+      "product_context": {"product_name": "Yippee", "category": "cereals_grains", "is_food": true, "is_imported": false},
+      "images": [
+        {"side": "front", "rel_path": "backend/storage/inspections/NYV-20261216-7AB4E8/raw/IMG-5C75FE9B_front.png"},
+        {"side": "back", "rel_path": "backend/storage/inspections/NYV-20261216-7AB4E8/raw/IMG-00DD8CC2_back.png"}
+      ],
+      "ground_truth": {
+        "product_name": "NOODLES"
+      }
+    },
+    {
+      "product_id": "R1-PROD-11-CEREGROW",
+      "product_name": "Nestle Ceregrow Multigrain Cereal",
+      "product_context": {"product_name": "Ceregrow", "category": "cereals_grains", "is_food": true, "is_imported": false},
+      "images": [
+        {"side": "front", "rel_path": "backend/storage/inspections/NYV-20261216-8871DD/raw/IMG-FF85BBDF_front.png"},
+        {"side": "back", "rel_path": "backend/storage/inspections/NYV-20261216-8871DD/raw/IMG-B6251B23_back.png"},
+        {"side": "side", "rel_path": "backend/storage/inspections/NYV-20261216-8871DD/raw/IMG-1AFB0076_side.png"}
+      ],
+      "ground_truth": {
+        "product_name": "CEREGROW"
+      }
+    },
+    {
+      "product_id": "R1-PROD-12-MARIEGOLD",
+      "product_name": "Britannia Marie Gold",
+      "product_context": {"product_name": "Marie Gold", "category": "biscuits_bakery", "is_food": true, "is_imported": false},
+      "images": [
+        {"side": "front", "rel_path": "backend/storage/inspections/NYV-20261214-E3B9BA/raw/IMG-14B700A3_front.png"},
+        {"side": "back", "rel_path": "backend/storage/inspections/NYV-20261214-E3B9BA/raw/IMG-2B64FADC_back.png"}
+      ],
+      "ground_truth": {
+        "net_quantity": "50 g"
+      }
+    },
+    {
+      "product_id": "R1-PROD-13-LAYS-HOTCHIPS",
+      "dataset_tier": "extended_37",
+      "product_name": "Lay's Hot Chips Style Asian Fiery Chilli",
+      "product_context": {"product_name": "Lays Asian Fiery Chilli", "category": "chips_snacks", "is_food": true, "is_imported": false},
+      "images": [
+        {"side": "front", "rel_path": "backend/storage/inspections/NYV-20261218-C0B3EC/raw/IMG-4F98566B_front.jpg"},
+        {"side": "back", "rel_path": "backend/storage/inspections/NYV-20261218-C0B3EC/raw/IMG-6CAA6605_back.jpg"},
+        {"side": "side", "rel_path": "backend/storage/inspections/NYV-20261218-C0B3EC/raw/IMG-C752892F_side.jpg"}
+      ],
+      "ground_truth": {
+        "product_name": "LAYS ASIAN FIERY CHILLI",
+        "manufacturer_name": "PEPSICO INDIA HOLDINGS PVT LTD",
+        "mrp": "INR 10.00",
+        "consumer_care_phone": "1800224020"
+      }
+    },
+    {
+      "product_id": "R1-PROD-14-SPRITE-250ML",
+      "dataset_tier": "extended_37",
+      "product_name": "Sprite 250 ml",
+      "product_context": {"product_name": "Sprite", "category": "chips_snacks", "is_food": true, "is_imported": false},
+      "images": [
+        {"side": "front", "rel_path": "backend/storage/inspections/NYV-20261218-D332C2/raw/IMG-68234361_front.jpg"},
+        {"side": "back", "rel_path": "backend/storage/inspections/NYV-20261218-D332C2/raw/IMG-1D0E7FE6_back.jpg"},
+        {"side": "side", "rel_path": "backend/storage/inspections/NYV-20261218-D332C2/raw/IMG-8CB5486D_side.jpg"}
+      ],
+      "ground_truth": {
+        "product_name": "SPRITE",
+        "net_quantity": "250 ml",
+        "mrp": "INR 10.00"
+      }
+    },
+    {
+      "product_id": "R1-PROD-15-DESINUTRI-KHICHDI",
+      "dataset_tier": "extended_37",
+      "product_name": "DesiNutri Multi Millet Khichdi (450 g)",
+      "product_context": {"product_name": "DesiNutri Multi Millet Khichdi", "category": "cereals_grains", "is_food": true, "is_imported": false},
+      "images": [
+        {"side": "front", "rel_path": "backend/storage/inspections/NYV-20261218-2C1E1D/raw/IMG-351D9C80_front.png"},
+        {"side": "back", "rel_path": "backend/storage/inspections/NYV-20261218-2C1E1D/raw/IMG-C54AC48F_back.png"}
+      ],
+      "ground_truth": {
+        "product_name": "DESI NUTRI MULTI MILLET KHICHDI",
+        "net_quantity": "450 g",
+        "consumer_care_phone": "+91 9154803815"
+      }
+    },
+    {
+      "product_id": "R1-PROD-16-LAYS-HOTCHIPS-FRONT",
+      "dataset_tier": "extended_37",
+      "product_name": "Lay's Hot Chips Style (Live Camera Front)",
+      "product_context": {"product_name": "Lays Asian Fiery Chilli", "category": "chips_snacks", "is_food": true, "is_imported": false},
+      "images": [
+        {"side": "front", "rel_path": "backend/storage/inspections/NYV-20261218-F60D34/raw/IMG-5D9FCE97_front.jpg"}
+      ],
+      "ground_truth": {
+        "product_name": "LAYS ASIAN FIERY CHILLI"
+      }
+    }
+  ]
+}

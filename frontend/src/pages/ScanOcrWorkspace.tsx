@@ -12,14 +12,47 @@ import {
 } from 'lucide-react';
 import { inspectionsApi } from '../api/inspectionsApi';
 import { ocrApi } from '../api/ocrApi';
-import type { InspectionScanResponse } from '../types/inspection';
-import type { FieldExtractionStatus, ImageOCRResult, ScanOCRResponse } from '../types/ocr';
+import { ProductImageViewer, type FocusRegion } from '../components/inspection/ProductImageViewer';
+import { ErrorBanner, LoadingCard, PageHeader, SectionNotice } from '../components/ui/DesignPrimitives';
+import { useToast } from '../context/ToastContext';
+import type { InspectionScanResponse, ProductContextInput } from '../types/inspection';
+import type { FieldExtractionStatus, ImageOCRResult, OCRLineBlock, ScanOCRResponse } from '../types/ocr';
+import { getCategoryLabel, isActiveFoodCategory } from '../utils/categories';
+import { formatIstDateTime } from '../utils/dateTime';
 
 interface Props {
   scanId: string;
+  embedded?: boolean;
   onBack?: () => void;
   onOpenEvidence?: (scanId: string) => void;
 }
+
+const getApplicabilityTag = (
+  fieldKey: string,
+  ctx?: ProductContextInput | null,
+): { text: string; tone: string } => {
+  if (fieldKey === 'importer_details' || fieldKey === 'import_details' || fieldKey === 'country_of_origin') {
+    return ctx?.is_imported
+      ? { text: 'Mandatory (Imported Scope)', tone: 'bg-[#DCEBFA] text-[#101D35] border-[#8DBBE8]' }
+      : { text: 'Imported Scope Only', tone: 'bg-slate-100 text-slate-600 border-slate-200' };
+  }
+  if (fieldKey === 'best_before_expiry') {
+    const catLow = (ctx?.category || '').toLowerCase();
+    return ctx?.is_food || isActiveFoodCategory(catLow) || catLow === 'retail_food' || catLow === 'cosmetics_toiletries'
+      ? { text: 'Applicable (Food / Shelf-Life)', tone: 'bg-[#DCEBFA] text-[#101D35] border-[#8DBBE8]' }
+      : { text: 'Category Conditional', tone: 'bg-slate-100 text-slate-600 border-slate-200' };
+  }
+  if (fieldKey === 'unit_sale_price') {
+    return { text: 'USP Rule Scope', tone: 'bg-[#F2F5F8] text-[#172B49] border-[#B9C9D9]' };
+  }
+  if (fieldKey === 'other_declarations') {
+    return { text: 'Category-Specific', tone: 'bg-slate-100 text-slate-600 border-slate-200' };
+  }
+  if (ctx?.is_small_pack && fieldKey === 'manufacturer_address') {
+    return { text: 'Small-Pack Exemption Check', tone: 'bg-amber-50 text-amber-800 border-amber-200' };
+  }
+  return { text: 'Core Mandatory Scope', tone: 'bg-[#EAF3FC] text-[#172B49] border-[#B9C9D9]' };
+};
 
 const DECL_GROUPS: { title: string; keys: string[] }[] = [
   {
@@ -37,14 +70,15 @@ const DECL_GROUPS: { title: string; keys: string[] }[] = [
 ];
 
 const STATUS_STYLE: Record<FieldExtractionStatus, string> = {
-  EXTRACTED: 'bg-emerald-100 text-emerald-900 border-emerald-300',
-  CONFLICT_DETECTED: 'bg-red-100 text-red-900 border-red-300',
-  NEEDS_MANUAL_REVIEW: 'bg-amber-100 text-amber-900 border-amber-300',
-  UNREADABLE: 'bg-red-100 text-red-900 border-red-300',
-  NOT_FOUND: 'bg-slate-100 text-slate-600 border-slate-300',
+  EXTRACTED: 'nv-badge-pass',
+  CONFLICT_DETECTED: 'nv-badge-issue',
+  NEEDS_MANUAL_REVIEW: 'nv-badge-review',
+  UNREADABLE: 'nv-badge-issue',
+  NOT_FOUND: 'nv-badge-not-detected',
 };
 
-export const ScanOcrWorkspace: React.FC<Props> = ({ scanId, onBack, onOpenEvidence }) => {
+export const ScanOcrWorkspace: React.FC<Props> = ({ scanId, embedded = false, onBack, onOpenEvidence }) => {
+  const toast = useToast();
   const [scan, setScan] = useState<InspectionScanResponse | null>(null);
   const [ocr, setOcr] = useState<ScanOCRResponse | null>(null);
   const [running, setRunning] = useState(false);
@@ -52,9 +86,11 @@ export const ScanOcrWorkspace: React.FC<Props> = ({ scanId, onBack, onOpenEviden
   const [error, setError] = useState<string | null>(null);
 
   const [activeImageId, setActiveImageId] = useState<string>('');
-  const [imageUrls, setImageUrls] = useState<Record<string, string>>({});
-  const [highlightBbox, setHighlightBbox] = useState<number[] | null>(null);
-  const [showOcrBoxes, setShowOcrBoxes] = useState(true);
+  const [rawUrls, setRawUrls] = useState<Record<string, string>>({});
+  const [procUrls, setProcUrls] = useState<Record<string, string>>({});
+  const [selectedLineId, setSelectedLineId] = useState<string | null>(null);
+  const [focusedRegion, setFocusedRegion] = useState<FocusRegion | null>(null);
+  const [textTab, setTextTab] = useState<'lines' | 'raw'>('lines');
 
   // Manual correction state (saved separately from original OCR!)
   const [editingField, setEditingField] = useState<string | null>(null);
@@ -65,18 +101,39 @@ export const ScanOcrWorkspace: React.FC<Props> = ({ scanId, onBack, onOpenEviden
   const loadWorkspace = async () => {
     setLoading(true);
     setError(null);
+    setSelectedLineId(null);
+    setFocusedRegion(null);
     try {
       const scanDoc = await inspectionsApi.get(scanId);
       setScan(scanDoc);
-      if (scanDoc.images.length > 0 && !activeImageId) {
-        setActiveImageId(scanDoc.images[0].image_id);
+      if (scanDoc.images.length > 0) {
+        setActiveImageId((prev) =>
+          prev && scanDoc.images.some((i) => i.image_id === prev) ? prev : scanDoc.images[0].image_id,
+        );
+      } else {
+        setActiveImageId('');
       }
 
-      const urls: Record<string, string> = {};
-      for (const img of scanDoc.images) {
-        urls[img.image_id] = await inspectionsApi.fetchImageBlobUrl(scanId, img.image_id, 'preprocessed');
-      }
-      setImageUrls(urls);
+      const nextRaw: Record<string, string> = {};
+      const nextProc: Record<string, string> = {};
+      await Promise.all(
+        scanDoc.images.map(async (img) => {
+          const [rawUrl, procUrl] = await Promise.all([
+            inspectionsApi.fetchImageBlobUrl(scanId, img.image_id, 'raw'),
+            inspectionsApi.fetchImageBlobUrl(scanId, img.image_id, 'preprocessed'),
+          ]);
+          nextRaw[img.image_id] = rawUrl;
+          nextProc[img.image_id] = procUrl;
+        }),
+      );
+      setRawUrls((prev) => {
+        Object.values(prev).forEach((u) => URL.revokeObjectURL(u));
+        return nextRaw;
+      });
+      setProcUrls((prev) => {
+        Object.values(prev).forEach((u) => URL.revokeObjectURL(u));
+        return nextProc;
+      });
 
       try {
         const ocrDoc = await ocrApi.getExtraction(scanId);
@@ -101,8 +158,11 @@ export const ScanOcrWorkspace: React.FC<Props> = ({ scanId, onBack, onOpenEviden
     try {
       const res = await ocrApi.runExtraction(scanId);
       setOcr(res);
+      toast.success('OCR extraction completed.');
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'OCR extraction failed');
+      const m = err instanceof Error ? err.message : 'OCR extraction failed';
+      setError(m);
+      toast.error(m);
     } finally {
       setRunning(false);
     }
@@ -125,183 +185,217 @@ export const ScanOcrWorkspace: React.FC<Props> = ({ scanId, onBack, onOpenEviden
       setEditingField(null);
       setCorrValue('');
       setCorrReason('');
+      toast.success('OCR corrections saved.');
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Failed to save correction');
+      const m = err instanceof Error ? err.message : 'Failed to save correction';
+      setError(m);
+      toast.error(m);
     } finally {
       setSavingCorr(false);
     }
   };
 
   if (loading) {
-    return <div className="bg-white rounded-xl p-8 text-center text-sm text-slate-500">Loading OCR Workspace...</div>;
+    return <LoadingCard message="Loading OCR Workspace..." />;
   }
 
   const activeOcrImage: ImageOCRResult | undefined = ocr?.per_image_ocr.find((i) => i.image_id === activeImageId);
 
-  return (
-    <div className="space-y-5">
-      {/* Top Bar */}
-      <div className="bg-white rounded-xl border border-slate-200 border-l-4 border-l-[#C89B3C] p-4 flex flex-wrap items-center justify-between gap-4">
-        <div className="flex items-center gap-3">
-          {onBack && (
-            <button
-              onClick={onBack}
-              className="p-2 rounded-lg border border-slate-300 hover:bg-slate-50 text-[#0F1E36] cursor-pointer"
-            >
-              <ArrowLeft className="w-4 h-4" />
-            </button>
-          )}
-          <div>
-            <div className="text-xs font-mono font-bold text-[#A87E25]">{scanId}</div>
-            <h2 className="text-base font-bold text-[#0F1E36]">
-              {scan?.product_context.product_name} — OCR &amp; Declaration Extraction
-            </h2>
-          </div>
-        </div>
+  const focusOcrLine = (line: OCRLineBlock) => {
+    setActiveImageId(line.image_id);
+    setSelectedLineId(line.line_id);
+    setFocusedRegion({
+      imageId: line.image_id,
+      orig: line.original_bbox || line.bbox,
+      pre: line.bbox,
+      label: line.text,
+    });
+  };
 
-        <div className="flex items-center gap-2">
-          <button
-            onClick={handleRunOcr}
-            disabled={running}
-            className="flex items-center gap-2 px-4 py-2 rounded-lg bg-[#0F1E36] hover:bg-[#162B4D] text-white text-xs font-semibold border-b-2 border-[#C89B3C] disabled:opacity-50 cursor-pointer"
-          >
-            <Play className="w-4 h-4 text-[#C89B3C]" />
-            {running ? 'Running Local OCR...' : ocr ? 'Re-Run Local OCR' : 'Run Local OCR & Extract'}
-          </button>
-          {onOpenEvidence && (
-            <button
-              onClick={() => onOpenEvidence(scanId)}
-              className="px-4 py-2 rounded-lg bg-[#C89B3C] hover:bg-[#A87E25] text-[#0A1628] text-xs font-bold cursor-pointer"
-            >
-              Open Evidence Viewer →
-            </button>
-          )}
-        </div>
-      </div>
-
-      {/* Explicit Legal Safety Disclaimer */}
-      <div className="bg-[#FBF5E6] border border-[#C89B3C] rounded-xl p-3.5 flex items-start gap-3 text-xs text-[#0F1E36]">
-        <ShieldAlert className="w-5 h-5 text-[#A87E25] shrink-0 mt-0.5" />
-        <div>
-          <strong>OCR Extraction ≠ Legal Compliance:</strong> Extracting or correcting declarations does{' '}
-          <strong>not</strong> mark a product compliant. Original OCR text is preserved separately from manual corrections for full auditability.
-        </div>
-      </div>
-
-      {error && (
-        <div className="bg-red-50 border border-red-200 text-red-800 rounded-xl p-3 text-sm">{error}</div>
+  const actionButtons = (
+    <div className="flex flex-wrap items-center gap-2">
+      {onBack && (
+        <button
+          onClick={onBack}
+          className="nv-btn-secondary inline-flex items-center gap-1 px-3 py-1.5 rounded-lg text-xs font-semibold cursor-pointer"
+        >
+          <ArrowLeft className="w-3.5 h-3.5" /> Back
+        </button>
       )}
+      <button
+        onClick={handleRunOcr}
+        disabled={running}
+        className="nv-btn-navy flex items-center gap-1.5 px-3.5 py-2 rounded-lg text-xs font-semibold disabled:opacity-50 cursor-pointer"
+      >
+        <Play className="w-3.5 h-3.5 text-[#8DBBE8]" />
+        {running ? 'Running Local OCR...' : ocr ? 'Re-Run Local OCR' : 'Run Local OCR & Extract'}
+      </button>
+      {onOpenEvidence && (
+        <button
+          onClick={() => onOpenEvidence(scanId)}
+          className="nv-btn-ice px-3.5 py-2 rounded-lg text-xs font-bold cursor-pointer"
+        >
+          Open Evidence Viewer →
+        </button>
+      )}
+    </div>
+  );
+
+  return (
+    <div className="space-y-4 nv-fade-in">
+      {!embedded ? (
+        <PageHeader
+          icon={<FileText className="w-5 h-5" />}
+          title={`${scan?.product_context.product_name} — OCR Declarations`}
+          subtitle={`Scan ID: ${scanId}`}
+          breadcrumbs={[
+            { label: 'Dashboard', to: '/' },
+            { label: 'Inspections', to: '/inspections' },
+            { label: 'OCR Declarations' },
+          ]}
+          actions={actionButtons}
+        />
+      ) : (
+        <div className="bg-[#EAF3FC] border border-[#B9C9D9] rounded-2xl px-4 py-3 flex flex-wrap items-center justify-between gap-3">
+          <div>
+            <div className="text-sm font-bold text-[#101D35]">{scan?.product_context.product_name} — OCR &amp; Declarations</div>
+            <div className="text-[11px] font-mono text-[#172B49]/80">
+              Scan ID: {scanId} • Category: {getCategoryLabel(scan?.product_context.category)}
+            </div>
+          </div>
+          {actionButtons}
+        </div>
+      )}
+
+      <SectionNotice icon={<ShieldAlert className="w-4 h-4 text-[#172B49] shrink-0" />}>
+        <strong>OCR ≠ Legal Compliance:</strong> Original OCR text and confidence reflect automated visual extraction only. Manual corrections are saved separately with full timestamps and audit trail.
+      </SectionNotice>
+
+      {error && <ErrorBanner message={error} onRetry={() => void loadWorkspace()} />}
 
       {!ocr ? (
         <div className="bg-white rounded-xl border border-slate-200 p-10 text-center space-y-3">
-          <FileText className="w-10 h-10 text-[#C89B3C] mx-auto" />
-          <h3 className="text-base font-bold text-[#0F1E36]">OCR Not Run Yet for This Scan</h3>
+          <FileText className="w-10 h-10 text-[#8DBBE8] mx-auto" />
+          <h3 className="text-base font-bold text-[#101D35]">OCR Not Run Yet for This Scan</h3>
           <p className="text-xs text-slate-600 max-w-md mx-auto">
             Click <strong>Run Local OCR &amp; Extract</strong> to run offline OCR across all {scan?.images.length} uploaded package sides, detect declarations, preserve raw OCR text, and check for cross-side conflicts.
           </p>
         </div>
       ) : (
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
-          {/* LEFT: Interactive Side Viewer + Raw OCR Text */}
-          <div className="lg:col-span-5 space-y-4">
-            <div className="bg-white rounded-xl border border-slate-200 p-4 space-y-3">
-              <div className="flex flex-wrap items-center justify-between gap-2">
-                <div className="flex flex-wrap gap-1.5">
-                  {scan?.images.map((img) => (
-                    <button
-                      key={img.image_id}
-                      onClick={() => {
-                        setActiveImageId(img.image_id);
-                        setHighlightBbox(null);
-                      }}
-                      className={`px-2.5 py-1 rounded-lg text-xs font-bold uppercase cursor-pointer ${
-                        activeImageId === img.image_id
-                          ? 'bg-[#0F1E36] text-white border-b-2 border-[#C89B3C]'
-                          : 'bg-slate-100 text-[#0F1E36] hover:bg-slate-200'
-                      }`}
-                    >
-                      {img.side}
-                    </button>
-                  ))}
-                </div>
-                <label className="flex items-center gap-1.5 text-xs text-slate-600">
-                  <input
-                    type="checkbox"
-                    checked={showOcrBoxes}
-                    onChange={(e) => setShowOcrBoxes(e.target.checked)}
-                  />
-                  OCR Boxes
-                </label>
-              </div>
+          {/* LEFT: Interactive ProductImageViewer (Zoom/Pan/Fit/Fullscreen) + Clickable Lines & Raw Text */}
+          <div className="lg:col-span-5 min-w-0 space-y-4">
+            <ProductImageViewer
+              images={scan?.images || []}
+              perImageOcr={ocr.per_image_ocr}
+              findings={[]}
+              rawUrls={rawUrls}
+              procUrls={procUrls}
+              activeImageId={activeImageId}
+              onChangeActiveImage={(id) => {
+                setActiveImageId(id);
+                setSelectedLineId(null);
+                setFocusedRegion(null);
+              }}
+              selectedLineId={selectedLineId}
+              focusedRegion={focusedRegion}
+              onClearFocus={() => {
+                setSelectedLineId(null);
+                setFocusedRegion(null);
+              }}
+              onSelectFinding={() => {}}
+              onSelectOcrLine={focusOcrLine}
+            />
 
-              {activeOcrImage && imageUrls[activeImageId] && (
-                <div className="relative bg-slate-900/5 rounded-lg border border-slate-200 overflow-hidden">
-                  <img
-                    src={imageUrls[activeImageId]}
-                    alt={activeOcrImage.side}
-                    className="w-full h-auto block"
-                  />
-                  <svg
-                    viewBox={`0 0 ${activeOcrImage.canvas_width_px} ${activeOcrImage.canvas_height_px}`}
-                    preserveAspectRatio="none"
-                    className="absolute inset-0 w-full h-full pointer-events-none"
-                  >
-                    {showOcrBoxes &&
-                      activeOcrImage.lines.map((line) => (
-                        <rect
-                          key={line.line_id}
-                          x={line.bbox[0]}
-                          y={line.bbox[1]}
-                          width={Math.max(4, line.bbox[2] - line.bbox[0])}
-                          height={Math.max(4, line.bbox[3] - line.bbox[1])}
-                          fill="rgba(200, 155, 60, 0.10)"
-                          stroke="#1E3A5F"
-                          strokeWidth={2}
-                        />
-                      ))}
-                    {highlightBbox && (
-                      <rect
-                        x={highlightBbox[0]}
-                        y={highlightBbox[1]}
-                        width={Math.max(6, highlightBbox[2] - highlightBbox[0])}
-                        height={Math.max(6, highlightBbox[3] - highlightBbox[1])}
-                        fill="rgba(200, 155, 60, 0.28)"
-                        stroke="#C89B3C"
-                        strokeWidth={5}
-                      />
-                    )}
-                  </svg>
+            {activeOcrImage && (
+              <div className="bg-white rounded-xl border border-[#B9C9D9] p-4 space-y-3 text-xs">
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <span>Engine: <strong className="text-[#101D35]">{activeOcrImage.ocr_engine}</strong></span>
+                  <span>
+                    Mean Conf: <strong className="text-[#101D35]">{activeOcrImage.mean_confidence}%</strong> ({activeOcrImage.word_count} words)
+                    {activeOcrImage.ocr_duration_ms ? ` • ${activeOcrImage.ocr_duration_ms}ms` : ''}
+                  </span>
                 </div>
-              )}
 
-              {activeOcrImage && (
-                <div className="space-y-2 text-xs">
-                  <div className="flex justify-between text-slate-600">
-                    <span>Engine: <strong>{activeOcrImage.ocr_engine}</strong></span>
-                    <span>Mean Conf: <strong>{activeOcrImage.mean_confidence}%</strong> ({activeOcrImage.word_count} words)</span>
-                  </div>
-                  {activeOcrImage.warnings.map((w, i) => (
-                    <div key={i} className="bg-amber-50 border border-amber-200 text-amber-900 rounded p-2 flex gap-1.5">
-                      <AlertTriangle className="w-3.5 h-3.5 shrink-0 mt-0.5" /> {w}
+                {activeOcrImage.script_summary && (
+                  <div className="rounded-lg bg-[#F2F5F8] border border-[#B9C9D9] px-2.5 py-1.5 text-[11px] text-[#172B49] space-y-0.5">
+                    <div>
+                      <strong>Script Detected:</strong> {activeOcrImage.script_summary.dominant_script.toUpperCase()} •{' '}
+                      <strong>Model Support:</strong> {activeOcrImage.script_summary.language_support_status.replace(/_/g, ' ')}
                     </div>
-                  ))}
-                  <div>
-                    <div className="font-semibold text-[#0F1E36] mb-1">Preserved Original OCR Text ({activeOcrImage.side})</div>
-                    <pre className="bg-slate-50 border border-slate-200 rounded-lg p-2.5 text-[11px] font-mono whitespace-pre-wrap max-h-48 overflow-y-auto">
-                      {activeOcrImage.raw_full_text || '(No text extracted)'}
-                    </pre>
+                    {activeOcrImage.script_summary.limitations_note && (
+                      <div className="text-[10px] text-slate-600">{activeOcrImage.script_summary.limitations_note}</div>
+                    )}
                   </div>
+                )}
+
+                {activeOcrImage.warnings.map((w, i) => (
+                  <div key={i} className="nv-notice-banner p-2 flex gap-1.5 text-xs">
+                    <AlertTriangle className="w-3.5 h-3.5 shrink-0 mt-0.5 text-[#172B49]" /> {w}
+                  </div>
+                ))}
+
+                <div className="flex items-center gap-1.5 border-b border-slate-200 pb-2">
+                  <button
+                    type="button"
+                    onClick={() => setTextTab('lines')}
+                    className={`px-2.5 py-1 rounded-lg font-semibold cursor-pointer ${
+                      textTab === 'lines' ? 'bg-[#101D35] text-white' : 'bg-slate-100 text-[#172B49] hover:bg-slate-200'
+                    }`}
+                  >
+                    Detected Lines ({activeOcrImage.lines.length})
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setTextTab('raw')}
+                    className={`px-2.5 py-1 rounded-lg font-semibold cursor-pointer ${
+                      textTab === 'raw' ? 'bg-[#101D35] text-white' : 'bg-slate-100 text-[#172B49] hover:bg-slate-200'
+                    }`}
+                  >
+                    Preserved Full OCR Text
+                  </button>
                 </div>
-              )}
-            </div>
+
+                {textTab === 'lines' ? (
+                  <div className="max-h-56 overflow-y-auto space-y-1 pr-1">
+                    {activeOcrImage.lines.length === 0 ? (
+                      <div className="text-slate-500 py-4 text-center">No OCR lines detected on this side.</div>
+                    ) : (
+                      activeOcrImage.lines.map((line) => {
+                        const isSel = selectedLineId === line.line_id;
+                        return (
+                          <button
+                            key={line.line_id}
+                            type="button"
+                            onClick={() => focusOcrLine(line)}
+                            className={`w-full text-left px-2.5 py-1.5 rounded-lg border transition flex items-center justify-between gap-2 cursor-pointer ${
+                              isSel
+                                ? 'bg-[#DCEBFA] border-[#172B49] text-[#101D35]'
+                                : 'bg-[#F2F5F8]/60 hover:bg-[#EAF3FC] border-slate-200 text-slate-800'
+                            }`}
+                          >
+                            <span className="font-mono text-[11px] truncate">{line.text}</span>
+                            <span className="text-[10px] font-semibold text-[#172B49] shrink-0">{line.confidence}%</span>
+                          </button>
+                        );
+                      })
+                    )}
+                  </div>
+                ) : (
+                  <pre className="bg-slate-50 border border-slate-200 rounded-lg p-2.5 text-[11px] font-mono whitespace-pre-wrap max-h-56 overflow-y-auto">
+                    {activeOcrImage.raw_full_text || '(No text extracted)'}
+                  </pre>
+                )}
+              </div>
+            )}
           </div>
 
           {/* RIGHT: Consolidated Multi-Side Declarations & Separate Corrections */}
-          <div className="lg:col-span-7 space-y-4">
+          <div className="lg:col-span-7 min-w-0 space-y-4">
             <div className="bg-white rounded-xl border border-slate-200 p-4 space-y-3">
               <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-200 pb-3">
                 <div>
-                  <h3 className="text-sm font-bold text-[#0F1E36]">Consolidated Product Declarations</h3>
+                  <h3 className="text-sm font-bold text-[#101D35]">Consolidated Product Declarations</h3>
                   <p className="text-[11px] text-slate-500">
                     Status: <span className="font-mono font-semibold">{ocr.extraction_status}</span> • Conflicts: {ocr.conflicts_count} • Manual Review: {ocr.manual_review_count}
                   </p>
@@ -316,41 +410,55 @@ export const ScanOcrWorkspace: React.FC<Props> = ({ scanId, onBack, onOpenEviden
                   if (groupFields.length === 0) return null;
                   return (
                     <div key={group.title} className="space-y-1">
-                      <div className="text-[11px] font-bold uppercase tracking-wider text-[#0F1E36] bg-slate-50 border border-slate-200 rounded-lg px-3 py-1.5">
+                      <div className="text-[11px] font-bold uppercase tracking-wider text-[#101D35] bg-slate-50 border border-slate-200 rounded-lg px-3 py-1.5">
                         {group.title}
                       </div>
                       <div className="divide-y divide-slate-200 px-1">
                         {groupFields.map((field) => {
                           const correction = ocr.corrected_declarations[field.field_key];
+                          const appTag = getApplicabilityTag(field.field_key, scan?.product_context);
                           return (
-                            <div key={field.field_key} className="py-3 space-y-1.5">
+                            <div key={field.field_key} className="py-2.5 space-y-1.5">
                               <div className="flex flex-wrap items-center justify-between gap-2">
-                                <div className="flex items-center gap-2">
-                                  <span className="text-xs font-bold text-[#0F1E36]">{field.label}</span>
+                                <div className="flex flex-wrap items-center gap-1.5">
+                                  <span className="text-xs font-bold text-[#101D35]">{field.label}</span>
                                   <span className={`text-[10px] font-bold px-2 py-0.5 rounded border ${STATUS_STYLE[field.status]}`}>
                                     {field.status}
                                   </span>
+                                  <span className={`text-[10px] font-semibold px-2 py-0.5 rounded border ${appTag.tone}`}>
+                                    {appTag.text}
+                                  </span>
                                   {correction && (
-                                    <span className="text-[10px] font-bold px-2 py-0.5 rounded bg-[#0F1E36] text-[#DDB75F]">
+                                    <span className="text-[10px] font-bold px-2 py-0.5 rounded bg-[#101D35] text-[#8DBBE8]">
                                       MANUALLY CORRECTED
                                     </span>
                                   )}
                                 </div>
 
                                 <div className="flex items-center gap-2">
-                                  {field.primary_image_id && field.primary_bbox && (
+                                  {field.primary_image_id && field.primary_bbox ? (
                                     <button
                                       type="button"
                                       onClick={() => {
                                         setActiveImageId(field.primary_image_id!);
-                                        setHighlightBbox(field.primary_bbox!);
+                                        setSelectedLineId(null);
+                                        setFocusedRegion({
+                                          imageId: field.primary_image_id!,
+                                          orig: field.primary_original_bbox || field.primary_bbox,
+                                          pre: field.primary_bbox,
+                                          label: field.label,
+                                        });
                                       }}
-                                      className="flex items-center gap-1 text-[11px] text-[#0F1E36] hover:underline cursor-pointer"
+                                      className="flex items-center gap-1 px-2 py-1 rounded-lg bg-[#EAF3FC] border border-[#8DBBE8] text-[11px] font-semibold text-[#101D35] hover:bg-[#DCEBFA] cursor-pointer"
                                     >
-                                      <Eye className="w-3.5 h-3.5 text-[#C89B3C]" />
-                                      {field.primary_side}
+                                      <Eye className="w-3.5 h-3.5 text-[#172B49]" />
+                                      <span className="uppercase">{field.primary_side}</span>
                                       {field.confidence !== null && field.confidence !== undefined ? ` (${field.confidence}%)` : ''}
                                     </button>
+                                  ) : (
+                                    <span className="text-[10px] text-slate-500 italic">
+                                      Source location unavailable
+                                    </span>
                                   )}
                                   <button
                                     type="button"
@@ -361,7 +469,7 @@ export const ScanOcrWorkspace: React.FC<Props> = ({ scanId, onBack, onOpenEviden
                                     }}
                                     className="flex items-center gap-1 px-2 py-1 rounded border border-slate-300 text-[11px] font-semibold hover:bg-slate-50 cursor-pointer"
                                   >
-                                    <Edit3 className="w-3 h-3 text-[#C89B3C]" />
+                                    <Edit3 className="w-3 h-3 text-[#8DBBE8]" />
                                     Correct
                                   </button>
                                 </div>
@@ -371,12 +479,26 @@ export const ScanOcrWorkspace: React.FC<Props> = ({ scanId, onBack, onOpenEviden
                               <div className="text-xs text-slate-700">
                                 <span className="text-[11px] text-slate-500">Original OCR: </span>
                                 <span className="font-mono">{field.extracted_value || 'DATA NOT AVAILABLE'}</span>
+                                {field.confidence !== null && field.confidence !== undefined && (
+                                  <span className="ml-2 text-[11px] text-slate-500">
+                                    (OCR Conf: <strong>{field.confidence}%</strong>)
+                                  </span>
+                                )}
                                 {field.normalized_value && field.normalized_value !== field.extracted_value && (
                                   <span className="ml-2 text-[11px] text-slate-500">
                                     (Normalized: <strong>{field.normalized_value}</strong>)
                                   </span>
                                 )}
                               </div>
+                              {field.subfields && Object.keys(field.subfields).length > 0 && (
+                                <div className="flex flex-wrap gap-1 text-[10px]">
+                                  {Object.entries(field.subfields).map(([sk, sv]) => (
+                                    <span key={sk} className="px-1.5 py-0.5 rounded bg-[#EAF3FC] border border-[#B9C9D9] text-[#172B49] font-mono">
+                                      {sk.replace(/_/g, ' ')}: {sv}
+                                    </span>
+                                  ))}
+                                </div>
+                              )}
 
                               {/* Separately Stored Corrected Value */}
                               {correction && (
@@ -387,6 +509,7 @@ export const ScanOcrWorkspace: React.FC<Props> = ({ scanId, onBack, onOpenEviden
                                   </div>
                                   <div className="text-[11px] text-emerald-800 mt-0.5">
                                     Reason: {correction.correction_reason} • By {correction.corrected_by}
+                                    {correction.corrected_at ? ` • ${formatIstDateTime(correction.corrected_at)}` : ''}
                                   </div>
                                 </div>
                               )}
@@ -399,13 +522,13 @@ export const ScanOcrWorkspace: React.FC<Props> = ({ scanId, onBack, onOpenEviden
                               )}
 
                               {!field.conflict_details && field.review_reason && (
-                                <div className="bg-amber-50 border border-amber-200 rounded p-2 text-xs text-amber-900">
+                                <div className="nv-notice-banner p-2 text-xs">
                                   {field.review_reason}
                                 </div>
                               )}
 
                               {editingField === field.field_key && (
-                                <form onSubmit={handleSaveCorrection} className="bg-slate-50 border border-[#C89B3C] rounded-lg p-3 space-y-2 mt-2">
+                                <form onSubmit={handleSaveCorrection} className="bg-slate-50 border border-[#8DBBE8] rounded-lg p-3 space-y-2 mt-2">
                                   <input
                                     required
                                     value={corrValue}
@@ -425,7 +548,7 @@ export const ScanOcrWorkspace: React.FC<Props> = ({ scanId, onBack, onOpenEviden
                                     <button
                                       type="submit"
                                       disabled={savingCorr}
-                                      className="px-3 py-1.5 rounded bg-[#0F1E36] text-white text-xs font-semibold cursor-pointer"
+                                      className="px-3 py-1.5 rounded bg-[#101D35] text-white text-xs font-semibold cursor-pointer"
                                     >
                                       {savingCorr ? 'Saving...' : 'Save Correction Separately'}
                                     </button>
@@ -451,14 +574,21 @@ export const ScanOcrWorkspace: React.FC<Props> = ({ scanId, onBack, onOpenEviden
 
             {ocr.correction_history.length > 0 && (
               <div className="bg-white rounded-xl border border-slate-200 p-4 space-y-2">
-                <h4 className="text-xs font-bold uppercase tracking-wider text-[#0F1E36] flex items-center gap-1.5">
-                  <History className="w-4 h-4 text-[#C89B3C]" /> Correction Audit Trail
+                <h4 className="text-xs font-bold uppercase tracking-wider text-[#101D35] flex items-center gap-1.5">
+                  <History className="w-4 h-4 text-[#8DBBE8]" /> Correction Audit Trail
                 </h4>
                 <div className="space-y-1.5 text-xs">
                   {ocr.correction_history.map((h, idx) => (
-                    <div key={idx} className="bg-slate-50 border border-slate-200 rounded p-2">
-                      <strong className="font-mono">{h.field_key}</strong>: "{h.previous_value || '—'}" → "
-                      <strong>{h.new_value}</strong>" ({h.correction_reason}) • {h.corrected_by}
+                    <div key={idx} className="bg-slate-50 border border-slate-200 rounded p-2 flex flex-wrap items-center justify-between gap-2">
+                      <div>
+                        <strong className="font-mono">{h.field_key}</strong>: "{h.previous_value || '—'}" → "
+                        <strong>{h.new_value}</strong>" ({h.correction_reason}) • {h.corrected_by}
+                      </div>
+                      {h.corrected_at && (
+                        <span className="text-[10px] text-slate-500 font-mono">
+                          {formatIstDateTime(h.corrected_at)}
+                        </span>
+                      )}
                     </div>
                   ))}
                 </div>

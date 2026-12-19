@@ -1,0 +1,136 @@
+{
+  "samples": [
+    {
+      "sample_id": "SAMPLE-01-PARLEG",
+      "slot_label": "Biscuits & Bakery",
+      "product_name": "Parle-G Original Gluco Biscuits (45 g)",
+      "brand": "Parle",
+      "category": "biscuits_bakery",
+      "package_type": "Wrapper / Strip",
+      "manufacturer_or_packer": "Parle Products Pvt. Ltd., Mumbai",
+      "country_of_origin": "India",
+      "barcode": "8901719134845",
+      "source_page": "https://world.openfoodfacts.org/product/8901719134845",
+      "license": "CC-BY-SA 3.0 (Open Food Facts Contributors)",
+      "sides": {
+        "front": {
+          "path": "/sample-batch/sample-01-parleg/front.jpg",
+          "filename": "sample-01-parleg_front.jpg",
+          "width_px": 1668,
+          "height_px": 1800,
+          "size_bytes": 616589,
+          "source_url": "https://images.openfoodfacts.org/images/products/890/171/913/4845/1.jpg",
+          "description": "Front panel displaying Parle-G Original Gluco Biscuits branding and Veg symbol"
+        },
+        "back": {
+          "path": "/sample-batch/sample-01-parleg/back.jpg",
+          "filename": "sample-01-parleg_back.jpg",
+          "width_px": 1350,
+          "height_px": 1800,
+          "size_bytes": 501859,
+          "source_url": "https://images.openfoodfacts.org/images/products/890/171/913/4845/2.jpg",
+          "description": "Back label showing Ingredients, Barcode 8901719134845, and Parle Products Pvt. Ltd."
+        },
+        "side": {
+          "path": "/sample-batch/sample-01-parleg/side.jpg",
+          "filename": "sample-01-parleg_side.jpg",
+          "width_px": 1350,
+          "height_px": 1800,
+          "size_bytes": 539682,
+          "source_url": "https://images.openfoodfacts.org/images/products/890/171/913/4845/3.jpg",
+          "description": "Side/seal panel showing Nutritional Information, FSSAI & Manufacturer Address, Batch stamp"
+        }
+      },
+      "unavailable_sides": [],
+      "notes": "Verified from packaging & Open Food Facts barcode 8901719134845. Dates/MRP not separately entered; left to OCR extraction."
+    },
+    {
+      "sample_id": "SAMPLE-02-HALDIRAM",
+      "slot_label": "Chips & Snacks",
+      "product_name": "Haldiram's Aloo Bhujia Sev (200 g)",
+      "brand": "Haldiram's",
+      "category": "chips_snacks",
+      "package_type": "Pouch",
+      "manufacturer_or_packer": "Haldiram Foods International Pvt. Ltd., Nagpur",
+      "country_of_origin": "India",
+      "barcode": "8904004400731",
+      "source_page": "https://world.openfoodfacts.org/product/8904004400731",
+      "license": "CC-BY-SA 3.0 (Open Food Facts Contributors)",
+      "sides": {
+        "front": {
+          "path": "/sample-batch/sample-02-haldiram/front.jpg",
+          "filename": "sample-02-haldiram_front.jpg",
+          "width_px": 1387,
+          "height_px": 1800,
+          "size_bytes": 707273,
+          "source_url": "https://images.openfoodfacts.org/images/products/890/400/440/0731/10.jpg",
+          "description": "Front pouch showing Haldiram's Aloo Bhujia Sev"
+        },
+        "back": {
+          "path": "/sample-batch/sample-02-haldiram/back.jpg",
+          "filename": "sample-02-haldiram_back.jpg",
+          "width_px": 1350,
+          "height_px": 1800,
+          "size_bytes": 600417,
+          "source_url": "https://images.openfoodfacts.org/images/products/890/400/440/0731/9.jpg",
+          "description": "Back label showing Manufactured By, Consumer Care, FSSAI 10015022004173, Barcode 8904004400731"
+        },
+        "side": {
+          "path": "/sample-batch/sample-02-haldiram/side.jpg",
+          "filename": "sample-02-haldiram_side.jpg",
+          "width_px": 1586,
+          "height_px": 1800,
+          "size_bytes": 629370,
+          "source_url": "https://images.openfoodfacts.org/images/products/890/400/440/0731/7.jpg",
+          "description": "Side nutrition & Net Quantity panel (200 g + 20 g Extra)"
+        }
+      },
+      "unavailable_sides": [],
+      "notes": "Verified from packaging & Open Food Facts barcode 8904004400731."
+    },
+    {
+      "sample_id": "SAMPLE-04-BISLERI",
+      "slot_label": "Packaged Drinking Water",
+      "product_name": "Bisleri Packaged Drinking Water (500 ml)",
+      "brand": "Bisleri",
+      "category": "packaged_drinking_water",
+      "package_type": "Bottle / Jar",
+      "manufacturer_or_packer": "Bisleri International Pvt. Ltd., Mumbai",
+      "country_of_origin": "India",
+      "barcode": "8906017290033",
+      "source_page": "https://world.openfoodfacts.org/product/8906017290033",
+      "license": "CC-BY-SA 3.0 (Open Food Facts Contributors)",
+      "sides": {
+        "front": {
+          "path": "/sample-batch/sample-04-bisleri/front.jpg",
+          "filename": "sample-04-bisleri_front.jpg",
+          "width_px": 551,
+          "height_px": 1800,
+          "size_bytes": 198394,
+          "source_url": "https://images.openfoodfacts.org/images/products/890/601/729/0033/9.jpg",
+          "description": "Front bottle showing Bisleri 500 ml"
+        },
+        "back": {
+          "path": "/sample-batch/sample-04-bisleri/back.jpg",
+          "filename": "sample-04-bisleri_back.jpg",
+          "width_px": 1789,
+          "height_px": 1800,
+          "size_bytes": 651893,
+          "source_url": "https://images.openfoodfacts.org/images/products/890/601/729/0033/7.jpg",
+          "description": "Back label showing Mkt By / Mfd By, Customer Care 1800-121-1007, FSSAI, Shelf life note"
+        },
+        "side": {
+          "path": "/sample-batch/sample-04-bisleri/side.jpg",
+          "filename": "sample-04-bisleri_side.jpg",
+          "width_px": 1049,
+          "height_px": 1760,
+          "size_bytes": 318647,
+          "source_url": "https://images.openfoodfacts.org/images/products/890/601/729/0033/8.jpg",
+          "description": "Side label showing Net Quantity 500 ml and Barcode 8906017290033"
+        }
+      },
+      "unavailable_sides": [],
+      "notes": "Verified from packaging & Open Food Facts barcode 8906017290033."
+    }
+  ]
+}

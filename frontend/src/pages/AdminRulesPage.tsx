@@ -6,6 +6,7 @@ import {
   Clock,
   Download,
   ExternalLink,
+  Eye,
   FileText,
   History,
   Layers,
@@ -13,10 +14,11 @@ import {
   Plus,
   Search,
   ShieldAlert,
-  ShieldCheck,
   X,
 } from 'lucide-react';
 import { api } from '../api/client';
+import { formatIstDateTime } from '../utils/dateTime';
+import { ErrorBanner, PageHeader, SectionNotice, StatusBadge } from '../components/ui/DesignPrimitives';
 import type {
   LegalRule,
   RequirementType,
@@ -34,20 +36,6 @@ interface Props {
 }
 
 type TabKey = 'rules' | 'snapshots' | 'sources';
-
-const STATUS_BADGE: Record<VerificationStatus, string> = {
-  PENDING_LEGAL_REVIEW: 'bg-amber-100 text-amber-900 border-amber-300',
-  LEGALLY_VERIFIED: 'bg-emerald-100 text-emerald-900 border-emerald-300',
-  SUPERSEDED: 'bg-slate-200 text-slate-700 border-slate-300',
-  NOT_YET_EFFECTIVE: 'bg-sky-100 text-sky-900 border-sky-300',
-  MANUAL_LEGAL_REVIEW: 'bg-orange-100 text-orange-900 border-orange-300',
-};
-
-const REQ_TYPE_BADGE: Record<RequirementType, string> = {
-  STATUTORY: 'bg-[#0F1E36] text-white',
-  OPTIONAL_PERMISSIBLE: 'bg-[#FBF5E6] text-[#8E6919] border border-[#C89B3C]',
-  EXEMPTION_SCOPE: 'bg-indigo-50 text-indigo-900 border border-indigo-200',
-};
 
 export const AdminRulesPage: React.FC<Props> = ({ user, onLogout, embedded = false }) => {
   const [activeTab, setActiveTab] = useState<TabKey>('rules');
@@ -83,7 +71,7 @@ export const AdminRulesPage: React.FC<Props> = ({ user, onLogout, embedded = fal
     rule_title: '',
     requirement_type: 'STATUTORY' as RequirementType,
     legal_requirement: '',
-    applicable_product_category: 'retail_non_food',
+    applicable_product_category: 'biscuits_bakery',
     required_declaration: '',
     validation_mode: 'field_presence',
     validation_logic: '',
@@ -215,32 +203,26 @@ export const AdminRulesPage: React.FC<Props> = ({ user, onLogout, embedded = fal
   const effectiveCount = rules.filter((r) => r.currently_effective).length;
 
   return (
-    <div className={embedded ? 'space-y-6' : 'min-h-screen bg-[#F4F6F9] flex flex-col'}>
+    <div className={embedded ? 'space-y-6' : 'min-h-screen bg-[#F2F5F8] flex flex-col'}>
       {!embedded && (
-        <header className="bg-[#0F1E36] text-white border-b-2 border-[#C89B3C] px-6 py-4">
-          <div className="max-w-7xl mx-auto flex flex-wrap items-center justify-between gap-4">
-            <div className="flex items-center gap-3">
-              <div className="w-10 h-10 rounded-lg bg-[#C89B3C]/15 border border-[#C89B3C] flex items-center justify-center">
-                <ShieldCheck className="w-6 h-6 text-[#C89B3C]" />
-              </div>
-              <div>
-                <h1 className="text-lg font-bold tracking-wide">NYAYA VISION — Legal Metrology Knowledge Base</h1>
-                <p className="text-xs text-[#DDB75F]">
-                  Packaged Commodities Rules, 2011 &amp; Amendments • Official Source Registry &amp; Versioning
-                </p>
-              </div>
-            </div>
+        <header className="bg-gradient-to-r from-[#101D35] via-[#132340] to-[#172B49] text-white border-b border-[#8DBBE8]/30 px-4 sm:px-6 h-14 flex items-center">
+          <div className="max-w-[1440px] w-full mx-auto flex items-center justify-between gap-4">
+            <img
+              src="/assets/nyaya-vision-logo-header.png"
+              alt="NYAYA VISION — Legal Metrology • AI-Powered Packaged Commodity Inspection"
+              className="h-[46px] sm:h-[50px] w-auto max-w-[245px] object-contain object-left"
+            />
 
             <div className="flex items-center gap-4">
               <div className="text-right">
                 <div className="text-sm font-medium">{user.full_name}</div>
-                <div className="text-[11px] uppercase tracking-wider text-[#DDB75F]">{user.role}</div>
+                <div className="text-[11px] uppercase tracking-wider text-[#8DBBE8]">{user.role}</div>
               </div>
               <button
                 onClick={onLogout}
-                className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-[#C89B3C]/50 hover:bg-[#162B4D] text-xs font-medium cursor-pointer"
+                className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-[#8DBBE8]/50 hover:bg-[#172B49] text-xs font-medium cursor-pointer"
               >
-                <LogOut className="w-3.5 h-3.5 text-[#C89B3C]" />
+                <LogOut className="w-3.5 h-3.5 text-[#8DBBE8]" />
                 Sign Out
               </button>
             </div>
@@ -248,102 +230,72 @@ export const AdminRulesPage: React.FC<Props> = ({ user, onLogout, embedded = fal
         </header>
       )}
 
-      <main className={embedded ? 'space-y-6' : 'max-w-7xl w-full mx-auto px-6 py-6 space-y-6 flex-1'}>
-        {/* Legal Safety Notice */}
-        <div className="bg-[#FBF5E6] border border-[#C89B3C] rounded-xl p-4 flex items-start gap-3">
-          <ShieldAlert className="w-5 h-5 text-[#A87E25] shrink-0 mt-0.5" />
-          <div className="text-xs text-[#0F1E36] space-y-1">
-            <p className="font-semibold">
-              Legal Verification Notice: Rule database is NOT claimed to be fully legally verified until reviewed against the preserved official Gazette PDFs.
-            </p>
-            <p className="text-slate-700">
-              Statutory requirements and optional permissible declarations are strictly separated. Future/deferred amendments (e.g., Rule 6(10A) deferred to 2027-07-01 via G.S.R. 312(E)) and omitted rules (e.g., Rule 5) are isolated so they cannot trigger false compliance failures.
-            </p>
-          </div>
-        </div>
+      <main className={embedded ? 'space-y-4 nv-fade-in' : 'max-w-[1440px] w-full mx-auto px-5 py-5 space-y-4 flex-1 nv-fade-in'}>
+        <PageHeader
+          icon={<BookOpen className="w-5 h-5" />}
+          title="Legal Knowledge Base"
+          subtitle={`${rules.length} rules • ${effectiveCount} effective • ${pendingCount} pending legal review • ${sources.length} Gazette PDFs`}
+          breadcrumbs={embedded ? [{ label: 'Dashboard', to: '/' }, { label: 'Knowledge Base' }] : undefined}
+          actions={
+            canCreateRules && activeTab === 'rules' ? (
+              <button
+                onClick={() => setShowCreateModal(true)}
+                className="nv-btn-ice inline-flex items-center gap-1.5 px-4 py-2 rounded-lg font-bold text-xs cursor-pointer"
+              >
+                <Plus className="w-4 h-4" />
+                Add Rule Record
+              </button>
+            ) : undefined
+          }
+        />
 
-        {/* KPI Summary Bar */}
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-          <div className="bg-white rounded-xl p-4 border border-slate-200 border-l-4 border-l-[#0F1E36]">
-            <div className="text-xs uppercase tracking-wider text-slate-500 font-semibold">Rules in Catalog</div>
-            <div className="text-2xl font-bold text-[#0F1E36] mt-1">{rules.length}</div>
-          </div>
-          <div className="bg-white rounded-xl p-4 border border-slate-200 border-l-4 border-l-[#C89B3C]">
-            <div className="text-xs uppercase tracking-wider text-slate-500 font-semibold">Currently Effective</div>
-            <div className="text-2xl font-bold text-[#0F1E36] mt-1">{effectiveCount}</div>
-          </div>
-          <div className="bg-white rounded-xl p-4 border border-slate-200 border-l-4 border-l-amber-500">
-            <div className="text-xs uppercase tracking-wider text-slate-500 font-semibold">Pending Legal Review</div>
-            <div className="text-2xl font-bold text-amber-800 mt-1">{pendingCount}</div>
-          </div>
-          <div className="bg-white rounded-xl p-4 border border-slate-200 border-l-4 border-l-[#1E3A5F]">
-            <div className="text-xs uppercase tracking-wider text-slate-500 font-semibold">Preserved Official PDFs</div>
-            <div className="text-2xl font-bold text-[#0F1E36] mt-1">{sources.length}</div>
-          </div>
-        </div>
+        <SectionNotice icon={<ShieldAlert className="w-4 h-4 text-[#172B49] shrink-0" />}>
+          <strong>Legal Verification Notice:</strong> Rules are NOT legally verified until reviewed against preserved Gazette PDFs. Deferred/omitted amendments remain isolated.
+        </SectionNotice>
 
-        {error && (
-          <div className="bg-red-50 border border-red-200 text-red-800 rounded-xl p-3 text-sm flex items-center gap-2">
-            <AlertTriangle className="w-4 h-4 shrink-0" />
-            <span>{error}</span>
-          </div>
-        )}
+        {error && <ErrorBanner message={error} />}
 
         {/* Navigation Tabs */}
-        <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-200 pb-3">
-          <div className="flex gap-2">
-            {[
-              { id: 'rules' as TabKey, label: 'Rules & Validation Logic', icon: BookOpen },
-              { id: 'snapshots' as TabKey, label: `Rule Set Snapshots (${snapshots.length})`, icon: Layers },
-              { id: 'sources' as TabKey, label: `Official Source PDFs (${sources.length})`, icon: FileText },
-            ].map((tab) => {
-              const Icon = tab.icon;
-              const active = activeTab === tab.id;
-              return (
-                <button
-                  key={tab.id}
-                  onClick={() => setActiveTab(tab.id)}
-                  className={`flex items-center gap-2 px-4 py-2 rounded-lg text-sm font-semibold transition cursor-pointer ${
-                    active
-                      ? 'bg-[#0F1E36] text-white border-b-2 border-[#C89B3C]'
-                      : 'bg-white text-[#0F1E36] border border-slate-200 hover:bg-slate-50'
-                  }`}
-                >
-                  <Icon className={`w-4 h-4 ${active ? 'text-[#C89B3C]' : 'text-[#0F1E36]'}`} />
-                  {tab.label}
-                </button>
-              );
-            })}
-          </div>
-
-          {canCreateRules && activeTab === 'rules' && (
-            <button
-              onClick={() => setShowCreateModal(true)}
-              className="flex items-center gap-1.5 px-4 py-2 rounded-lg bg-[#C89B3C] hover:bg-[#A87E25] text-[#0A1628] font-bold text-sm transition cursor-pointer"
-            >
-              <Plus className="w-4 h-4" />
-              Add Rule Record
-            </button>
-          )}
+        <div className="flex flex-wrap items-center gap-2 border-b border-[#B9C9D9]/55 pb-3">
+          {[
+            { id: 'rules' as TabKey, label: 'Rules & Validation Logic', icon: BookOpen },
+            { id: 'snapshots' as TabKey, label: `Snapshots (${snapshots.length})`, icon: Layers },
+            { id: 'sources' as TabKey, label: `Gazette PDFs (${sources.length})`, icon: FileText },
+          ].map((tab) => {
+            const Icon = tab.icon;
+            const active = activeTab === tab.id;
+            return (
+              <button
+                key={tab.id}
+                onClick={() => setActiveTab(tab.id)}
+                className={`flex items-center gap-1.5 px-3.5 py-2 rounded-lg text-xs font-semibold transition cursor-pointer ${
+                  active ? 'nv-tab-active' : 'nv-tab-idle'
+                }`}
+              >
+                <Icon className={`w-3.5 h-3.5 ${active ? 'text-[#8DBBE8]' : 'text-[#172B49]'}`} />
+                {tab.label}
+              </button>
+            );
+          })}
         </div>
 
         {/* TAB 1: RULES TABLE */}
         {activeTab === 'rules' && (
           <div className="space-y-4">
-            <div className="bg-white p-4 rounded-xl border border-slate-200 grid grid-cols-1 md:grid-cols-4 gap-3">
+            <div className="nv-card p-3.5 grid grid-cols-1 md:grid-cols-4 gap-3">
               <div className="relative">
-                <Search className="w-4 h-4 text-slate-400 absolute left-3 top-3" />
+                <Search className="w-4 h-4 text-[#172B49]/45 absolute left-3 top-2.5" />
                 <input
                   value={search}
                   onChange={(e) => setSearch(e.target.value)}
                   placeholder="Search rule ID, G.S.R., title..."
-                  className="w-full pl-9 pr-3 py-2 border border-slate-300 rounded-lg text-sm focus:outline-none focus:border-[#C89B3C]"
+                  className="nv-input w-full pl-9 pr-3 py-1.5 text-xs"
                 />
               </div>
               <select
                 value={statusFilter}
                 onChange={(e) => setStatusFilter(e.target.value)}
-                className="px-3 py-2 border border-slate-300 rounded-lg text-sm bg-white"
+                className="nv-select px-3 py-1.5 text-xs"
               >
                 <option value="">All Verification Statuses</option>
                 <option value="PENDING_LEGAL_REVIEW">PENDING_LEGAL_REVIEW</option>
@@ -355,7 +307,7 @@ export const AdminRulesPage: React.FC<Props> = ({ user, onLogout, embedded = fal
               <select
                 value={reqTypeFilter}
                 onChange={(e) => setReqTypeFilter(e.target.value)}
-                className="px-3 py-2 border border-slate-300 rounded-lg text-sm bg-white"
+                className="nv-select px-3 py-1.5 text-xs"
               >
                 <option value="">All Requirement Types</option>
                 <option value="STATUTORY">STATUTORY</option>
@@ -365,37 +317,53 @@ export const AdminRulesPage: React.FC<Props> = ({ user, onLogout, embedded = fal
               <select
                 value={effectiveFilter}
                 onChange={(e) => setEffectiveFilter(e.target.value)}
-                className="px-3 py-2 border border-slate-300 rounded-lg text-sm bg-white"
+                className="nv-select px-3 py-1.5 text-xs"
               >
                 <option value="">All Effective States</option>
                 <option value="true">Currently Effective Only</option>
                 <option value="false">Non-Effective / Deferred / Omitted</option>
               </select>
+              {(search || statusFilter || reqTypeFilter || effectiveFilter) && (
+                <div className="md:col-span-4 flex justify-end">
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setSearch('');
+                      setStatusFilter('');
+                      setReqTypeFilter('');
+                      setEffectiveFilter('');
+                    }}
+                    className="nv-btn-secondary px-3 py-1.5 rounded-lg text-xs font-semibold cursor-pointer"
+                  >
+                    Clear Filters
+                  </button>
+                </div>
+              )}
             </div>
 
-            <div className="bg-white rounded-xl border border-slate-200 overflow-x-auto shadow-sm">
+            <div className="nv-card overflow-x-auto">
               <table className="w-full text-left border-collapse">
                 <thead>
-                  <tr className="bg-[#0F1E36] text-white text-xs uppercase tracking-wider">
-                    <th className="py-3 px-4">Rule ID / Sub-Rule</th>
-                    <th className="py-3 px-4">Title &amp; Declaration</th>
-                    <th className="py-3 px-4">Type</th>
-                    <th className="py-3 px-4">Effective Window</th>
-                    <th className="py-3 px-4">Official Source</th>
-                    <th className="py-3 px-4">Verification</th>
-                    <th className="py-3 px-4">Ver</th>
+                  <tr className="nv-panel-header text-[11px] uppercase tracking-wider">
+                    <th className="py-2.5 px-3">Rule ID / Sub-Rule</th>
+                    <th className="py-2.5 px-3">Title &amp; Declaration</th>
+                    <th className="py-2.5 px-3">Type</th>
+                    <th className="py-2.5 px-3">Effective</th>
+                    <th className="py-2.5 px-3">Official Source</th>
+                    <th className="py-2.5 px-3">Verification</th>
+                    <th className="py-2.5 px-3">Ver</th>
                   </tr>
                 </thead>
-                <tbody className="divide-y divide-slate-200 text-sm">
+                <tbody className="divide-y divide-[#B9C9D9]/45 text-sm">
                   {loading ? (
                     <tr>
-                      <td colSpan={7} className="py-8 text-center text-slate-500">
+                      <td colSpan={7} className="py-8 text-center text-[#172B49]/65 text-xs">
                         Loading rules from MongoDB...
                       </td>
                     </tr>
                   ) : rules.length === 0 ? (
                     <tr>
-                      <td colSpan={7} className="py-8 text-center text-slate-500">
+                      <td colSpan={7} className="py-8 text-center text-[#172B49]/65 text-xs">
                         No rules match the current filters.
                       </td>
                     </tr>
@@ -404,39 +372,33 @@ export const AdminRulesPage: React.FC<Props> = ({ user, onLogout, embedded = fal
                       <tr
                         key={r.rule_id}
                         onClick={() => void openRuleDetail(r)}
-                        className="hover:bg-[#FBF5E6]/50 cursor-pointer transition"
+                        className="hover:bg-[#F2F5F8]/70 cursor-pointer transition"
                       >
-                        <td className="py-3 px-4 align-top">
-                          <div className="font-mono text-xs font-bold text-[#0F1E36]">{r.rule_id}</div>
-                          <div className="text-xs text-slate-600">{r.rule_number_subrule}</div>
+                        <td className="py-2.5 px-3 align-top">
+                          <div className="font-mono text-xs font-bold text-[#101D35] whitespace-nowrap">{r.rule_id}</div>
+                          <div className="text-[11px] text-[#172B49]/65 max-w-[140px] truncate" title={r.rule_number_subrule}>{r.rule_number_subrule}</div>
                         </td>
-                        <td className="py-3 px-4 align-top max-w-xs">
-                          <div className="font-semibold text-[#0F1E36]">{r.rule_title}</div>
-                          <div className="text-xs text-slate-500 font-mono mt-0.5">{r.required_declaration}</div>
+                        <td className="py-2.5 px-3 align-top max-w-[230px]">
+                          <div className="text-xs font-semibold text-[#101D35]">{r.rule_title}</div>
+                          <div className="text-[11px] text-[#172B49]/60 font-mono truncate">{r.required_declaration}</div>
                         </td>
-                        <td className="py-3 px-4 align-top">
-                          <span className={`inline-block text-[11px] font-semibold px-2 py-0.5 rounded ${REQ_TYPE_BADGE[r.requirement_type]}`}>
-                            {r.requirement_type}
-                          </span>
+                        <td className="py-2.5 px-3 align-top whitespace-nowrap">
+                          <StatusBadge status={r.requirement_type} />
                         </td>
-                        <td className="py-3 px-4 align-top text-xs">
-                          <div>From: {r.effective_from_date}</div>
-                          <div>Until: {r.effective_until_date || 'In force'}</div>
-                          <div className={`font-semibold mt-0.5 ${r.currently_effective ? 'text-emerald-700' : 'text-slate-500'}`}>
-                            {r.currently_effective ? '● Effective Now' : '○ Not Active'}
+                        <td className="py-2.5 px-3 align-top text-[11px] whitespace-nowrap text-[#172B49]">
+                          <div>{r.effective_from_date}</div>
+                          <div className={`font-semibold ${r.currently_effective ? 'text-emerald-700' : 'text-[#172B49]/55'}`}>
+                            {r.currently_effective ? '● Effective' : `○ Until ${r.effective_until_date || 'Deferred'}`}
                           </div>
                         </td>
-                        <td className="py-3 px-4 align-top text-xs max-w-xs">
-                          <div className="font-semibold text-[#0F1E36]">{r.notification_number || '—'}</div>
-                          <div className="text-slate-600 truncate">{r.source_document_name}</div>
-                          <div className="text-slate-500">Page(s): {r.source_page_number}</div>
+                        <td className="py-2.5 px-3 align-top text-[11px] max-w-[180px]">
+                          <div className="font-semibold text-[#101D35] truncate">{r.notification_number || '—'}</div>
+                          <div className="text-[#172B49]/70 truncate">{r.source_document_name} • p. {r.source_page_number}</div>
                         </td>
-                        <td className="py-3 px-4 align-top">
-                          <span className={`inline-block text-[11px] font-semibold px-2 py-0.5 rounded border ${STATUS_BADGE[r.verification_status]}`}>
-                            {r.verification_status}
-                          </span>
+                        <td className="py-2.5 px-3 align-top whitespace-nowrap">
+                          <StatusBadge status={r.verification_status} label={r.verification_status} />
                         </td>
-                        <td className="py-3 px-4 align-top font-mono text-xs font-bold">v{r.version}</td>
+                        <td className="py-2.5 px-3 align-top font-mono text-xs font-bold text-[#101D35] whitespace-nowrap">v{r.version}</td>
                       </tr>
                     ))
                   )}
@@ -449,7 +411,7 @@ export const AdminRulesPage: React.FC<Props> = ({ user, onLogout, embedded = fal
         {/* TAB 2: RULE SET SNAPSHOTS */}
         {activeTab === 'snapshots' && (
           <div className="bg-white rounded-xl border border-slate-200 overflow-hidden shadow-sm">
-            <div className="p-4 bg-[#0F1E36] text-white text-sm font-semibold">
+            <div className="p-4 bg-[#101D35] text-white text-sm font-semibold">
               Immutable Rule Set Snapshots (Inspection Historical Version Binding)
             </div>
             <div className="divide-y divide-slate-200">
@@ -457,13 +419,13 @@ export const AdminRulesPage: React.FC<Props> = ({ user, onLogout, embedded = fal
                 <div key={s.snapshot_id} className="p-4 flex flex-col gap-2">
                   <div className="flex flex-wrap items-center justify-between gap-2">
                     <div className="flex items-center gap-2">
-                      <span className="font-mono text-sm font-bold text-[#0F1E36]">{s.snapshot_id}</span>
-                      <span className="text-xs px-2 py-0.5 rounded bg-[#FBF5E6] border border-[#C89B3C] text-[#0F1E36] font-semibold">
+                      <span className="font-mono text-sm font-bold text-[#101D35]">{s.snapshot_id}</span>
+                      <span className="text-xs px-2 py-0.5 rounded bg-[#F2F5F8] border border-[#8DBBE8] text-[#101D35] font-semibold">
                         {s.rule_count} rules
                       </span>
                     </div>
                     <div className="text-xs text-slate-500">
-                      Created by <strong>{s.created_by}</strong> • {new Date(s.created_at).toLocaleString()}
+                      Created by <strong>{s.created_by}</strong> • {formatIstDateTime(s.created_at)}
                     </div>
                   </div>
                   <p className="text-xs text-slate-700">{s.reason}</p>
@@ -485,7 +447,7 @@ export const AdminRulesPage: React.FC<Props> = ({ user, onLogout, embedded = fal
           <div className="bg-white rounded-xl border border-slate-200 overflow-x-auto shadow-sm">
             <table className="w-full text-left border-collapse">
               <thead>
-                <tr className="bg-[#0F1E36] text-white text-xs uppercase tracking-wider">
+                <tr className="bg-[#101D35] text-white text-xs uppercase tracking-wider">
                   <th className="py-3 px-4">Document Title &amp; File</th>
                   <th className="py-3 px-4">Notification</th>
                   <th className="py-3 px-4">Pub / Effective Date</th>
@@ -498,7 +460,7 @@ export const AdminRulesPage: React.FC<Props> = ({ user, onLogout, embedded = fal
                 {sources.map((src) => (
                   <tr key={src.local_filename} className="hover:bg-slate-50">
                     <td className="py-3 px-4">
-                      <div className="font-semibold text-[#0F1E36]">{src.document_title}</div>
+                      <div className="font-semibold text-[#101D35]">{src.document_title}</div>
                       <div className="text-xs font-mono text-slate-500">
                         {src.local_filename} ({src.pages} pp.)
                       </div>
@@ -517,17 +479,25 @@ export const AdminRulesPage: React.FC<Props> = ({ user, onLogout, embedded = fal
                     <td className="py-3 px-4">
                       <div className="flex items-center gap-2">
                         <button
-                          onClick={() => void api.downloadSourcePdf(src.local_filename)}
-                          className="flex items-center gap-1 px-2.5 py-1 rounded bg-[#0F1E36] text-white text-xs hover:bg-[#162B4D] cursor-pointer"
+                          type="button"
+                          onClick={() => void api.previewSourcePdf(src.local_filename)}
+                          className="flex items-center gap-1 px-2.5 py-1 rounded border border-[#8DBBE8] bg-[#EAF3FC] text-[#101D35] text-xs font-semibold hover:bg-[#DCEBFA] cursor-pointer"
                         >
-                          <Download className="w-3.5 h-3.5 text-[#C89B3C]" />
+                          <Eye className="w-3.5 h-3.5" />
+                          Preview
+                        </button>
+                        <button
+                          onClick={() => void api.downloadSourcePdf(src.local_filename)}
+                          className="flex items-center gap-1 px-2.5 py-1 rounded bg-[#101D35] text-white text-xs hover:bg-[#172B49] cursor-pointer"
+                        >
+                          <Download className="w-3.5 h-3.5 text-[#8DBBE8]" />
                           PDF
                         </button>
                         <a
                           href={src.official_source_url}
                           target="_blank"
                           rel="noreferrer"
-                          className="flex items-center gap-1 px-2.5 py-1 rounded border border-slate-300 text-xs text-[#0F1E36] hover:bg-slate-100"
+                          className="flex items-center gap-1 px-2.5 py-1 rounded border border-slate-300 text-xs text-[#101D35] hover:bg-slate-100"
                         >
                           <ExternalLink className="w-3.5 h-3.5" />
                           Portal
@@ -546,22 +516,22 @@ export const AdminRulesPage: React.FC<Props> = ({ user, onLogout, embedded = fal
       {selectedRule && (
         <div className="fixed inset-0 bg-black/50 z-50 flex justify-end">
           <div className="bg-white w-full max-w-2xl h-full overflow-y-auto shadow-2xl flex flex-col">
-            <div className="bg-[#0F1E36] text-white px-6 py-4 border-b-2 border-[#C89B3C] flex items-center justify-between sticky top-0 z-10">
+            <div className="bg-[#101D35] text-white px-6 py-4 border-b-2 border-[#8DBBE8] flex items-center justify-between sticky top-0 z-10">
               <div>
-                <div className="font-mono text-xs text-[#DDB75F]">
+                <div className="font-mono text-xs text-[#8DBBE8]">
                   {selectedRule.rule_id} • v{selectedRule.version}
                 </div>
                 <h2 className="text-base font-bold">{selectedRule.rule_title}</h2>
               </div>
-              <button onClick={() => setSelectedRule(null)} className="p-1 hover:bg-[#162B4D] rounded cursor-pointer">
+              <button type="button" aria-label="Close rule detail drawer" onClick={() => setSelectedRule(null)} className="p-1 hover:bg-[#172B49] rounded cursor-pointer">
                 <X className="w-5 h-5" />
               </button>
             </div>
 
             <div className="p-6 space-y-6">
               {/* Source Provenance Box */}
-              <div className="bg-[#FBF5E6] border border-[#C89B3C] rounded-xl p-4 space-y-2 text-xs">
-                <div className="font-bold text-[#0F1E36] uppercase tracking-wider">Official Statutory Provenance</div>
+              <div className="bg-[#F2F5F8] border border-[#8DBBE8] rounded-xl p-4 space-y-2 text-xs">
+                <div className="font-bold text-[#101D35] uppercase tracking-wider">Official Statutory Provenance</div>
                 <div className="grid grid-cols-2 gap-2">
                   <div><span className="text-slate-600">Rule / Sub-rule:</span> <strong>{selectedRule.rule_number_subrule}</strong></div>
                   <div><span className="text-slate-600">Notification:</span> <strong>{selectedRule.notification_number || '—'}</strong></div>
@@ -574,7 +544,7 @@ export const AdminRulesPage: React.FC<Props> = ({ user, onLogout, embedded = fal
                       href={selectedRule.official_source_url}
                       target="_blank"
                       rel="noreferrer"
-                      className="inline-flex items-center gap-1 text-[#0F1E36] underline font-semibold"
+                      className="inline-flex items-center gap-1 text-[#101D35] underline font-semibold"
                     >
                       Official Portal PDF <ExternalLink className="w-3 h-3" />
                     </a>
@@ -585,7 +555,7 @@ export const AdminRulesPage: React.FC<Props> = ({ user, onLogout, embedded = fal
               {/* Categories */}
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs">
                 <div className="border border-slate-200 rounded-lg p-3">
-                  <div className="font-semibold text-[#0F1E36] mb-1">Applicable Categories</div>
+                  <div className="font-semibold text-[#101D35] mb-1">Applicable Categories</div>
                   <div className="flex flex-wrap gap-1">
                     {selectedRule.applicable_product_category.length > 0
                       ? selectedRule.applicable_product_category.map((c) => (
@@ -595,7 +565,7 @@ export const AdminRulesPage: React.FC<Props> = ({ user, onLogout, embedded = fal
                   </div>
                 </div>
                 <div className="border border-slate-200 rounded-lg p-3">
-                  <div className="font-semibold text-[#0F1E36] mb-1">Excluded / Exempt Categories</div>
+                  <div className="font-semibold text-[#101D35] mb-1">Excluded / Exempt Categories</div>
                   <div className="flex flex-wrap gap-1">
                     {selectedRule.excluded_categories.length > 0
                       ? selectedRule.excluded_categories.map((c) => (
@@ -608,8 +578,8 @@ export const AdminRulesPage: React.FC<Props> = ({ user, onLogout, embedded = fal
 
             <form onSubmit={handleSaveRuleUpdate} className="space-y-4 border-t border-slate-200 pt-4">
               {modalError && <div className="bg-red-50 border border-red-200 text-red-800 rounded-lg p-2.5 text-xs">{modalError}</div>}
-                <h3 className="text-sm font-bold text-[#0F1E36] flex items-center gap-2">
-                  <CheckCircle2 className="w-4 h-4 text-[#C89B3C]" />
+                <h3 className="text-sm font-bold text-[#101D35] flex items-center gap-2">
+                  <CheckCircle2 className="w-4 h-4 text-[#8DBBE8]" />
                   Legal Requirement &amp; Proposed Validation Logic
                 </h3>
 
@@ -653,7 +623,7 @@ export const AdminRulesPage: React.FC<Props> = ({ user, onLogout, embedded = fal
                   />
                 </div>
 
-                <label className="flex items-center gap-2 text-sm text-[#0F1E36]">
+                <label className="flex items-center gap-2 text-sm text-[#101D35]">
                   <input
                     type="checkbox"
                     disabled={!canModifyRules}
@@ -680,7 +650,7 @@ export const AdminRulesPage: React.FC<Props> = ({ user, onLogout, embedded = fal
                     <button
                       type="submit"
                       disabled={savingEdit}
-                      className="px-4 py-2 rounded-lg bg-[#0F1E36] hover:bg-[#162B4D] text-white font-semibold text-sm border-b-2 border-[#C89B3C] cursor-pointer"
+                      className="px-4 py-2 rounded-lg bg-[#101D35] hover:bg-[#172B49] text-white font-semibold text-sm border-b-2 border-[#8DBBE8] cursor-pointer"
                     >
                       {savingEdit ? 'Saving New Version...' : `Save as Version v${selectedRule.version + 1}`}
                     </button>
@@ -690,17 +660,17 @@ export const AdminRulesPage: React.FC<Props> = ({ user, onLogout, embedded = fal
 
               {/* Version History */}
               <div className="border-t border-slate-200 pt-4 space-y-2">
-                <h3 className="text-sm font-bold text-[#0F1E36] flex items-center gap-2">
-                  <History className="w-4 h-4 text-[#C89B3C]" />
+                <h3 className="text-sm font-bold text-[#101D35] flex items-center gap-2">
+                  <History className="w-4 h-4 text-[#8DBBE8]" />
                   Immutable Version History
                 </h3>
                 <div className="space-y-2">
                   {ruleVersions.map((v) => (
                     <div key={v.version} className="border border-slate-200 rounded-lg p-3 text-xs bg-slate-50">
-                      <div className="flex justify-between font-semibold text-[#0F1E36]">
+                      <div className="flex justify-between font-semibold text-[#101D35]">
                         <span>Version v{v.version}</span>
                         <span className="flex items-center gap-1 text-slate-500">
-                          <Clock className="w-3 h-3" /> {new Date(v.changed_at).toLocaleString()}
+                          <Clock className="w-3 h-3" /> {formatIstDateTime(v.changed_at)}
                         </span>
                       </div>
                       <div className="text-slate-700 mt-1">{v.change_reason}</div>
@@ -717,8 +687,8 @@ export const AdminRulesPage: React.FC<Props> = ({ user, onLogout, embedded = fal
       {/* CREATE RULE MODAL */}
       {showCreateModal && (
         <div className="fixed inset-0 bg-black/50 z-50 flex items-center justify-center p-4">
-          <div className="bg-white rounded-xl max-w-xl w-full max-h-[90vh] overflow-y-auto shadow-2xl border border-[#C89B3C]">
-            <div className="bg-[#0F1E36] text-white px-6 py-4 flex justify-between items-center border-b-2 border-[#C89B3C]">
+          <div className="bg-white rounded-xl max-w-xl w-full max-h-[90vh] overflow-y-auto shadow-2xl border border-[#8DBBE8]">
+            <div className="bg-[#101D35] text-white px-6 py-4 flex justify-between items-center border-b-2 border-[#8DBBE8]">
               <h2 className="font-bold text-base">Register New Legal Metrology Rule</h2>
               <button onClick={() => setShowCreateModal(false)} className="cursor-pointer">
                 <X className="w-5 h-5" />
@@ -822,7 +792,7 @@ export const AdminRulesPage: React.FC<Props> = ({ user, onLogout, embedded = fal
               <button
                 type="submit"
                 disabled={savingCreate}
-                className="w-full py-2.5 rounded-lg bg-[#0F1E36] text-white font-semibold border-b-2 border-[#C89B3C] disabled:opacity-60 cursor-pointer"
+                className="w-full py-2.5 rounded-lg bg-[#101D35] text-white font-semibold border-b-2 border-[#8DBBE8] disabled:opacity-60 cursor-pointer"
               >
                 {savingCreate ? 'Creating Rule...' : 'Create Rule (PENDING_LEGAL_REVIEW)'}
               </button>

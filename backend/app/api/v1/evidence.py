@@ -9,7 +9,7 @@ from app.schemas.evidence import (
     FindingStatusUpdateRequest,
     InspectorCommentCreateRequest,
 )
-from app.services import evidence_service
+from app.services import evidence_service, inspection_service
 
 router = APIRouter(prefix="/inspections", tags=["Evidence Viewer & Review"])
 
@@ -20,6 +20,7 @@ async def evaluate_evidence(
     current_user: UserPublic = Depends(require_roles([UserRole.INSPECTOR, UserRole.REVIEWER, UserRole.ADMIN])),
     db: AsyncIOMotorDatabase = Depends(get_database),
 ) -> EvidenceWorkspaceResponse:
+    await inspection_service.require_scan_access(db, scan_id, current_user)
     return await evidence_service.evaluate_scan_evidence(
         db=db,
         scan_id=scan_id,
@@ -31,9 +32,10 @@ async def evaluate_evidence(
 @router.get("/{scan_id}/evidence", response_model=EvidenceWorkspaceResponse)
 async def get_evidence(
     scan_id: str,
-    _: UserPublic = Depends(get_current_user),
+    current_user: UserPublic = Depends(get_current_user),
     db: AsyncIOMotorDatabase = Depends(get_database),
 ) -> EvidenceWorkspaceResponse:
+    await inspection_service.require_scan_access(db, scan_id, current_user)
     return await evidence_service.get_evidence_workspace(db=db, scan_id=scan_id)
 
 
@@ -45,6 +47,7 @@ async def update_finding_status(
     current_user: UserPublic = Depends(require_roles([UserRole.REVIEWER, UserRole.ADMIN])),
     db: AsyncIOMotorDatabase = Depends(get_database),
 ) -> EvidenceWorkspaceResponse:
+    await inspection_service.require_scan_access(db, scan_id, current_user)
     return await evidence_service.update_finding_manual_status(
         db=db,
         scan_id=scan_id,
@@ -62,6 +65,7 @@ async def post_inspector_comment(
     current_user: UserPublic = Depends(require_roles([UserRole.INSPECTOR, UserRole.REVIEWER, UserRole.ADMIN])),
     db: AsyncIOMotorDatabase = Depends(get_database),
 ) -> EvidenceWorkspaceResponse:
+    await inspection_service.require_scan_access(db, scan_id, current_user)
     return await evidence_service.add_inspector_comment(
         db=db,
         scan_id=scan_id,

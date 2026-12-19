@@ -40,6 +40,18 @@ export const reportsApi = {
       body: fd,
     });
   },
+  previewPdf: async (scanId: string, reportId: string) => {
+    const token = getStoredToken();
+    const res = await fetch(
+      `/api/v1/reports/${encodeURIComponent(scanId)}/${encodeURIComponent(reportId)}/download?format=pdf`,
+      { headers: token ? { Authorization: `Bearer ${token}` } : {} },
+    );
+    if (!res.ok) throw new Error('Failed to load PDF preview');
+    const blob = await res.blob();
+    const url = URL.createObjectURL(blob);
+    window.open(url, '_blank', 'noopener,noreferrer');
+    setTimeout(() => URL.revokeObjectURL(url), 60_000);
+  },
   download: async (scanId: string, reportId: string, version: number, format: 'pdf' | 'docx') => {
     const token = getStoredToken();
     const res = await fetch(

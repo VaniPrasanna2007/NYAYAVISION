@@ -85,10 +85,10 @@ def test_compliance_report_pdf_and_docx_end_to_end():
 
             meta = {
                 "product_context": {
-                    "product_name": "Organic Herbal Soap Bar 125g",
+                    "product_name": "Whole Wheat Crackers 125g",
                     "brand": "HerbCraft",
-                    "category": "cosmetics_toiletries",
-                    "is_food": False,
+                    "category": "biscuits_bakery",
+                    "is_food": True,
                     "is_imported": False,
                 },
                 "calibration": {"mode": "none"},
@@ -216,7 +216,7 @@ def test_compliance_report_pdf_and_docx_end_to_end():
             pdf_text = "\n".join(page.extract_text() or "" for page in reader.pages)
             assert scan_id in pdf_text
             assert inspection_id in pdf_text
-            assert "Organic Herbal Soap Bar 125g" in pdf_text
+            assert "Whole Wheat Crackers 125g" in pdf_text
             assert "NOT an official Government of India certificate" in pdf_text
             assert "Potential Issues Found" in pdf_text
             assert "LM-PCR-R6-1E" in pdf_text
@@ -240,7 +240,7 @@ def test_compliance_report_pdf_and_docx_end_to_end():
             docx_text = _extract_docx_all_text(doc)
             assert scan_id in docx_text
             assert inspection_id in docx_text
-            assert "Organic Herbal Soap Bar 125g" in docx_text
+            assert "Whole Wheat Crackers 125g" in docx_text
             assert "NOT an official government certificate" in docx_text
             assert "LM-PCR-R6-1E" in docx_text
             assert sup_caption in docx_text

@@ -50,7 +50,7 @@ def test_rbac_all_four_roles_registration_logout_expiry_and_admin():
         assert client.get("/api/v1/analytics/overview", headers=view_h).status_code == 200
         assert client.get("/api/v1/products", headers=view_h).status_code == 200
         assert client.get("/api/v1/rules", headers=view_h).status_code == 200
-        assert client.post("/api/v1/products", headers=view_h, json={"product_name": "Nope", "category": "retail_non_food"}).status_code == 403
+        assert client.post("/api/v1/products", headers=view_h, json={"product_name": "Nope", "category": "chips_snacks"}).status_code == 403
         assert client.get("/api/v1/admin/users", headers=view_h).status_code == 403
 
         # 4. Inspector cannot manage users, rules, settings, or approve/return/override findings
@@ -165,7 +165,7 @@ def test_creator_self_approval_restriction_for_all_roles():
             meta = {
                 "product_context": {
                     "product_name": f"Self Approval Audit {tag}",
-                    "category": "retail_non_food",
+                    "category": "chips_snacks",
                 },
                 "is_test_record": True,
                 "allow_duplicate_across_scans": True,
@@ -216,7 +216,7 @@ def test_creator_self_approval_restriction_for_all_roles():
 
 
 def test_fresh_install_security_hardening_and_config(monkeypatch):
-    # 1. Production requires non-placeholder >=32-char JWT_SECRET_KEY and forbids ENABLE_DEV_USER_SEED
+    # 1. Production requires non-placeholder >=32-char JWT_SECRET_KEY and forbids ENABLE_DEV_USER_SEED / ENABLE_DEMO_LOGIN_HINT
     with pytest.raises(ValueError):
         Settings(_env_file=None, APP_ENV="production", JWT_SECRET_KEY="")
     with pytest.raises(ValueError):
@@ -237,6 +237,13 @@ def test_fresh_install_security_hardening_and_config(monkeypatch):
             APP_ENV="production",
             JWT_SECRET_KEY="A" * 40,
             ENABLE_DEV_USER_SEED=True,
+        )
+    with pytest.raises(ValueError):
+        Settings(
+            _env_file=None,
+            APP_ENV="production",
+            JWT_SECRET_KEY="A" * 40,
+            ENABLE_DEMO_LOGIN_HINT=True,
         )
 
     # 2. Development mode without configured secret does not use a static literal and defaults dev seeding OFF
@@ -283,3 +290,89 @@ def test_fresh_install_security_hardening_and_config(monkeypatch):
             client.close()
 
     asyncio.run(_verify_seed())
+
+
+def test_role_scoped_login_viewer_registration_validation_and_demo_hint(monkeypatch):
+    created_emails = []
+    with TestClient(app) as client:
+        # 1. Inspector cannot authenticate under Reviewer or Viewer role selector (403)
+        mismatch_rev = client.post(
+            "/api/v1/auth/login",
+            json={"email": "inspector@nyayavision.in", "password": "Inspector@2026!", "expected_role": "reviewer"},
+        )
+        assert mismatch_rev.status_code == 403
+        assert "cannot sign in under 'reviewer'" in mismatch_rev.json()["detail"].lower()
+
+        mismatch_view = client.post(
+            "/api/v1/auth/login",
+            json={"email": "reviewer@nyayavision.in", "password": "Reviewer@2026!", "expected_role": "inspector"},
+        )
+        assert mismatch_view.status_code == 403
+
+        # 2. Matching expected_role succeeds
+        ok_insp = client.post(
+            "/api/v1/auth/login",
+            json={"email": "inspector@nyayavision.in", "password": "Inspector@2026!", "expected_role": "inspector"},
+        )
+        assert ok_insp.status_code == 200
+        assert ok_insp.json()["user"]["role"] == "inspector"
+
+        # 3. Unregistered email / wrong password strictly rejected (401)
+        assert client.post(
+            "/api/v1/auth/login",
+            json={"email": "unregistered_user@nyayavision.in", "password": "SomePassword1", "expected_role": "viewer"},
+        ).status_code == 401
+        assert client.post(
+            "/api/v1/auth/login",
+            json={"email": "viewer@nyayavision.in", "password": "WrongPassword99", "expected_role": "viewer"},
+        ).status_code == 401
+
+        # 4. Demo hint disabled when production or ENABLE_DEMO_LOGIN_HINT=False
+        monkeypatch.setattr("app.api.v1.auth.settings.ENABLE_DEMO_LOGIN_HINT", False)
+        assert client.get("/api/v1/auth/demo-credentials").json() == {"enabled": False, "roles": {}}
+
+        monkeypatch.setattr("app.api.v1.auth.settings.ENABLE_DEMO_LOGIN_HINT", True)
+        monkeypatch.setattr("app.api.v1.auth.settings.APP_ENV", "production")
+        assert client.get("/api/v1/auth/demo-credentials").json() == {"enabled": False, "roles": {}}
+
+        # 5. Viewer registration: duplicate rejection (409) & weak password rejection (422) & strict Viewer assignment
+        admin_tok, _ = _login(client, "admin@nyayavision.in", "Admin@2026!")
+        admin_h = {"Authorization": f"Bearer {admin_tok}"}
+        init_reg = client.get("/api/v1/admin/settings", headers=admin_h).json().get("allow_self_registration", False)
+        try:
+            client.patch("/api/v1/admin/settings", headers=admin_h, json={"allow_self_registration": True})
+            weak_pw = client.post(
+                "/api/v1/auth/register",
+                json={"email": "weak@nyayavision.in", "full_name": "Weak Pass", "password": "onlyletters"},
+            )
+            assert weak_pw.status_code == 422
+
+            new_email = f"viewer_login_test_{int(time.time())}@nyayavision.in"
+            created_emails.append(new_email)
+            r1 = client.post(
+                "/api/v1/auth/register",
+                json={"email": new_email, "full_name": "Viewer Reg Test", "password": "ViewerPass2026", "role": "admin"},
+            )
+            assert r1.status_code == 201
+            assert r1.json()["user"]["role"] == "viewer"
+
+            # Duplicate email returns 409
+            r_dup = client.post(
+                "/api/v1/auth/register",
+                json={"email": new_email, "full_name": "Viewer Dup", "password": "ViewerPass2026"},
+            )
+            assert r_dup.status_code == 409
+
+            # Registered Viewer can sign in with expected_role='viewer' but NOT as 'inspector'
+            assert client.post(
+                "/api/v1/auth/login",
+                json={"email": new_email, "password": "ViewerPass2026", "expected_role": "viewer"},
+            ).status_code == 200
+            assert client.post(
+                "/api/v1/auth/login",
+                json={"email": new_email, "password": "ViewerPass2026", "expected_role": "inspector"},
+            ).status_code == 403
+        finally:
+            client.patch("/api/v1/admin/settings", headers=admin_h, json={"allow_self_registration": init_reg})
+            db = MongoClient(settings.MONGODB_URI)[settings.MONGODB_DB]
+            db["users"].delete_many({"email": {"$in": created_emails}})

@@ -1,4 +1,5 @@
 export type UserRole = 'admin' | 'inspector' | 'reviewer' | 'viewer';
+export type AssistantLanguage = 'te' | 'en' | 'hi';
 
 export type VerificationStatus =
   | 'PENDING_LEGAL_REVIEW'
@@ -16,6 +17,8 @@ export interface UserPublic {
   role: UserRole;
   department?: string | null;
   is_active: boolean;
+  preferred_language?: AssistantLanguage | null;
+  voice_output_enabled?: boolean;
   created_at: string;
   last_login_at?: string | null;
 }

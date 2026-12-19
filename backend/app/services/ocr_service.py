@@ -1,26 +1,236 @@
+from contextlib import contextmanager
 from pathlib import Path
+import queue
+import re
 import shutil
-from typing import Dict, List, Optional, Tuple
+import threading
+import time
+from typing import Any, Dict, Iterator, List, Optional, Tuple
 
 import cv2
 import numpy as np
 
 from app.core.config import settings
 from app.schemas.inspection import PackageSide, ReadabilityStatus, ScanImageRecord
-from app.schemas.ocr import ImageOCRResult, OCRLineBlock, OCRWordBox
+from app.schemas.ocr import ImageOCRResult, OCRLineBlock, OCRWordBox, ScriptDetectionSummary
 from app.services import storage_service
-from app.services.preprocessing_service import map_ocr_bbox_to_original
+from app.services.preprocessing_service import build_ocr_retry_variants, map_ocr_bbox_to_original
 
-_RAPID_OCR_INSTANCE = None
+_RAPID_POOL: queue.Queue = queue.Queue(maxsize=3)
+_RAPID_CREATED = 0
+_RAPID_LOCK = threading.Lock()
+_EASY_READERS: Dict[Tuple[str, ...], Any] = {}
+_EASY_LOCK = threading.Lock()
+_CACHED_CAPABILITIES: Optional[Dict[str, Any]] = None
+
+_DEVANAGARI_RE = re.compile(r"[\u0900-\u097F]")
+_TELUGU_RE = re.compile(r"[\u0C00-\u0C7F]")
+_LATIN_RE = re.compile(r"[A-Za-z]")
+
+
+def detect_ocr_engine_capabilities(force_refresh: bool = False) -> Dict[str, Any]:
+    """Probe installed local OCR engines and script/language packs honestly without fabricating support."""
+    global _CACHED_CAPABILITIES
+    if _CACHED_CAPABILITIES is not None and not force_refresh:
+        return dict(_CACHED_CAPABILITIES)
+
+    rapid_ok = False
+    try:
+        import rapidocr_onnxruntime  # noqa: F401
+        rapid_ok = True
+    except Exception:
+        rapid_ok = False
+
+    tess_cmd = resolve_tesseract_cmd()
+    tess_langs: List[str] = []
+    if tess_cmd:
+        try:
+            import pytesseract
+            pytesseract.pytesseract.tesseract_cmd = tess_cmd
+            tess_langs = sorted(set(pytesseract.get_languages(config="")))
+        except Exception:
+            tessdata_dir = Path(tess_cmd).parent / "tessdata"
+            if tessdata_dir.exists():
+                tess_langs = sorted(p.stem for p in tessdata_dir.glob("*.traineddata"))
+
+    easy_ok = False
+    try:
+        import easyocr  # noqa: F401
+        import torch  # noqa: F401
+        easy_ok = True
+    except Exception:
+        easy_ok = False
+
+    hindi_supported = ("hin" in tess_langs) or easy_ok
+    telugu_supported = ("tel" in tess_langs) or easy_ok
+    missing_scripts = []
+    if not hindi_supported:
+        missing_scripts.append("hin (Hindi / Devanagari)")
+    if not telugu_supported:
+        missing_scripts.append("tel (Telugu)")
+
+    if not missing_scripts:
+        reg_engine = "EasyOCR (hi+en, te+en)" if easy_ok else f"Tesseract ({', '.join(tess_langs)})"
+        note = (
+            f"Local OCR supports English/Latin (RapidOCR PP-OCRv4 ONNX) and regional Hindi Devanagari / Telugu ({reg_engine})."
+        )
+    else:
+        note = (
+            f"RapidOCR ONNX supports English/Latin & digits locally. Missing local models for: {', '.join(missing_scripts)} "
+            "(Tesseract binary/tessdata or EasyOCR language weights not installed in environment; non-Latin text is not fabricated or transliterated)."
+        )
+    res = {
+        "rapidocr_installed": rapid_ok,
+        "rapidocr_scripts": ["latin", "digits"],
+        "tesseract_installed": bool(tess_cmd),
+        "tesseract_path": tess_cmd,
+        "tesseract_langs": tess_langs,
+        "easyocr_installed": easy_ok,
+        "easyocr_scripts": ["latin", "devanagari", "telugu"] if easy_ok else [],
+        "hindi_supported": hindi_supported,
+        "telugu_supported": telugu_supported,
+        "english_supported": rapid_ok or ("eng" in tess_langs) or easy_ok,
+        "limitations_note": note,
+    }
+    _CACHED_CAPABILITIES = res
+    return dict(res)
+
+
+def analyze_script_coverage(lines: List[OCRLineBlock], capabilities: Dict[str, Any]) -> ScriptDetectionSummary:
+    text = "\n".join(ln.text for ln in lines)
+    latin_cnt = len(_LATIN_RE.findall(text))
+    deva_cnt = len(_DEVANAGARI_RE.findall(text))
+    tel_cnt = len(_TELUGU_RE.findall(text))
+
+    scripts_found: List[str] = []
+    if latin_cnt > 0:
+        scripts_found.append("latin")
+    if deva_cnt > 0:
+        scripts_found.append("devanagari")
+    if tel_cnt > 0:
+        scripts_found.append("telugu")
+
+    if len(scripts_found) > 1:
+        dominant = "mixed"
+    elif scripts_found:
+        dominant = scripts_found[0]
+    else:
+        dominant = "unknown"
+
+    non_latin = (deva_cnt > 0) or (tel_cnt > 0)
+    hi_ok = bool(capabilities.get("hindi_supported"))
+    te_ok = bool(capabilities.get("telugu_supported"))
+
+    if hi_ok and te_ok:
+        support_status = "supported"
+    elif not hi_ok and not te_ok:
+        support_status = "missing_hindi_telugu_models"
+    else:
+        support_status = "partial_latin_only"
+
+    return ScriptDetectionSummary(
+        dominant_script=dominant,
+        scripts_found=scripts_found,
+        non_latin_detected=non_latin,
+        language_support_status=support_status,
+        limitations_note=capabilities.get("limitations_note"),
+    )
+
+
+@contextmanager
+def _checkout_rapid_ocr() -> Iterator[object]:
+    """Checkout one isolated RapidOCR ONNX instance from a bounded 3-worker pool for concurrent side OCR."""
+    global _RAPID_CREATED
+    try:
+        inst = _RAPID_POOL.get_nowait()
+    except queue.Empty:
+        with _RAPID_LOCK:
+            if _RAPID_CREATED < 3:
+                from rapidocr_onnxruntime import RapidOCR
+
+                inst = RapidOCR(intra_op_num_threads=3, inter_op_num_threads=1)
+                _RAPID_CREATED += 1
+            else:
+                inst = None
+        if inst is None:
+            inst = _RAPID_POOL.get()
+    try:
+        yield inst
+    finally:
+        _RAPID_POOL.put(inst)
+
+
+def _get_easyocr_reader(langs: Tuple[str, ...]):
+    """Return a cached EasyOCR Reader for genuine Devanagari (hi+en) / Telugu (te+en) recognition."""
+    key = tuple(langs)
+    with _EASY_LOCK:
+        reader = _EASY_READERS.get(key)
+        if reader is None:
+            import easyocr
+
+            reader = easyocr.Reader(list(key), gpu=False, verbose=False)
+            _EASY_READERS[key] = reader
+        return reader
+
+
+def _run_easyocr_multilingual(
+    bgr: np.ndarray,
+    langs: Tuple[str, ...],
+    image_id: str,
+    side: PackageSide,
+) -> Tuple[str, List[OCRLineBlock], float, int]:
+    """Run local EasyOCR recognition for Hindi Devanagari, Telugu, and mixed-script product text."""
+    reader = _get_easyocr_reader(langs)
+    rgb = cv2.cvtColor(bgr, cv2.COLOR_BGR2RGB)
+    results = reader.readtext(rgb, detail=1, paragraph=False)
+    if not results:
+        return "", [], 0.0, 0
+
+    lines: List[OCRLineBlock] = []
+    word_count = 0
+    for idx, item in enumerate(results, start=1):
+        poly, text, conf = item
+        txt = (text or "").strip()
+        if not txt:
+            continue
+        conf_pct = round(max(0.0, min(100.0, float(conf) * 100.0)), 2)
+        xs = [int(round(p[0])) for p in poly]
+        ys = [int(round(p[1])) for p in poly]
+        x1, y1, x2, y2 = max(0, min(xs)), max(0, min(ys)), max(xs), max(ys)
+        tokens = txt.split()
+        word_count += len(tokens)
+        span = max(1, x2 - x1)
+        total_chars = max(1, sum(len(t) for t in tokens))
+        words: List[OCRWordBox] = []
+        cursor = x1
+        for tok in tokens:
+            w_span = max(4, int(round(span * (len(tok) / total_chars))))
+            wx2 = min(x2, cursor + w_span)
+            words.append(OCRWordBox(text=tok, confidence=conf_pct, bbox=[cursor, y1, wx2, y2]))
+            cursor = wx2 + 2
+        lines.append(
+            OCRLineBlock(
+                line_id=f"{image_id}-ML{idx:03d}",
+                image_id=image_id,
+                side=side,
+                text=txt,
+                confidence=conf_pct,
+                bbox=[x1, y1, x2, y2],
+                words=words,
+            )
+        )
+    lines = _sort_lines_visual_order(lines)
+    raw_full = "\n".join(l.text for l in lines)
+    total_wt = sum(max(1, len(l.text)) for l in lines) or 1
+    mean_conf = round(sum(l.confidence * max(1, len(l.text)) for l in lines) / total_wt, 2) if lines else 0.0
+    return raw_full, lines, mean_conf, word_count
 
 
 def _get_rapid_ocr():
-    global _RAPID_OCR_INSTANCE
-    if _RAPID_OCR_INSTANCE is None:
-        from rapidocr_onnxruntime import RapidOCR
+    from rapidocr_onnxruntime import RapidOCR
 
-        _RAPID_OCR_INSTANCE = RapidOCR()
-    return _RAPID_OCR_INSTANCE
+    with _checkout_rapid_ocr() as inst:
+        return inst if isinstance(inst, RapidOCR) else inst
 
 
 def resolve_tesseract_cmd() -> Optional[str]:
@@ -37,10 +247,18 @@ def resolve_tesseract_cmd() -> Optional[str]:
     return None
 
 
-def _run_rapid_paddle_ocr(bgr: np.ndarray, image_id: str, side: PackageSide) -> Tuple[str, List[OCRLineBlock], float, int]:
-    """Run local PaddleOCR PP-OCRv4 models via RapidOCR ONNX Runtime."""
-    engine = _get_rapid_ocr()
-    result, _ = engine(bgr)
+def _run_rapid_paddle_ocr(
+    bgr: np.ndarray,
+    image_id: str,
+    side: PackageSide,
+    *,
+    box_thresh: float = 0.35,
+    unclip_ratio: float = 1.80,
+    use_cls: bool = True,
+) -> Tuple[str, List[OCRLineBlock], float, int]:
+    """Run local PaddleOCR PP-OCRv4 models via thread-safe RapidOCR ONNX worker pool."""
+    with _checkout_rapid_ocr() as engine:
+        result, _ = engine(bgr, box_thresh=box_thresh, unclip_ratio=unclip_ratio, use_cls=use_cls)  # type: ignore[misc]
     if not result:
         return "", [], 0.0, 0
 
@@ -89,7 +307,14 @@ def _run_rapid_paddle_ocr(bgr: np.ndarray, image_id: str, side: PackageSide) -> 
         )
 
     raw_full_text = "\n".join(l.text for l in raw_lines)
-    mean_conf = round(sum(confs) / len(confs), 2) if confs else 0.0
+    if raw_lines:
+        total_wt = sum(max(1, len(l.text)) for l in raw_lines)
+        mean_conf = round(
+            sum(l.confidence * max(1, len(l.text)) for l in raw_lines) / total_wt,
+            2,
+        )
+    else:
+        mean_conf = 0.0
     return raw_full_text, raw_lines, mean_conf, word_count
 
 
@@ -148,9 +373,24 @@ def _run_tesseract_ocr(bgr: np.ndarray, tesseract_cmd: str, image_id: str, side:
     return raw_text, blocks, mean_conf, len(all_confs)
 
 
-def _run_ocr_engine(bgr: np.ndarray, image_id: str, side: PackageSide) -> Tuple[str, str, List[OCRLineBlock], float, int]:
+def _run_ocr_engine(
+    bgr: np.ndarray,
+    image_id: str,
+    side: PackageSide,
+    *,
+    box_thresh: float = 0.35,
+    unclip_ratio: float = 1.80,
+    use_cls: bool = True,
+) -> Tuple[str, str, List[OCRLineBlock], float, int]:
     try:
-        raw_text, lines, mean_conf, wc = _run_rapid_paddle_ocr(bgr, image_id, side)
+        raw_text, lines, mean_conf, wc = _run_rapid_paddle_ocr(
+            bgr,
+            image_id,
+            side,
+            box_thresh=box_thresh,
+            unclip_ratio=unclip_ratio,
+            use_cls=use_cls,
+        )
         return "PaddleOCR (PP-OCRv4 local ONNX)", raw_text, lines, mean_conf, wc
     except ImportError:
         tess = resolve_tesseract_cmd()
@@ -160,32 +400,415 @@ def _run_ocr_engine(bgr: np.ndarray, image_id: str, side: PackageSide) -> Tuple[
         return "Tesseract OCR (local)", raw_text, lines, mean_conf, wc
 
 
-def extract_ocr_for_image(image_rec: ScanImageRecord) -> ImageOCRResult:
-    """
-    Run local OCR on a single preprocessed image.
-    Preserves raw OCR text and tries 90/180/270 rotations if initial pass yields low yield.
-    """
-    img_path = storage_service.resolve_stored_path(image_rec.preprocessed_rel_path)
-    bgr = cv2.imread(str(img_path))
-    if bgr is None:
-        raise RuntimeError(f"Failed to load preprocessed image at {img_path}")
+def _rotate_bbox_back_to_zero(
+    bbox: List[int],
+    rot_w: int,
+    rot_h: int,
+    deg: int,
+) -> List[int]:
+    """Map [x1, y1, x2, y2] from a rotated OCR pass (90/180/270) back into 0-degree preprocessed canvas space."""
+    if deg == 0:
+        return bbox
+    x1, y1, x2, y2 = bbox
+    corners = [(x1, y1), (x2, y1), (x2, y2), (x1, y2)]
+    if deg == 90:
+        mapped = [(cy, (rot_w - 1) - cx) for cx, cy in corners]
+        canvas_w, canvas_h = rot_h, rot_w
+    elif deg == 180:
+        mapped = [((rot_w - 1) - cx, (rot_h - 1) - cy) for cx, cy in corners]
+        canvas_w, canvas_h = rot_w, rot_h
+    elif deg == 270:
+        mapped = [((rot_h - 1) - cy, cx) for cx, cy in corners]
+        canvas_w, canvas_h = rot_h, rot_w
+    else:
+        return bbox
+    xs = [p[0] for p in mapped]
+    ys = [p[1] for p in mapped]
+    bx1 = max(0, min(canvas_w - 1, min(xs)))
+    by1 = max(0, min(canvas_h - 1, min(ys)))
+    bx2 = max(bx1 + 1, min(canvas_w, max(xs)))
+    by2 = max(by1 + 1, min(canvas_h, max(ys)))
+    return [bx1, by1, bx2, by2]
 
-    best_rot = 0
-    engine_name, raw_text, lines, mean_conf, word_count = _run_ocr_engine(bgr, image_rec.image_id, image_rec.side)
-    best_img = bgr
 
-    if word_count < 3 or mean_conf < 45.0:
-        for rot_deg, rot_code in [
-            (90, cv2.ROTATE_90_CLOCKWISE),
-            (180, cv2.ROTATE_180),
-            (270, cv2.ROTATE_90_COUNTERCLOCKWISE),
-        ]:
-            cand_img = cv2.rotate(bgr, rot_code)
-            _, c_raw, c_lines, c_conf, c_count = _run_ocr_engine(cand_img, image_rec.image_id, image_rec.side)
-            if (c_count > word_count and c_conf >= mean_conf) or (c_conf > mean_conf + 12.0 and c_count >= 2):
-                best_rot = rot_deg
-                raw_text, lines, mean_conf, word_count = c_raw, c_lines, c_conf, c_count
-                best_img = cand_img
+def _box_overlap_ratio(a: List[int], b: List[int]) -> float:
+    ax1, ay1, ax2, ay2 = a
+    bx1, by1, bx2, by2 = b
+    ix1, iy1 = max(ax1, bx1), max(ay1, by1)
+    ix2, iy2 = min(ax2, bx2), min(ay2, by2)
+    if ix2 <= ix1 or iy2 <= iy1:
+        return 0.0
+    inter = float((ix2 - ix1) * (iy2 - iy1))
+    area_a = float(max(1, (ax2 - ax1) * (ay2 - ay1)))
+    area_b = float(max(1, (bx2 - bx1) * (by2 - by1)))
+    return inter / min(area_a, area_b)
+
+
+def _box_iou(a: List[int], b: List[int]) -> float:
+    ax1, ay1, ax2, ay2 = a
+    bx1, by1, bx2, by2 = b
+    ix1, iy1 = max(ax1, bx1), max(ay1, by1)
+    ix2, iy2 = min(ax2, bx2), min(ay2, by2)
+    if ix2 <= ix1 or iy2 <= iy1:
+        return 0.0
+    inter = float((ix2 - ix1) * (iy2 - iy1))
+    area_a = float(max(1, (ax2 - ax1) * (ay2 - ay1)))
+    area_b = float(max(1, (bx2 - bx1) * (by2 - by1)))
+    return inter / max(1.0, area_a + area_b - inter)
+
+
+def _has_consumer_care_phone(text: str) -> bool:
+    return bool(
+        re.search(
+            r"(?:1800[\s\-]?\d{2,4}[\s\-]?\d{2,5}|\+?91[\s\-]?[6-9]\d{4}[\s\-]?\d{5}|\b[6-9]\d{9}\b)",
+            text,
+        )
+    )
+
+
+def _has_party_or_pin(text: str) -> bool:
+    return bool(
+        re.search(
+            r"(?:mfd|mfg|mkt|nikt|manufactured|marketed|packed|imported|pvt\.?\s*ltd|limited|indialtd)\b",
+            text,
+            re.I,
+        )
+    ) and bool(re.search(r"\b[1-9]\d{2}\s?\d{3}\b", text))
+
+
+def _has_consumer_care_cue(text: str) -> bool:
+    return bool(
+        re.search(
+            r"(?:1800[\s\-]?\d{2,4}|[\w.\-]+@[\w.\-]+\.\w+|\+?91[\s\-]?[6-9]\d{9}|consumer\s*care|customer\s*care)",
+            text,
+            re.I,
+        )
+    )
+
+
+def _has_statutory_values(text: str) -> bool:
+    has_mrp_val = bool(
+        re.search(r"(?:mrp|max\.?\s*retail|₹|rs\.?|r5\.?|inr|r[ae]?\s*\d{2,5}\s*/-)[^0-9]{0,20}\d+|\b[1-9]\d{0,4}\s*/-", text, re.I)
+    )
+    has_nq_val = bool(
+        re.search(r"(?:net\s*(?:wt|qty|quantity|weight|vol)[^0-9]{0,20}\d|\b\d+(?:\.\d+)?\s*(?:kg|g|gm|ml|l)\b)", text, re.I)
+    )
+    has_date_val = bool(
+        re.search(
+            r"\b(?:0?[1-9]|1[0-2])\s*[/\-]\s*20\d{2}\b"
+            r"|\b(?:0?[1-9]|[12]\d|3[01])\s*[/\-:]\s*(?:0?[1-9]|1[0-2])\s*[/\-:]\s*\d{2,4}\b"
+            r"|(?:jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)[a-z]*[\s,\-']*20\d{2}",
+            text,
+            re.I,
+        )
+    )
+    return has_mrp_val and has_nq_val and has_date_val
+
+
+_ORIENTATION_VOCAB_RE = __import__("re").compile(
+    r"\b(?:net|weight|wt|qty|quantity|mrp|incl|all|taxes|unit|sale|price|"
+    r"batch|lot|date|mfg|pkd|packed|best|before|months|years|expiry|use|"
+    r"manufactured|marketed|imported|by|india|product|ingredients|"
+    r"nutrition|nutritional|information|protein|energy|carbohydrate|fat|"
+    r"sodium|sugar|customer|consumer|care|complaints|feedback|queries|"
+    r"contact|email|store|cool|dry|place|pvt|ltd|limited|private|gram|"
+    r"kcal|fssai|rs|inr)\b",
+    __import__("re").I,
+)
+
+
+def _score_orientation_candidate(
+    raw_text: str,
+    lines: List[OCRLineBlock],
+    mean_conf: float,
+    word_count: int,
+) -> float:
+    """Score uprightness & readability of an OCR pass without favoring upside-down merged text."""
+    import re
+    if not lines or word_count == 0:
+        return 0.0
+    horiz_count = sum(1 for ln in lines if (ln.bbox[2] - ln.bbox[0]) >= (ln.bbox[3] - ln.bbox[1]))
+    horiz_ratio = horiz_count / max(len(lines), 1)
+    anchor_hits = len(_ORIENTATION_VOCAB_RE.findall(raw_text or ""))
+    spaced_words = len(re.findall(r"\b[a-zA-Z]{2,14}\b", raw_text or ""))
+    long_blobs = sum(1 for _ in re.findall(r"[A-Za-z]{16,}", raw_text or ""))
+    horiz_w = 120.0 if word_count >= 8 else 35.0
+    return (
+        horiz_ratio * horiz_w
+        + mean_conf * 0.55
+        + min(word_count, 180) * 0.40
+        + min(anchor_hits, 45) * 2.5
+        + min(spaced_words, 100) * 0.35
+        - long_blobs * 4.0
+    )
+
+
+def _sort_lines_visual_order(lines: List[OCRLineBlock]) -> List[OCRLineBlock]:
+    """Order OCR blocks left-to-right within aligned horizontal rows, then top-to-bottom."""
+    if not lines:
+        return []
+    heights = sorted(max(8, ln.bbox[3] - ln.bbox[1]) for ln in lines)
+    med_h = heights[len(heights) // 2]
+    row_tol = max(10, int(med_h * 0.45))
+
+    rows: List[Tuple[float, List[OCRLineBlock]]] = []
+    for ln in sorted(lines, key=lambda item: ((item.bbox[1] + item.bbox[3]) * 0.5, item.bbox[0])):
+        yc = (ln.bbox[1] + ln.bbox[3]) * 0.5
+        placed = False
+        for idx, (row_y, row_items) in enumerate(rows):
+            if abs(yc - row_y) <= row_tol:
+                row_items.append(ln)
+                rows[idx] = (sum((x.bbox[1] + x.bbox[3]) * 0.5 for x in row_items) / len(row_items), row_items)
+                placed = True
+                break
+        if not placed:
+            rows.append((yc, [ln]))
+
+    ordered: List[OCRLineBlock] = []
+    for _, row_items in sorted(rows, key=lambda r: r[0]):
+        row_items.sort(key=lambda item: item.bbox[0])
+        ordered.extend(row_items)
+    return ordered
+
+
+def _rescue_statutory_panel_crops(
+    best_img: np.ndarray,
+    existing_lines: List[OCRLineBlock],
+    image_id: str,
+    side: PackageSide,
+) -> Tuple[List[OCRLineBlock], set[str]]:
+    """
+    Crop & upscale (2.5x) compact statutory value panels (Net Weight / MRP / Unit Price / Batch / Date)
+    to recover stamped or tight dot-matrix tokens (e.g. '0.79/G', '02/06/23', split 'RS. 199/-')
+    without inflating OCR confidence scores.
+    """
+    import re
+    if side not in (PackageSide.BACK, PackageSide.SIDE) or not existing_lines:
+        return [], set()
+
+    bh, bw = best_img.shape[:2]
+    if bh < 300 or bw < 300 or max(bh, bw) > 2800:
+        return [], set()
+
+    anchor_re = re.compile(
+        r"(?:net\s*(?:wt|weight|qty|quantity)|mrp|incl\.?\s*of\s*all\s*tax|unit\s*sale\s*price|"
+        r"batch\s*no|lot\s*no|date\s*of\s*mfg|mfg\.?\s*date|pkd|best\s*before)",
+        re.I,
+    )
+    existing_joined = "\n".join(ln.text for ln in existing_lines)
+    has_mashed_party = bool(re.search(r"[A-Za-z]{14,}", existing_joined))
+    party_anchor_re = re.compile(r"(?:mfg|mkt|mfd|manufactured|packed).{0,8}by", re.I)
+    anchor_lines = [
+        ln for ln in existing_lines
+        if anchor_re.search(ln.text) or (has_mashed_party and party_anchor_re.search(ln.text))
+    ]
+    if not anchor_lines:
+        return [], set()
+
+    # Group contiguous anchor lines into up to 2 compact label-panel bounding regions
+    anchor_lines.sort(key=lambda ln: ln.bbox[1])
+    clusters: List[List[OCRLineBlock]] = []
+    for ln in anchor_lines:
+        if not clusters or ln.bbox[1] - clusters[-1][-1].bbox[3] > min(110, max(55, int(bh * 0.06))):
+            clusters.append([ln])
+        else:
+            clusters[-1].append(ln)
+
+    rescued: List[OCRLineBlock] = []
+    replaced_ids: set[str] = set()
+    for cluster in clusters[:2]:
+        y0 = max(0, min(ln.bbox[1] for ln in cluster) - 25)
+        y1 = min(bh, max(ln.bbox[3] for ln in cluster) + 45)
+        x_min = min(ln.bbox[0] for ln in cluster)
+        x_max = max(ln.bbox[2] for ln in cluster)
+        panel_w = max(200, x_max - x_min)
+        x0 = max(0, x_min - 20)
+        x1 = min(bw, max(x_max + max(160, int(panel_w * 0.85)), int(x0 + panel_w * 1.45)))
+        crop = best_img[y0:y1, x0:x1]
+        ch, cw = crop.shape[:2]
+        if ch < 40 or cw < 80:
+            continue
+        zoom = min(2.4, 1850.0 / float(max(ch, cw))) if max(ch, cw) > 650 else 2.4
+        zoom = max(1.6, zoom)
+        up = cv2.resize(crop, (int(cw * zoom), int(ch * zoom)), interpolation=cv2.INTER_CUBIC)
+        _, _, c_lines, _, _ = _run_ocr_engine(up, image_id, side, box_thresh=0.30, unclip_ratio=1.85, use_cls=False)
+        for cl in c_lines:
+            txt_clean = cl.text.strip()
+            if len(txt_clean) < 2:
+                continue
+            mapped_bbox = [
+                max(0, min(bw - 1, x0 + int(round(cl.bbox[0] / zoom)))),
+                max(0, min(bh - 1, y0 + int(round(cl.bbox[1] / zoom)))),
+                max(1, min(bw, x0 + int(round(cl.bbox[2] / zoom)))),
+                max(1, min(bh, y0 + int(round(cl.bbox[3] / zoom)))),
+            ]
+            mapped_words = [
+                OCRWordBox(
+                    text=w.text,
+                    confidence=w.confidence,
+                    bbox=[
+                        max(0, min(bw - 1, x0 + int(round(w.bbox[0] / zoom)))),
+                        max(0, min(bh - 1, y0 + int(round(w.bbox[1] / zoom)))),
+                        max(1, min(bw, x0 + int(round(w.bbox[2] / zoom)))),
+                        max(1, min(bh, y0 + int(round(w.bbox[3] / zoom)))),
+                    ],
+                )
+                for w in cl.words
+            ]
+
+            overlaps = [(_box_overlap_ratio(mapped_bbox, ex.bbox), ex) for ex in existing_lines if ex.line_id not in replaced_ids]
+            max_ov, max_ex = max(overlaps, key=lambda t: t[0], default=(0.0, None))
+            # If zoomed ROI cleanly splits or adds trailing numeric/date/unit characters
+            if max_ov >= 0.40 and max_ex is not None:
+                ex_txt = max_ex.text.strip()
+                if txt_clean.lower() == ex_txt.lower():
+                    continue
+                if not any(c.isdigit() for c in txt_clean) and not any(c.isdigit() for c in ex_txt):
+                    continue
+                is_better_slash_or_unit = (
+                    ("/" in txt_clean and "/" not in ex_txt and bool(re.search(r"\d", txt_clean)))
+                    or (bool(re.search(r"\d\s*/\s*[a-zA-Z]+", txt_clean)) and txt_clean.lower() != ex_txt.lower() and len(txt_clean) >= len(ex_txt))
+                    or (len(txt_clean) >= len(ex_txt) + 3 and cl.confidence >= max(65.0, max_ex.confidence - 6.0))
+                )
+                # Keep split standalone price/code tokens alongside merged label lines without replacing clean text
+                is_split_subtoken = (
+                    len(txt_clean) + 6 <= len(ex_txt)
+                    and txt_clean.rstrip("/-").lower() not in ("", "axes):", "price")
+                    and bool(re.search(r"(?:₹|rs|r5|\d{2,}|/[a-z])", txt_clean, re.I))
+                )
+                if not (is_better_slash_or_unit or is_split_subtoken):
+                    continue
+                if is_better_slash_or_unit and not is_split_subtoken and "/" in txt_clean and len(txt_clean) <= len(ex_txt) + 2:
+                    replaced_ids.add(max_ex.line_id)
+            if any(_box_overlap_ratio(mapped_bbox, ad.bbox) >= 0.55 and ad.text.lower() == txt_clean.lower() for ad in rescued):
+                continue
+            rescued.append(
+                OCRLineBlock(
+                    line_id=cl.line_id,
+                    image_id=image_id,
+                    side=side,
+                    text=txt_clean,
+                    confidence=cl.confidence,
+                    bbox=mapped_bbox,
+                    words=mapped_words,
+                )
+            )
+    return rescued, replaced_ids
+
+
+def _rescue_small_print_bands(
+    best_img: np.ndarray,
+    existing_lines: List[OCRLineBlock],
+    image_id: str,
+    side: PackageSide,
+) -> Tuple[List[OCRLineBlock], set[str]]:
+    """Run targeted OCR on top/bottom bands (address/consumer care & MRP/NetQty/date) when statutory cues are missing."""
+    bh, bw = best_img.shape[:2]
+    if bh < 350 or bw < 350 or max(bh, bw) > 2600:
+        return [], set()
+
+    raw_joined = "\n".join(ln.text for ln in existing_lines)
+    need_top = (not _has_party_or_pin(raw_joined)) or (not _has_consumer_care_cue(raw_joined))
+    need_bot = (not _has_statutory_values(raw_joined)) or (not _has_consumer_care_phone(raw_joined))
+
+    bands: List[Tuple[int, int]] = []
+    if need_top:
+        bands.append((0, int(bh * 0.50)))
+    if need_bot:
+        bands.append((int(bh * 0.45) if not _has_consumer_care_phone(raw_joined) else int(bh * 0.60), bh))
+    if not bands:
+        return [], set()
+
+    zoom = 1.35 if max(bh, bw) < 1600 else 1.0
+    rescued: List[OCRLineBlock] = []
+    replaced_ids: set[str] = set()
+
+    def _run_band(band: Tuple[int, int]):
+        y0, y1 = band
+        crop = best_img[y0:y1, 0:bw]
+        ch, cw = crop.shape[:2]
+        if ch < 100 or cw < 120:
+            return y0, []
+        up = cv2.resize(crop, (int(cw * zoom), int(ch * zoom)), interpolation=cv2.INTER_CUBIC) if zoom > 1.05 else crop
+        _, _, b_lines, _, _ = _run_ocr_engine(up, image_id, side, box_thresh=0.28, unclip_ratio=1.85, use_cls=False)
+        return y0, b_lines
+
+    from concurrent.futures import ThreadPoolExecutor
+
+    if len(bands) > 1:
+        with ThreadPoolExecutor(max_workers=2) as pool:
+            band_results = list(pool.map(_run_band, bands))
+    else:
+        band_results = [_run_band(bands[0])]
+
+    for y0, b_lines in band_results:
+        for bl in b_lines:
+            txt_clean = bl.text.strip()
+            if len(txt_clean) < 3:
+                continue
+            mapped_bbox = [
+                max(0, min(bw - 1, int(round(bl.bbox[0] / zoom)))),
+                max(0, min(bh - 1, y0 + int(round(bl.bbox[1] / zoom)))),
+                max(1, min(bw, int(round(bl.bbox[2] / zoom)))),
+                max(1, min(bh, y0 + int(round(bl.bbox[3] / zoom)))),
+            ]
+            mapped_words = [
+                OCRWordBox(
+                    text=w.text,
+                    confidence=w.confidence,
+                    bbox=[
+                        max(0, min(bw - 1, int(round(w.bbox[0] / zoom)))),
+                        max(0, min(bh - 1, y0 + int(round(w.bbox[1] / zoom)))),
+                        max(1, min(bw, int(round(w.bbox[2] / zoom)))),
+                        max(1, min(bh, y0 + int(round(w.bbox[3] / zoom)))),
+                    ],
+                )
+                for w in bl.words
+            ]
+            overlaps = [(_box_overlap_ratio(mapped_bbox, ex.bbox), ex) for ex in existing_lines if ex.line_id not in replaced_ids]
+            max_ov, max_ex = max(overlaps, key=lambda t: t[0], default=(0.0, None))
+            if max_ov >= 0.40 and max_ex is not None:
+                better_read = (
+                    len(txt_clean) >= len(max_ex.text.strip()) + 4
+                    and bl.confidence >= max(65.0, max_ex.confidence - 4.0)
+                ) or (bl.confidence >= max_ex.confidence + 10.0 and len(txt_clean) >= len(max_ex.text.strip()))
+                if not better_read:
+                    continue
+                replaced_ids.add(max_ex.line_id)
+            if any(_box_overlap_ratio(mapped_bbox, ad.bbox) >= 0.45 for ad in rescued):
+                continue
+            rescued.append(
+                OCRLineBlock(
+                    line_id=bl.line_id,
+                    image_id=image_id,
+                    side=side,
+                    text=txt_clean,
+                    confidence=bl.confidence,
+                    bbox=mapped_bbox,
+                    words=mapped_words,
+                )
+            )
+    return rescued, replaced_ids
+
+
+def _finalize_image_ocr_result(
+    image_rec: ScanImageRecord,
+    best_img: np.ndarray,
+    best_rot: int,
+    engine_name: str,
+    lines: List[OCRLineBlock],
+    capabilities: Dict[str, Any],
+    retry_variants_used: List[str],
+    merged_ortho: bool,
+    ocr_duration_ms: float,
+) -> ImageOCRResult:
+    lines = _sort_lines_visual_order(lines)
+    for idx_re, ln in enumerate(lines, start=1):
+        ln.line_id = f"{image_rec.image_id}-L{idx_re:03d}"
+    raw_text = "\n".join(ln.text for ln in lines)
+    word_count = sum(len(ln.text.split()) for ln in lines)
+    total_wt = sum(max(1, len(ln.text)) for ln in lines) or 1
+    mean_conf = round(sum(ln.confidence * max(1, len(ln.text)) for ln in lines) / total_wt, 2) if lines else 0.0
 
     h, w = best_img.shape[:2]
     orig_w = image_rec.quality.original_width_px
@@ -212,7 +835,12 @@ def extract_ocr_for_image(image_rec: ScanImageRecord) -> ImageOCRResult:
         )
     if best_rot != 0:
         warnings.append(f"Image required {best_rot}° rotation during OCR orientation recovery.")
+    if merged_ortho:
+        warnings.append("Recovered additional vertical/rotated label text via orthogonal/targeted OCR pass.")
+    if retry_variants_used:
+        warnings.append(f"Applied OpenCV OCR enhancement retry variant(s): {', '.join(retry_variants_used)}.")
 
+    script_summary = analyze_script_coverage(lines, capabilities)
     return ImageOCRResult(
         image_id=image_rec.image_id,
         side=image_rec.side,
@@ -225,4 +853,345 @@ def extract_ocr_for_image(image_rec: ScanImageRecord) -> ImageOCRResult:
         raw_full_text=raw_text,
         lines=lines,
         warnings=warnings,
+        ocr_duration_ms=round(ocr_duration_ms, 1),
+        script_summary=script_summary,
+        ocr_engine_capabilities=capabilities,
+        retry_variants_used=retry_variants_used,
     )
+
+
+_RESCUE_PARTY_PIN_RE = re.compile(r"(?:pvt\.?\s*ltd|private\s*limited|indialtd|\bindia\s*ltd|\b[1-9]\d{5}\b)", re.I)
+
+
+def _merge_rescued_lines(
+    existing_lines: List[OCRLineBlock],
+    new_lines: List[OCRLineBlock],
+    replaced_ids: set[str],
+) -> List[OCRLineBlock]:
+    merged = [ln for ln in existing_lines if ln.line_id not in replaced_ids]
+    for nl in new_lines:
+        nl_txt = nl.text.strip()
+        overlaps = [(_box_iou(nl.bbox, ex.bbox), _box_overlap_ratio(nl.bbox, ex.bbox), ex) for ex in merged]
+        # Only treat two boxes as duplicates when true IoU >= 0.35 or high containment (skip subtoken fraction lines like '0.79/G')
+        dup_cands = [
+            (iou, ov, ex)
+            for iou, ov, ex in overlaps
+            if iou >= 0.35 or (ov >= 0.72 and not ("/" in nl_txt and "/" not in ex.text))
+        ]
+        if dup_cands:
+            _, _, max_ex = max(dup_cands, key=lambda t: (t[0], t[1]))
+            ex_txt = max_ex.text.strip()
+            nl_has_reg = bool(_DEVANAGARI_RE.search(nl_txt) or _TELUGU_RE.search(nl_txt))
+            ex_has_reg = bool(_DEVANAGARI_RE.search(ex_txt) or _TELUGU_RE.search(ex_txt))
+            better = (
+                len(nl_txt) >= len(ex_txt) + 3 and nl.confidence >= max(62.0, max_ex.confidence - 5.0)
+            ) or (
+                any(c.isdigit() for c in nl_txt) and not any(c.isdigit() for c in ex_txt) and nl.confidence >= 65.0
+            ) or (
+                "/" in nl_txt and "/" not in ex_txt and bool(re.search(r"\d", nl_txt)) and nl.confidence >= 62.0
+            ) or (
+                bool(_RESCUE_PARTY_PIN_RE.search(nl_txt)) and not _RESCUE_PARTY_PIN_RE.search(ex_txt) and nl.confidence >= 62.0
+            ) or (
+                nl_has_reg and not ex_has_reg and nl.confidence >= 30.0
+            )
+            if not better:
+                continue
+            merged = [m for m in merged if m.line_id != max_ex.line_id]
+        merged.append(nl)
+    return merged
+
+
+def extract_ocr_stage_a(image_rec: ScanImageRecord) -> ImageOCRResult:
+    """
+    Stage A — Fast Initial OCR Pass (~4-12s/image).
+    Runs single upright PP-OCRv4 inference with orientation check only when sideways/inverted cues appear.
+    """
+    t_start = time.perf_counter()
+    img_path = storage_service.resolve_stored_path(image_rec.preprocessed_rel_path)
+    bgr = cv2.imread(str(img_path))
+    if bgr is None:
+        raise RuntimeError(f"Failed to load preprocessed image at {img_path}")
+
+    capabilities = detect_ocr_engine_capabilities()
+    retry_variants_used: List[str] = []
+    best_rot = 0
+    best_img = bgr
+
+    engine_name, raw_text, lines, mean_conf, word_count = _run_ocr_engine(
+        bgr, image_rec.image_id, image_rec.side, box_thresh=0.33, unclip_ratio=1.75, use_cls=True
+    )
+
+    horiz_count_0 = sum(1 for ln in lines if (ln.bbox[2] - ln.bbox[0]) >= (ln.bbox[3] - ln.bbox[1]))
+    vert_count_0 = sum(1 for ln in lines if (ln.bbox[3] - ln.bbox[1]) > 1.2 * max(1, ln.bbox[2] - ln.bbox[0]))
+    need_orient_probe = (
+        word_count < 8
+        or mean_conf < 60.0
+        or vert_count_0 > max(2, int(horiz_count_0 * 1.25))
+        or (
+            image_rec.side in (PackageSide.BACK, PackageSide.SIDE)
+            and not _has_party_or_pin(raw_text)
+            and vert_count_0 >= max(2, int(horiz_count_0 * 0.45))
+        )
+    )
+    if need_orient_probe:
+        bh0, bw0 = bgr.shape[:2]
+        probe_scale = min(1.0, 960.0 / float(max(bh0, bw0)))
+        probe_0 = (
+            cv2.resize(bgr, (int(bw0 * probe_scale), int(bh0 * probe_scale)), interpolation=cv2.INTER_AREA)
+            if probe_scale < 0.90
+            else bgr
+        )
+        if probe_scale < 0.90:
+            _, p_raw0, p_lines0, p_conf0, p_cnt0 = _run_ocr_engine(probe_0, image_rec.image_id, image_rec.side, use_cls=False)
+            best_score = _score_orientation_candidate(p_raw0, p_lines0, p_conf0, p_cnt0)
+        else:
+            best_score = _score_orientation_candidate(raw_text, lines, mean_conf, word_count)
+            p_raw0, p_cnt0 = raw_text, word_count
+
+        cand_winner_deg = 0
+        cand_winner_code = None
+        for rot_deg, rot_code in [
+            (90, cv2.ROTATE_90_CLOCKWISE),
+            (180, cv2.ROTATE_180),
+            (270, cv2.ROTATE_90_COUNTERCLOCKWISE),
+        ]:
+            cand_probe = cv2.rotate(probe_0, rot_code)
+            _, c_raw, c_lines, c_conf, c_count = _run_ocr_engine(cand_probe, image_rec.image_id, image_rec.side, use_cls=False)
+            cand_score = _score_orientation_candidate(c_raw, c_lines, c_conf, c_count)
+            cand_has_party = (_has_party_or_pin(c_raw) or bool(_RESCUE_PARTY_PIN_RE.search(c_raw))) and not _has_party_or_pin(p_raw0)
+            if (
+                (cand_score > best_score + 6.0 and c_count >= max(2, int(p_cnt0 * 0.6)))
+                or (cand_has_party and c_count >= int(p_cnt0 * 0.75) and c_conf >= 72.0)
+            ):
+                best_score = cand_score
+                cand_winner_deg = rot_deg
+                cand_winner_code = rot_code
+
+        if cand_winner_deg != 0 and cand_winner_code is not None:
+            best_rot = cand_winner_deg
+            best_img = cv2.rotate(bgr, cand_winner_code)
+            _, raw_text, lines, mean_conf, word_count = _run_ocr_engine(best_img, image_rec.image_id, image_rec.side)
+
+    elapsed_ms = (time.perf_counter() - t_start) * 1000.0
+    return _finalize_image_ocr_result(
+        image_rec=image_rec,
+        best_img=best_img,
+        best_rot=best_rot,
+        engine_name=engine_name,
+        lines=lines,
+        capabilities=capabilities,
+        retry_variants_used=retry_variants_used,
+        merged_ortho=False,
+        ocr_duration_ms=elapsed_ms,
+    )
+
+
+def extract_ocr_stage_b_refine(
+    image_rec: ScanImageRecord,
+    stage_a_res: ImageOCRResult,
+    missing_fields: Optional[set[str]] = None,
+) -> ImageOCRResult:
+    """
+    Stage B — Selective Background Refinement.
+    Runs ONLY targeted orthogonal / contrast / ROI rescues for fields still missing or <85% after Stage A.
+    """
+    t_start = time.perf_counter()
+    img_path = storage_service.resolve_stored_path(image_rec.preprocessed_rel_path)
+    bgr = cv2.imread(str(img_path))
+    if bgr is None:
+        return stage_a_res
+
+    best_rot = stage_a_res.applied_rotation_deg
+    if best_rot == 90:
+        best_img = cv2.rotate(bgr, cv2.ROTATE_90_CLOCKWISE)
+    elif best_rot == 180:
+        best_img = cv2.rotate(bgr, cv2.ROTATE_180)
+    elif best_rot == 270:
+        best_img = cv2.rotate(bgr, cv2.ROTATE_90_COUNTERCLOCKWISE)
+    else:
+        best_img = bgr
+
+    lines = list(stage_a_res.lines)
+    raw_text = stage_a_res.raw_full_text
+    word_count = stage_a_res.word_count
+    mean_conf = stage_a_res.mean_confidence
+    retry_variants_used = list(stage_a_res.retry_variants_used)
+    merged_ortho = False
+
+    # 1. Very low yield / glared / translucent bottle -> run compact contrast variants (max 2)
+    if word_count < 8 or mean_conf < 65.0:
+        for var_name, var_bgr in build_ocr_retry_variants(best_img)[:2]:
+            _, v_raw, v_lines, v_conf, v_cnt = _run_ocr_engine(
+                var_bgr, image_rec.image_id, image_rec.side, box_thresh=0.28, unclip_ratio=1.85
+            )
+            if (v_cnt > word_count + 2 or len(v_raw) > len(raw_text) + 12) and v_conf >= max(50.0, mean_conf - 6.0):
+                lines = _merge_rescued_lines(lines, v_lines, set())
+                raw_text = "\n".join(ln.text for ln in lines)
+                word_count = sum(len(ln.text.split()) for ln in lines)
+                retry_variants_used.append(var_name)
+                if word_count >= 14 and v_conf >= 75.0:
+                    break
+
+    # 2. Front corner/badge price & net-qty rescue when missing on FRONT
+    if image_rec.side == PackageSide.FRONT and (missing_fields is None or ("mrp" in missing_fields or "net_quantity" in missing_fields)):
+        bh, bw = best_img.shape[:2]
+        if bh >= 240 and bw >= 240:
+            # Top 34% green-channel pass recovers colored promo price badges (e.g. red ₹10 on yellow)
+            top_strip = best_img[: int(bh * 0.36), :]
+            g_strip = cv2.cvtColor(cv2.createCLAHE(clipLimit=2.0, tileGridSize=(8, 8)).apply(top_strip[:, :, 1]), cv2.COLOR_GRAY2BGR)
+            _, _, t_lines, _, _ = _run_ocr_engine(g_strip, image_rec.image_id, image_rec.side, box_thresh=0.28, unclip_ratio=1.90, use_cls=False)
+            if t_lines:
+                lines = _merge_rescued_lines(lines, t_lines, set())
+                retry_variants_used.append("front_badge_green_clahe")
+
+    # 3. Selective orthogonal (90° only unless vertical-heavy) & ROI/band rescue ONLY on BACK/SIDE when fields missing
+    if image_rec.side in (PackageSide.BACK, PackageSide.SIDE):
+        vertical_boxes = sum(1 for ln in lines if (ln.bbox[3] - ln.bbox[1]) > 1.3 * max(1, ln.bbox[2] - ln.bbox[0]))
+        need_ortho = (vertical_boxes >= 2 and best_rot == 0) or (
+            best_rot == 0 and word_count < 16 and (not _has_statutory_values(raw_text) or not _has_party_or_pin(raw_text))
+        )
+        if need_ortho:
+            rot_img = cv2.rotate(best_img, cv2.ROTATE_90_CLOCKWISE)
+            rh, rw = rot_img.shape[:2]
+            _, _, r_lines, _, _ = _run_ocr_engine(rot_img, image_rec.image_id, image_rec.side, box_thresh=0.32, unclip_ratio=1.80)
+            added: List[OCRLineBlock] = []
+            for rl in r_lines:
+                if len(rl.text.strip()) < 2:
+                    continue
+                mapped_bbox = _rotate_bbox_back_to_zero(rl.bbox, rw, rh, 90)
+                mapped_words = [
+                    OCRWordBox(text=w.text, confidence=w.confidence, bbox=_rotate_bbox_back_to_zero(w.bbox, rw, rh, 90))
+                    for w in rl.words
+                ]
+                added.append(
+                    OCRLineBlock(
+                        line_id=rl.line_id,
+                        image_id=image_rec.image_id,
+                        side=image_rec.side,
+                        text=rl.text,
+                        confidence=rl.confidence,
+                        bbox=mapped_bbox,
+                        words=mapped_words,
+                    )
+                )
+            if added:
+                lines = _merge_rescued_lines(lines, added, set())
+                raw_text = "\n".join(ln.text for ln in lines)
+                merged_ortho = True
+
+        # Statutory panel crops when stamped values exist alongside anchors
+        panel_lines, panel_replaced = _rescue_statutory_panel_crops(best_img, lines, image_rec.image_id, image_rec.side)
+        if panel_lines:
+            lines = _merge_rescued_lines(lines, panel_lines, panel_replaced)
+            raw_text = "\n".join(ln.text for ln in lines)
+
+        # Targeted top/bottom band rescue ONLY if party/PIN, consumer care/phone, or statutory values are still incomplete
+        if (
+            (not _has_party_or_pin(raw_text))
+            or (not _has_consumer_care_cue(raw_text))
+            or (not _has_consumer_care_phone(raw_text))
+            or (not _has_statutory_values(raw_text))
+        ):
+            band_lines, band_replaced = _rescue_small_print_bands(best_img, lines, image_rec.image_id, image_rec.side)
+            if band_lines:
+                lines = _merge_rescued_lines(lines, band_lines, band_replaced)
+                raw_text = "\n".join(ln.text for ln in lines)
+                merged_ortho = True
+
+        # Un-CLAHE'd cropped pass on BACK ONLY when party/PIN is still missing (recovers white-on-color badges like Dabur)
+        if image_rec.side == PackageSide.BACK and not _has_party_or_pin(raw_text) and image_rec.cropped_rel_path:
+            try:
+                crop_path = storage_service.resolve_stored_path(image_rec.cropped_rel_path)
+                crop_bgr = cv2.imread(str(crop_path)) if crop_path.exists() else None
+                if crop_bgr is not None:
+                    if crop_bgr.shape[:2] != bgr.shape[:2]:
+                        crop_bgr = cv2.resize(crop_bgr, (bgr.shape[1], bgr.shape[0]), interpolation=cv2.INTER_AREA)
+                    if best_rot == 90:
+                        crop_bgr = cv2.rotate(crop_bgr, cv2.ROTATE_90_CLOCKWISE)
+                    elif best_rot == 180:
+                        crop_bgr = cv2.rotate(crop_bgr, cv2.ROTATE_180)
+                    elif best_rot == 270:
+                        crop_bgr = cv2.rotate(crop_bgr, cv2.ROTATE_90_COUNTERCLOCKWISE)
+                    _, _, c_lines, _, _ = _run_ocr_engine(
+                        crop_bgr, image_rec.image_id, image_rec.side, box_thresh=0.32, unclip_ratio=1.75, use_cls=False
+                    )
+                    if c_lines:
+                        lines = _merge_rescued_lines(lines, c_lines, set())
+                        raw_text = "\n".join(ln.text for ln in lines)
+                        retry_variants_used.append("unenhanced_crop_party_rescue")
+            except Exception:
+                pass
+
+    stage_b_ms = (time.perf_counter() - t_start) * 1000.0
+    total_ms = float(stage_a_res.ocr_duration_ms or 0.0) + stage_b_ms
+    return _finalize_image_ocr_result(
+        image_rec=image_rec,
+        best_img=best_img,
+        best_rot=best_rot,
+        engine_name=stage_a_res.ocr_engine,
+        lines=lines,
+        capabilities=stage_a_res.ocr_engine_capabilities,
+        retry_variants_used=list(dict.fromkeys(retry_variants_used)),
+        merged_ortho=merged_ortho,
+        ocr_duration_ms=total_ms,
+    )
+
+
+def extract_ocr_multilingual(
+    image_rec: ScanImageRecord,
+    languages: Tuple[str, ...] = ("hi", "te"),
+) -> ImageOCRResult:
+    """Run local multilingual OCR combining RapidOCR (Latin/digits) with EasyOCR Hindi Devanagari & Telugu."""
+    t_start = time.perf_counter()
+    base = extract_ocr_stage_a(image_rec)
+    img_path = storage_service.resolve_stored_path(image_rec.preprocessed_rel_path)
+    bgr = cv2.imread(str(img_path))
+    if bgr is None:
+        return base
+
+    best_rot = base.applied_rotation_deg
+    if best_rot == 90:
+        best_img = cv2.rotate(bgr, cv2.ROTATE_90_CLOCKWISE)
+    elif best_rot == 180:
+        best_img = cv2.rotate(bgr, cv2.ROTATE_180)
+    elif best_rot == 270:
+        best_img = cv2.rotate(bgr, cv2.ROTATE_90_COUNTERCLOCKWISE)
+    else:
+        best_img = bgr
+
+    lines = list(base.lines)
+    variants = list(base.retry_variants_used)
+    caps = detect_ocr_engine_capabilities()
+    if caps.get("easyocr_installed"):
+        reader_pairs: List[Tuple[str, ...]] = []
+        if "hi" in languages:
+            reader_pairs.append(("hi", "en"))
+        if "te" in languages:
+            reader_pairs.append(("te", "en"))
+        for pair in reader_pairs:
+            _, ml_lines, _, _ = _run_easyocr_multilingual(best_img, pair, image_rec.image_id, image_rec.side)
+            if ml_lines:
+                lines = _merge_rescued_lines(lines, ml_lines, set())
+                variants.append(f"easyocr_{'_'.join(pair)}")
+
+    elapsed_ms = float(base.ocr_duration_ms or 0.0) + (time.perf_counter() - t_start) * 1000.0
+    return _finalize_image_ocr_result(
+        image_rec=image_rec,
+        best_img=best_img,
+        best_rot=best_rot,
+        engine_name=f"{base.ocr_engine} + EasyOCR ({','.join(languages)}+en)",
+        lines=lines,
+        capabilities=caps,
+        retry_variants_used=list(dict.fromkeys(variants)),
+        merged_ortho=False,
+        ocr_duration_ms=elapsed_ms,
+    )
+
+
+def extract_ocr_for_image(image_rec: ScanImageRecord) -> ImageOCRResult:
+    """Run full local Stage A + Stage B OCR for a single preprocessed image."""
+    stage_a = extract_ocr_stage_a(image_rec)
+    return extract_ocr_stage_b_refine(image_rec, stage_a)
+
+
+_DEFAULT_EXTRACT_OCR = extract_ocr_for_image

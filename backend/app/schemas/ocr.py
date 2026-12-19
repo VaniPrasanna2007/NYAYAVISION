@@ -1,9 +1,10 @@
-from datetime import datetime
 from enum import Enum
-from typing import Dict, List, Optional
+from typing import Any, Dict, List, Optional
 from pydantic import BaseModel, Field
 
-from app.schemas.inspection import PackageSide
+from app.core.datetime_utils import UTCDateTime
+
+from app.schemas.inspection import PackageSide, ProcessingTimings
 
 
 class FieldExtractionStatus(str, Enum):
@@ -12,6 +13,24 @@ class FieldExtractionStatus(str, Enum):
     NEEDS_MANUAL_REVIEW = "NEEDS_MANUAL_REVIEW"
     UNREADABLE = "UNREADABLE"
     NOT_FOUND = "NOT_FOUND"
+
+
+class R1DeclarationStatus(str, Enum):
+    DETECTED = "DETECTED"
+    NOT_DETECTED = "NOT_DETECTED"
+    NOT_APPLICABLE = "NOT_APPLICABLE"
+    EVIDENCE_INSUFFICIENT = "EVIDENCE_INSUFFICIENT"
+    UNREADABLE = "UNREADABLE"
+    CONFLICT = "CONFLICT"
+    MANUAL_CHECK = "MANUAL_CHECK"
+
+
+class ScriptDetectionSummary(BaseModel):
+    dominant_script: str = "latin"  # latin | devanagari | telugu | mixed | unknown
+    scripts_found: List[str] = Field(default_factory=list)
+    non_latin_detected: bool = False
+    language_support_status: str = "supported"  # supported | partial_latin_only | missing_hindi_telugu_models
+    limitations_note: Optional[str] = None
 
 
 class OCRWordBox(BaseModel):
@@ -43,6 +62,10 @@ class ImageOCRResult(BaseModel):
     raw_full_text: str
     lines: List[OCRLineBlock] = Field(default_factory=list)
     warnings: List[str] = Field(default_factory=list)
+    ocr_duration_ms: float = 0.0
+    script_summary: Optional[ScriptDetectionSummary] = None
+    ocr_engine_capabilities: Dict[str, Any] = Field(default_factory=dict)
+    retry_variants_used: List[str] = Field(default_factory=list)
 
 
 class DeclarationOccurrence(BaseModel):
@@ -72,6 +95,10 @@ class ExtractedDeclaration(BaseModel):
     review_reason: Optional[str] = None
     occurrences: List[DeclarationOccurrence] = Field(default_factory=list)
     meta: Dict[str, str] = Field(default_factory=dict)
+    subfields: Dict[str, str] = Field(default_factory=dict)
+    r1_status: Optional[R1DeclarationStatus] = None
+    extraction_method: Optional[str] = None
+    extracted_at: Optional[UTCDateTime] = None
 
 
 class CorrectedDeclaration(BaseModel):
@@ -80,7 +107,7 @@ class CorrectedDeclaration(BaseModel):
     correction_reason: str
     previous_ocr_value: Optional[str] = None
     corrected_by: str
-    corrected_at: datetime
+    corrected_at: UTCDateTime
 
 
 class CorrectionHistoryItem(BaseModel):
@@ -89,7 +116,7 @@ class CorrectionHistoryItem(BaseModel):
     new_value: str
     correction_reason: str
     corrected_by: str
-    corrected_at: datetime
+    corrected_at: UTCDateTime
 
 
 class DeclarationCorrectionEntry(BaseModel):
@@ -110,10 +137,12 @@ class ScanOCRResponse(BaseModel):
         "Extracted or corrected values must still be evaluated against the Legal Metrology Knowledge Base."
     )
     ocr_engine: str
-    ran_at: datetime
+    ran_at: UTCDateTime
     per_image_ocr: List[ImageOCRResult] = Field(default_factory=list)
     extracted_declarations: Dict[str, ExtractedDeclaration] = Field(default_factory=dict)
     corrected_declarations: Dict[str, CorrectedDeclaration] = Field(default_factory=dict)
     correction_history: List[CorrectionHistoryItem] = Field(default_factory=list)
     conflicts_count: int = 0
     manual_review_count: int = 0
+    processing_timings: Optional[ProcessingTimings] = None
+    ocr_engine_capabilities: Dict[str, Any] = Field(default_factory=dict)

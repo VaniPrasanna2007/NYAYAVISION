@@ -27,6 +27,8 @@ from reportlab.platypus import (
     TableStyle,
 )
 
+from app.core.categories import get_category_label
+from app.core.datetime_utils import format_ist_datetime
 from app.schemas.auth import UserPublic
 from app.schemas.report import (
     GeneratedReportRecord,
@@ -35,7 +37,7 @@ from app.schemas.report import (
     ScanReportsOverviewResponse,
     SupportingAttachmentRecord,
 )
-from app.services import product_service, rule_kb_service, storage_service
+from app.services import evidence_service, product_service, rule_kb_service, storage_service
 from app.services.evidence_annotator import analyze_font_and_contrast, render_annotated_evidence_images
 
 NAVY_HEX = "#0F1E36"
@@ -106,10 +108,12 @@ def _assemble_report_context(
         "role": "inspector",
     }
 
+    conf_assessment = evidence_service._compute_confidence_assessment(scan_doc, findings).model_dump(mode="json")
+
     return {
         "report_id": report_id,
         "version": version,
-        "generated_at": now.strftime("%Y-%m-%d %H:%M:%S UTC"),
+        "generated_at": format_ist_datetime(now),
         "generated_by": f"{actor_user.full_name} ({actor_user.email}, {actor_user.role.value})",
         "generation_reason": reason,
         "preliminary_status": preliminary_status.value,
@@ -117,7 +121,7 @@ def _assemble_report_context(
         "inspection_id": scan_doc.get("inspection_id") or scan_doc["scan_id"],
         "product_id": scan_doc.get("product_id") or "N/A",
         "rule_set_snapshot_id": scan_doc["rule_set_snapshot_id"],
-        "inspection_date": str(scan_doc.get("inspection_date") or scan_doc["created_at"]),
+        "inspection_date": format_ist_datetime(scan_doc.get("inspection_date") or scan_doc.get("created_at")),
         "inspection_status": scan_doc.get("inspection_status", "OPEN"),
         "inspector": inspector,
         "product_context": scan_doc.get("product_context") or {},
@@ -136,6 +140,7 @@ def _assemble_report_context(
         "pdp_area_cm2": pdp_area,
         "req_min_mm": req_min_mm,
         "font_obs": font_obs,
+        "confidence": conf_assessment,
         "comments": scan_doc.get("inspector_comments") or [],
         "notes": scan_doc.get("inspection_notes") or [],
         "custom_limitations": custom_limitations,
@@ -222,7 +227,7 @@ def _generate_pdf(ctx: Dict[str, Any], out_path: Path) -> None:
 
     # 1. Cover Page
     cover_banner = Table(
-        [[Paragraph("<b><font color='#FFFFFF' size='14'>NYAYA VISION</font></b><br/><font color='#DDB75F' size='9'>Legal Metrology Packaged Commodity Compliance Screening System (SIH26034)</font>", body)]],
+        [[Paragraph("<b><font color='#FFFFFF' size='14'>NYAYA VISION</font></b><br/><font color='#DDB75F' size='9'>Legal Metrology Packaged Commodity Compliance Screening System</font>", body)]],
         colWidths=[7.1 * inch],
     )
     cover_banner.setStyle(TableStyle([
@@ -269,11 +274,31 @@ def _generate_pdf(ctx: Dict[str, Any], out_path: Path) -> None:
     perm_txt = "Yes (Permitted)" if perm_val is True else "No / Unconfirmed" if perm_val is False else "DATA NOT AVAILABLE"
     prod_rows = [
         [Paragraph("<b>Attribute</b>", cell), Paragraph("<b>Value</b>", cell)],
-        [Paragraph("Product / Brand / Category", cell), Paragraph(f"{pc.get('product_name')} | Brand: {pc.get('brand') or 'DATA NOT AVAILABLE'} | Category: {pc.get('category')}", cell)],
+        [Paragraph("Product / Brand / Category", cell), Paragraph(f"{pc.get('product_name')} | Brand: {pc.get('brand') or 'DATA NOT AVAILABLE'} | Category: {get_category_label(pc.get('category'))}", cell)],
+        [
+            Paragraph("Manufacturer / Origin / Lot / Package", cell),
+            Paragraph(
+                f"Mfg/Packer/Importer: {pc.get('manufacturer_or_packer') or 'DATA NOT AVAILABLE'} | "
+                f"Batch/Lot: {pc.get('batch_lot_number') or 'DATA NOT AVAILABLE'} | "
+                f"Country of Origin: {pc.get('country_of_origin') or 'DATA NOT AVAILABLE'} | "
+                f"Package Type: {pc.get('package_type') or 'DATA NOT AVAILABLE'}",
+                cell,
+            ),
+        ],
         [Paragraph("Statutory Scope Flags", cell), Paragraph(f"Imported={pc.get('is_imported')} | Food={pc.get('is_food')} | E-Commerce={pc.get('is_ecommerce')} | Small Pack<=10g/ml={pc.get('is_small_pack')} | Pan Masala={pc.get('is_pan_masala')}", cell)],
         [Paragraph("Calibration Mode", cell), Paragraph(f"Mode={cal.get('mode', 'none')} | PDP Area={ctx['pdp_area_cm2'] or 'DATA NOT AVAILABLE'} cm² | Rule 7 Min={ctx['req_min_mm'] or 'DATA NOT AVAILABLE'} mm", cell)],
         [Paragraph("Image Source & Ownership", cell), Paragraph(f"Source: {prov.get('image_source_type') or 'DATA NOT AVAILABLE'} | Owner: {prov.get('image_owner') or 'DATA NOT AVAILABLE'} | Collected: {prov.get('collection_date') or 'DATA NOT AVAILABLE'}", cell)],
         [Paragraph("Original Source URL & Usage", cell), Paragraph(f"URL: {prov.get('source_url') or 'DATA NOT AVAILABLE'} | Usage Permitted: {perm_txt} | Manually Verified: {'Yes' if prov.get('manually_verified') or ctx['reviewer_confirmed_count'] > 0 else 'No'} (Public images are NOT assumed free to reuse.)", cell)],
+        [
+            Paragraph("Independent Confidence Metrics (Never Combined)", cell),
+            Paragraph(
+                f"A. OCR: {ctx['confidence']['ocr_confidence']['score'] if ctx['confidence']['ocr_confidence']['available'] else 'NOT RUN'}% | "
+                f"B. Evidence: {ctx['confidence']['evidence_confidence']['score'] if ctx['confidence']['evidence_confidence']['available'] else 'N/A'}% | "
+                f"C. Rule Assessment: {ctx['confidence']['rule_assessment_confidence']['score'] if ctx['confidence']['rule_assessment_confidence']['available'] else 'NOT RUN'}% | "
+                f"D. Complaint Evidence: {ctx['confidence']['complaint_evidence_confidence']['explanation']}",
+                cell,
+            ),
+        ],
     ]
     story.append(_pdf_table(prod_rows, [2.1 * inch, 5.0 * inch]))
 
@@ -561,11 +586,25 @@ def _generate_docx(ctx: Dict[str, Any], out_path: Path) -> None:
         doc,
         ["Attribute", "Value"],
         [
-            ["Product / Brand / Category", f"{pc.get('product_name')} | Brand: {pc.get('brand') or 'DATA NOT AVAILABLE'} | Category: {pc.get('category')}"],
+            ["Product / Brand / Category", f"{pc.get('product_name')} | Brand: {pc.get('brand') or 'DATA NOT AVAILABLE'} | Category: {get_category_label(pc.get('category'))}"],
+            [
+                "Manufacturer / Origin / Lot / Package",
+                f"Mfg/Packer/Importer: {pc.get('manufacturer_or_packer') or 'DATA NOT AVAILABLE'} | "
+                f"Batch/Lot: {pc.get('batch_lot_number') or 'DATA NOT AVAILABLE'} | "
+                f"Country of Origin: {pc.get('country_of_origin') or 'DATA NOT AVAILABLE'} | "
+                f"Package Type: {pc.get('package_type') or 'DATA NOT AVAILABLE'}",
+            ],
             ["Applicability Flags", f"Imported={pc.get('is_imported')}, Food={pc.get('is_food')}, E-Commerce={pc.get('is_ecommerce')}, SmallPack={pc.get('is_small_pack')}, PanMasala={pc.get('is_pan_masala')}"],
             ["Calibration", f"Mode={cal.get('mode', 'none')}, PDP Area={ctx['pdp_area_cm2'] or 'DATA NOT AVAILABLE'} cm², Rule 7 Min={ctx['req_min_mm'] or 'DATA NOT AVAILABLE'} mm"],
             ["Image Provenance", f"Source={prov.get('image_source_type') or 'DATA NOT AVAILABLE'}, Owner={prov.get('image_owner') or 'DATA NOT AVAILABLE'}, Collected={prov.get('collection_date') or 'DATA NOT AVAILABLE'}"],
             ["Source URL & Permissions", f"URL={prov.get('source_url') or 'DATA NOT AVAILABLE'}, Usage Permitted={perm_txt}, Manually Verified={'Yes' if prov.get('manually_verified') or ctx['reviewer_confirmed_count'] > 0 else 'No'}"],
+            [
+                "Independent Confidence Metrics",
+                f"A. OCR={ctx['confidence']['ocr_confidence']['score'] if ctx['confidence']['ocr_confidence']['available'] else 'NOT RUN'}% | "
+                f"B. Evidence={ctx['confidence']['evidence_confidence']['score'] if ctx['confidence']['evidence_confidence']['available'] else 'N/A'}% | "
+                f"C. Rule Assessment={ctx['confidence']['rule_assessment_confidence']['score'] if ctx['confidence']['rule_assessment_confidence']['available'] else 'NOT RUN'}% | "
+                f"D. Complaint={ctx['confidence']['complaint_evidence_confidence']['explanation']}",
+            ],
         ],
     )
 
@@ -857,6 +896,7 @@ async def generate_compliance_report(
     await db.inspections.update_one(
         {"scan_id": scan_id},
         {
+            "$set": {"updated_at": now},
             "$push": {
                 "generated_reports": rec_dict,
                 "review_history": {

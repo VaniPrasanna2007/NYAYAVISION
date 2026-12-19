@@ -1,0 +1,1335 @@
+from __future__ import annotations
+
+from datetime import datetime, timezone
+import re
+from typing import Any, Dict, List, Optional, Tuple
+import uuid
+
+from fastapi import HTTPException, UploadFile, status
+from motor.motor_asyncio import AsyncIOMotorDatabase
+
+from app.schemas.sahayak import (
+    AssistantLanguage,
+    SahayakAttachment,
+    SahayakCitation,
+    SahayakConversationDetail,
+    SahayakConversationSummary,
+    SahayakDeclarationFinding,
+    SahayakMessage,
+    SahayakProductAnalysisSummary,
+)
+from app.services import sahayak_rag_service, sahayak_vision_service
+from app.services.sahayak_knowledge_pack import (
+    DOMAIN_OUT_OF_SCOPE,
+    TOPICS,
+    UNSUPPORTED_LANGUAGE_NOTICE,
+    get_topic_by_id,
+)
+
+SUPPORTED_LANGS = {"te", "en", "hi"}
+
+_TENGLISH_WORDS = {
+    "ante", "enti", "entha", "enduku", "ekkada", "ekkuva", "ela", "elaa", "em", "emi", "emiti",
+    "evaru", "evvaru", "ee", "aa", "adhi", "adi", "adhe", "ade", "dani", "daani", "idi", "idhi",
+    "undha", "unda", "undi", "unnayi", "untayi", "unnadi", "ledu", "levu", "kaadu", "kadu",
+    "kavali", "kavala", "cheppu", "cheppandi", "cheyyi", "cheyandi", "cheyyali", "cheyali",
+    "lo", "ni", "nu", "gurinci", "gurinchi", "ardham", "tappu", "sariga", "sarigga",
+    "meeru", "nenu", "mana", "naku", "naaku", "vadavachu", "rayi", "ivvu", "ivvandi",
+    "kuda", "kooda", "inka", "malli", "inkoka", "rendava", "modati", "moodava", "nalugava",
+    "chudu", "chudandi", "chupinchu", "paina", "kindha", "dhara", "baruvu", "tayaru", "gaduvu",
+    "vivaralu", "lopam", "lopaalu", "migilina", "pampandi", "maatrame", "matrame", "tenglish",
+    "telugu",
+}
+
+_TENGLISH_STRONG = {
+    "ante", "enti", "entha", "enduku", "ekkada", "ekkuva", "ela", "elaa", "emiti", "evaru",
+    "evvaru", "adhi", "adhe", "dani", "daani", "undha", "unda", "unnayi", "untayi", "unnadi",
+    "ledu", "levu", "kaadu", "kavali", "cheppu", "cheppandi", "cheyyi", "cheyandi", "cheyyali",
+    "gurinchi", "gurinci", "ardham", "tappu", "sariga", "sarigga", "meeru", "nenu", "naku",
+    "naaku", "vadavachu", "ivvu", "ivvandi", "rendava", "modati", "moodava", "chupinchu",
+    "dhara", "baruvu", "gaduvu", "vivaralu", "lopaalu", "pampandi", "tenglish",
+}
+
+_HINGLISH_WORDS = {
+    "batao", "bataiye", "samjhao", "samjhaiye", "dikhao", "dikhaiye", "matlab", "kya",
+    "hai", "hain", "hoon", "kaise", "kaisa", "kaisi", "kaun", "kahan", "kyun", "kyon",
+    "kitna", "kitni", "kitne", "galat", "sahi", "theek", "nahi", "nhi", "isme", "ismein",
+    "iske", "uske", "baare", "mein", "keemat", "daam", "wazan", "matra", "nirmata", "tarikh",
+    "dukandar", "zyada", "paise", "chahiye", "hota", "hoti", "hote", "yeh", "woh",
+    "ka", "ki", "ke", "ko", "aur", "kuch", "bhi", "sirf", "pehle", "dobara", "doosra",
+    "dusra", "teesra", "iska", "uska", "kamiyan", "hinglish", "hindi",
+}
+
+_HINGLISH_STRONG = {
+    "batao", "bataiye", "samjhao", "samjhaiye", "dikhao", "dikhaiye", "matlab", "kya",
+    "kaise", "kaisa", "kaisi", "kaun", "kahan", "kyun", "kyon", "kitna", "kitni", "kitne",
+    "galat", "nahi", "nhi", "ismein", "isme", "iske", "uske", "baare", "mein", "keemat",
+    "wazan", "matra", "nirmata", "tarikh", "dukandar", "zyada", "paise", "chahiye", "hota",
+    "hoti", "yeh", "woh", "dobara", "doosra", "dusra", "teesra", "kamiyan", "hinglish",
+}
+
+# Preserve backward aliases in case tests or helpers reference them
+_TENGLISH_MARKERS = tuple(_TENGLISH_WORDS)
+_HINGLISH_MARKERS = tuple(_HINGLISH_WORDS)
+
+_UNSUPPORTED_LANG_NAMES = (
+    "tamil", "kannada", "malayalam", "bengali", "marathi", "gujarati", "punjabi",
+    "odia", "urdu", "french", "spanish", "german", "japanese", "chinese", "korean",
+    "arabic", "italian", "portuguese", "russian",
+    "తమిళం", "కన్నడ", "మలయాళం", "तमिल", "कन्नड़", "मलयालम", "बंगाली", "मराठी", "फ्रेंच",
+)
+
+_OUT_OF_DOMAIN_KEYWORDS = (
+    "cricket", "ipl", "world cup", "virat kohli", "rohit sharma", "football", "fifa",
+    "weather", "temperature", "rain tomorrow", "forecast",
+    "biryani recipe", "how to cook", "recipe for", "cake recipe",
+    "movie review", "song lyrics", "bollywood", "tollywood", "netflix",
+    "bitcoin", "crypto", "stock market", "nifty", "sensex",
+    "prime minister", "president of", "capital of", "election", "politics",
+    "tell me a joke", "write a poem", "horoscope", "astrology",
+    "bubble sort", "fibonacci", "leetcode", "binary tree", "python tutorial", "javascript tutorial",
+    "solve equation", "integral of", "homework",
+    "క్రికెట్", "వాతావరణం", "వంట", "సినిమా", "పాట", "జోక్", "రాజకీయాలు",
+    "क्रिकेट", "मौसम", "रेसिपी", "खाना बनाना", "फिल्म", "गाना", "चुटकुला", "राजनीति",
+)
+
+_DOMAIN_POSITIVE_KEYWORDS = (
+    "nyaya", "vision", "sahayak", "nyaya tech", "metrology", "packaged", "commodit",
+    "pcr", "2011", "2009", "gazette", "g.s.r", "gsr", "rule", "rules", "act",
+    "label", "labelling", "labeling", "package", "packet", "pack", "declaration",
+    "mrp", "price", "retail", "tax", "inclusive", "net quantity", "net weight",
+    "quantity", "weight", "volume", "manufacturer", "packer", "importer", "address",
+    "pin code", "fssai", "best before", "use by", "expiry", "mfg", "manufacture date",
+    "consumer care", "customer care", "country of origin", "origin", "unit sale",
+    "usp", "font", "pdp", "legib", "contrast", "exemption", "small pack", "pan masala",
+    "cosmetic", "red dot", "green dot", "ecommerce", "e-commerce", "biscuit", "chips",
+    "cereal", "grain", "water", "edible oil", "soap", "shampoo", "category", "categories",
+    "inspector", "reviewer", "viewer", "admin", "rbac", "audit", "inspection",
+    "review queue", "claim", "approve", "return", "reopen", "evidence", "report",
+    "pdf", "docx", "ocr", "opencv", "rapidocr", "tesseract", "confidence", "blur",
+    "batch", "consumer right", "overcharg", "shopkeeper", "seller", "charged more",
+    "complaint", "helpline", "1915", "edaakhil", "product", "scan", "upload",
+    "missing", "wrong", "mistake", "mistakes", "correct", "verify", "compliant", "compliance",
+    "nutrit", "ingredient", "allergen", "veg",
+    # Romanized Telugu / Hindi domain terms
+    "dhara", "baruvu", "tappu", "galat", "keemat", "wazan", "matra", "nirmata", "pata", "tarikh", "dukandar",
+    # Telugu domain terms
+    "న్యాయ", "ప్యాకెట్", "ప్యాకేజీ", "లేబుల్", "ధర", "బరువు", "తయారీ", "గడువు",
+    "నియమ", "చట్ట", "వినియోగదారు", "ఫిర్యాదు", "ఇన్‌స్పెక్టర్", "రివ్యూయర్", "నివేదిక",
+    "ఓసిఆర్", "తనిఖీ", "దుకాణ", "అదనపు", "వర్గాలు",
+    # Hindi domain terms
+    "न्याय", "पैकेट", "लेबल", "कीमत", "दाम", "वजन", "मात्रा", "निर्माता", "तारीख",
+    "नियम", "कानून", "उपभोक्ता", "शिकायत", "इंस्पेक्टर", "रिव्यूअर", "रिपोर्ट",
+    "ओसीआर", "जांच", "दुकानदार", "उत्पाद", "घोषणा", "श्रेणियां",
+)
+
+_GREETING_RE = re.compile(
+    r"^\s*(hi|hello|hey|namaste|namaskaram|vanakkam|good\s+(?:morning|afternoon|evening)|"
+    r"హలో|నమస్కారం|నమస్తే|नमस्ते|हेलो)\s*[!.?]*\s*$",
+    re.I,
+)
+
+
+def _lang_mode(lang: AssistantLanguage, script_mode: str = "native") -> str:
+    if script_mode == "romanized" and lang in ("te", "hi"):
+        return f"roman_{lang}"
+    return lang
+
+
+def _is_explicit_project_question(text: str) -> bool:
+    low = (text or "").lower()
+    return bool(re.search(r"\b(?:nyaya\s+tech|who\s+built|problem\s+statement)\b", low))
+
+
+def _scrub_competition_refs(text: str) -> str:
+    if not text:
+        return text
+    cleaned = re.sub(r"\s*\((?:Team\s+NYAYA\s+TECH,\s*)?SIH26034\)", "", text, flags=re.I)
+    cleaned = re.sub(r"\b(?:Smart\s+India\s+Hackathon|HackWithAditya|SIH\s*2026|SIH26034|SIH|hackathon)\b", "NYAYA VISION", cleaned, flags=re.I)
+    return cleaned
+
+
+def _detect_explicit_romanized_request(text: str) -> Optional[AssistantLanguage]:
+    low = (text or "").lower()
+    if re.search(
+        r"(?:telugu.{0,28}(?:english\s*letters|roman(?:ized)?|english\s*script|latin|tenglish)|"
+        r"(?:english\s*letters|roman(?:ized)?)\s*(?:lo|in)?\s*telugu|\btenglish\b)",
+        low,
+    ):
+        return "te"
+    if re.search(
+        r"(?:hindi.{0,28}(?:english\s*letters|roman(?:ized)?|english\s*script|latin|hinglish)|"
+        r"(?:english\s*letters|roman(?:ized)?)\s*(?:mein|me|in)?\s*hindi|\bhinglish\b)",
+        low,
+    ):
+        return "hi"
+    return None
+
+
+def _detect_explicit_language_request(text: str) -> Optional[AssistantLanguage]:
+    low = (text or "").lower()
+    roman_target = _detect_explicit_romanized_request(low)
+    if roman_target:
+        return roman_target
+    if re.search(
+        r"(?:\bin\s+telugu\b|\btelugu\s+lo\b|\btelugu\s+script\b|\bexplain\s+(?:in\s+)?telugu\b|"
+        r"\btelugu\b.{0,24}(?:explain|reply|answer|speak|chepp|cheyy|translate)|"
+        r"తెలుగులో|తెలుగు లో|తెలుగు లిపి|तेलुगु में)",
+        low,
+    ):
+        return "te"
+    if re.search(
+        r"(?:\bin\s+hindi\b|\bhindi\s+me(?:in)?\b|\bhindi\s+script\b|\bexplain\s+(?:in\s+)?hindi\b|"
+        r"\bhindi\b.{0,24}(?:explain|reply|answer|speak|batao|bataiye|samjha|translate)|"
+        r"हिंदी में|हिन्दी में|హిందీలో|హిందీ లో)",
+        low,
+    ):
+        return "hi"
+    if re.search(
+        r"(?:\bin\s+english\b|\benglish\s+lo\b|\benglish\s+me(?:in)?\b|\bexplain\s+(?:in\s+)?english\b|"
+        r"\breply\s+in\s+english\b|ఇంగ్లీష్\s*లో|ఆంగ్లంలో|अंग्रेजी में)",
+        low,
+    ):
+        return "en"
+    return None
+
+
+def _detect_message_lang_and_script(
+    text: str,
+    prev_lang: AssistantLanguage = "en",
+    prev_script_mode: str = "native",
+) -> Tuple[AssistantLanguage, str]:
+    """Automatically detect both the message language (te/en/hi) and script (native vs romanized) independently per turn."""
+    raw = (text or "").strip()
+    if not raw:
+        return prev_lang, prev_script_mode
+
+    low = raw.lower()
+    tokens = re.findall(r"[a-z]+", low)
+    token_set = set(tokens)
+
+    # 1. Explicit Romanized script request overrides everything
+    exp_roman = _detect_explicit_romanized_request(raw)
+    if exp_roman:
+        return exp_roman, "romanized"
+
+    # 2. Native Unicode script detection (unless overridden to English below)
+    has_telugu_script = bool(re.search(r"[\u0C00-\u0C7F]", raw))
+    has_hindi_script = bool(re.search(r"[\u0900-\u097F]", raw))
+
+    # 3. Explicit target-language request
+    exp_lang = _detect_explicit_language_request(raw)
+    if exp_lang == "en":
+        return "en", "native"
+    if exp_lang == "te":
+        if "script" in low or "లిపి" in low or has_telugu_script:
+            return "te", "native"
+        # "Telugu lo cheppu" written in Romanized Telugu -> keep Romanized; English "Explain in Telugu" -> Telugu script
+        te_hits = sum(1 for w in tokens if w in _TENGLISH_WORDS)
+        if te_hits >= 1 and not re.search(r"\bin\s+telugu\b", low):
+            return "te", "romanized"
+        return "te", "native"
+    if exp_lang == "hi":
+        if "script" in low or has_hindi_script:
+            return "hi", "native"
+        hi_hits = sum(1 for w in tokens if w in _HINGLISH_WORDS)
+        if hi_hits >= 1 and not re.search(r"\bin\s+hindi\b", low):
+            return "hi", "romanized"
+        return "hi", "native"
+
+    if has_telugu_script:
+        return "te", "native"
+    if has_hindi_script:
+        return "hi", "native"
+
+    # 4. Pure Latin script: distinguish Romanized Telugu, Romanized Hindi, English, or ambiguous short follow-ups
+    te_hits = sum(1 for w in tokens if w in _TENGLISH_WORDS)
+    te_strong = sum(1 for w in tokens if w in _TENGLISH_STRONG)
+    hi_hits = sum(1 for w in tokens if w in _HINGLISH_WORDS)
+    hi_strong = sum(1 for w in tokens if w in _HINGLISH_STRONG)
+
+    # Disambiguate Romanized Telugu vs Romanized Hindi cleanly
+    if (te_strong >= 1 or te_hits >= 2) and (te_hits + te_strong * 2 >= hi_hits + hi_strong * 2):
+        return "te", "romanized"
+    if hi_strong >= 1 or hi_hits >= 2:
+        return "hi", "romanized"
+
+    # Genuinely ambiguous ultra-short follow-up ("point 2?", "why?", "more details", "2", "ok") -> keep context
+    if len(tokens) <= 3 and (
+        re.match(r"^(?:point|no|number|#)?\s*\d+(?:st|nd|rd|th)?[?.!]*$", low)
+        or token_set.issubset({"yes", "no", "ok", "okay", "why", "how", "more", "details", "example", "examples", "second", "first", "third", "last", "same", "that", "it", "point"})
+    ):
+        return prev_lang, prev_script_mode
+
+    return "en", "native"
+
+
+def _detect_input_language(text: str, default_lang: AssistantLanguage) -> AssistantLanguage:
+    lang, _ = _detect_message_lang_and_script(text, prev_lang=default_lang, prev_script_mode="native")
+    return lang
+
+
+def _detect_unsupported_language_request(text: str) -> bool:
+    low = (text or "").lower()
+    if any(lang in low for lang in _UNSUPPORTED_LANG_NAMES):
+        if re.search(r"\b(in|explain|speak|answer|translate|language|reply)\b|లో|में", low):
+            return True
+    return False
+
+
+def _wants_simpler(text: str) -> bool:
+    low = (text or "").lower()
+    return bool(
+        re.search(
+            r"\b(simple|simpler|easy|plain|short|brief|summarize)\b|simple ga|sadharan|asan|సులువు|సరళ|सरल|आसान|संक्षेप",
+            low,
+        )
+    )
+
+
+def _is_context_followup(text: str) -> bool:
+    low = (text or "").lower().strip()
+    if _detect_explicit_language_request(low) and len(low.split()) <= 14:
+        return True
+    if _wants_simpler(low) and len(low.split()) <= 12:
+        return True
+    return bool(
+        re.search(
+            r"\b(same answer|same packet|same product|previous|that answer|that product|explain again|translate|more details|elaborate|"
+            r"first point|second point|third point|fourth point|fifth point|last point|point\s*\d+|(?:1st|2nd|3rd|4th|5th)\s*point|"
+            r"modati point|rendava point|moodava point|nalugava point|pehla point|doosra point|dusra point|teesra point|"
+            r"what if|what happens then|how to complain|is it allowed|is it legal|example|examples|"
+            r"adhi|adhe|dani|daani|daani gurinchi|malli|inka|ee packet|is packet|iske baare|uske baare|usmein)\b|"
+            r"ఇదే|దీనిని|దీని గురించి|అది|దాని|అదే సమాధానం|మళ్ళీ|ఉదాహరణ|మొదటి|రెండవ|మూడవ|"
+            r"यही|इसे|इसके बारे में|उसके बारे में|उसमें|फिर से|उदाहरण|पहला|दूसरा|तीसरा",
+            low,
+        )
+    )
+
+
+def _is_domain_relevant(text: str, has_context: bool, has_images: bool) -> bool:
+    if has_images:
+        return True
+    low = (text or "").lower().strip()
+    if not low:
+        return True
+    if _GREETING_RE.match(low):
+        return True
+
+    has_domain_kw = any(kw in low for kw in _DOMAIN_POSITIVE_KEYWORDS)
+    has_ood_kw = any(kw in low for kw in _OUT_OF_DOMAIN_KEYWORDS)
+    if has_ood_kw and not has_domain_kw:
+        return False
+    if has_domain_kw:
+        return True
+    if has_context and (_is_context_followup(low) or _detect_explicit_language_request(low) or _wants_simpler(low)):
+        return True
+    if _detect_unsupported_language_request(low):
+        return True
+    if has_context and len(low.split()) <= 10 and any(
+        w in low
+        for w in (
+            "why", "how", "what", "when", "where", "rule", "valid", "correct", "missing",
+            "issue", "more", "charge", "ఎలా", "ఏంటి", "ఎందుకు", "कैसे", "क्या", "क्यों",
+        )
+    ):
+        return True
+    return False
+
+
+def _match_knowledge_topic(text: str, last_topic: Optional[str]) -> Optional[str]:
+    low = (text or "").lower()
+    explicit_proj = _is_explicit_project_question(low)
+
+    if last_topic == "mrp" and any(
+        k in low for k in ("more", "extra", "charge", "shopkeeper", "overcharge", "complain", "ఎక్కువ", "ज्यादा", "अधिक", "ekkuva")
+    ):
+        return "mrp_overcharge"
+
+    has_new_subject = any(
+        k in low
+        for k in (
+            "mrp", "net quantity", "net weight", "weight", "baruvu", "wazan", "inspector", "reviewer",
+            "viewer", "ocr", "act 2009", "pcr 2011", "rules 2011", "manufacturer", "packer", "importer",
+            "nirmata", "fssai", "best before", "use by", "expiry", "manufacture date", "consumer care",
+            "country of origin", "unit sale", "category", "categories", "soap", "shampoo", "cosmetic",
+            "nyaya vision", "what is nyaya",
+        )
+    )
+    if last_topic and _is_context_followup(low) and not has_new_subject and not explicit_proj:
+        return last_topic
+
+    best_id: Optional[str] = None
+    best_score = 0
+    for topic in TOPICS:
+        if topic.topic_id == "project_background" and not explicit_proj:
+            continue
+        score = 0
+        for kw in topic.keywords:
+            if kw in low:
+                score += 2 if " " in kw else 1
+        if topic.topic_id == "supported_categories" and any(
+            k in low
+            for k in (
+                "supported categor", "which categor", "food categor", "non-food", "non food",
+                "soap", "shampoo", "cosmetic", "toothpaste", "detergent", "electronics",
+                "stationery", "dairy", "chocolate", "వస్త", "వర్గాలు", "श्रेणियां",
+            )
+        ):
+            score += 5
+        if topic.topic_id == "inspector_vs_reviewer" and "inspector" in low and "reviewer" in low:
+            score += 4
+        if topic.topic_id == "mrp_overcharge" and any(
+            k in low for k in ("charge", "more", "overcharg", "shopkeeper", "consumer right", "helpline", "complain", "incorrect mrp", "ఎక్కువ", "ज्यादा", "ekkuva", "zyada")
+        ):
+            score += 3
+        if topic.topic_id == "packaged_label_checklist" and any(
+            k in low for k in ("should a packaged", "label contain", "mandatory declarations", "what should", "ee details", "कौन-कौन सी", "ఏ వివరాలు")
+        ):
+            score += 3
+        if topic.topic_id == "project_background" and explicit_proj:
+            score += 8
+        if score > best_score:
+            best_score = score
+            best_id = topic.topic_id
+
+    return best_id if best_score > 0 else None
+
+
+def _is_product_analysis_question(text: str, has_images: bool) -> bool:
+    if not has_images:
+        return False
+    low = (text or "").lower()
+    product_q = (
+        "this product", "this package", "this packet", "this label", "uploaded", "photo", "image",
+        "what is missing", "missing", "declaration correct", "is this", "wrong", "issue", "mistake",
+        "mistakes", "explain this", "check this", "full check", "full label", "label check",
+        "full table", "declaration table", "all declarations", "complete check", "all fields",
+        "show full", "show table", "mrp", "net quantity", "manufacturer", "expiry",
+        "best before", "consumer care", "origin", "visible", "scan",
+        "ee packet", "ee photo", "em mistakes", "tappu", "sariga", "evaru tayaru", "full table chupinchu",
+        "is packet", "kya galat", "kya missing", "kya sahi", "dikha",
+        "ఈ ప్యాకెట్", "ఈ ఫోటో", "లోపం", "ఏమి లేదు", "సరిగ్గా", "తప్పు", "పూర్తి తనిఖీ",
+        "इस पैकेट", "इस उत्पाद", "कमी", "क्या गलत", "क्या गायब", "सही है", "पूरी जांच",
+    )
+    if any(k in low for k in product_q):
+        return True
+    if _is_context_followup(low):
+        return True
+    return False
+
+
+def _extract_previous_points(prev_assistant_text: str) -> List[str]:
+    """Extract ordered numbered points or top-level bullet points from the last assistant message."""
+    if not prev_assistant_text:
+        return []
+    numbered: List[str] = []
+    cur_buf: List[str] = []
+    in_num = False
+    for raw_line in prev_assistant_text.splitlines():
+        s = raw_line.strip()
+        m_num = re.match(r"^(\d+)\.\s+(.+)$", s)
+        if m_num:
+            if in_num and cur_buf:
+                numbered.append(" ".join(cur_buf).strip())
+            cur_buf = [m_num.group(2).strip()]
+            in_num = True
+        elif in_num and (raw_line.startswith("  ") or re.match(r"^[-*]\s+", s)) and s:
+            cur_buf.append(re.sub(r"^[-*]\s+", "", s))
+        elif in_num and not s:
+            if cur_buf:
+                numbered.append(" ".join(cur_buf).strip())
+                cur_buf = []
+            in_num = False
+    if in_num and cur_buf:
+        numbered.append(" ".join(cur_buf).strip())
+    if numbered:
+        return numbered
+
+    bullets = [
+        re.sub(r"^[-*]\s+", "", line.strip())
+        for line in prev_assistant_text.splitlines()
+        if re.match(r"^\s*[-*]\s+\S+", line)
+    ]
+    return bullets
+
+
+def _requested_point_index(query_text: str) -> Optional[int]:
+    low = (query_text or "").lower()
+    if re.search(r"\b(first|1st|point\s*1|modati|pehla)\b|మొదటి|पहला", low):
+        return 0
+    if re.search(r"\b(second|2nd|point\s*2|rendava|rendu|dusra|doosra)\b|రెండవ|दूसरा", low):
+        return 1
+    if re.search(r"\b(third|3rd|point\s*3|moodava|teesra)\b|మూడవ|तीसरा", low):
+        return 2
+    if re.search(r"\b(fourth|4th|point\s*4|nalugava|chautha)\b|నాల్గవ|चौथा", low):
+        return 3
+    if re.search(r"\b(fifth|5th|point\s*5|aidava)\b|ఐదవ|पांचवां", low):
+        return 4
+    if re.search(r"\b(last\s+point|final\s+point|chivari|aakhri)\b", low):
+        return -1
+    return None
+
+
+def _explain_point_conversationally(point_text: str, point_num: int, lang_mode: str) -> str:
+    clean_pt = re.sub(r"[*_`]", "", point_text).strip()
+    title_part, _, rest_part = clean_pt.partition(":")
+    short_title = title_part.strip() if rest_part else clean_pt[:55]
+    p_low = clean_pt.lower()
+
+    # Give deeper domain nuance depending on what the selected point discusses
+    extra = ""
+    if "ocr" in p_low or "declaration" in p_low or "rapidocr" in p_low:
+        extra = {
+            "en": "In practice, local RapidOCR scans every uploaded photo separately, reads text lines and bounding boxes, and matches them to statutory fields like MRP, Net Quantity, Manufacturer, Dates, and Consumer Care—without guessing unreadable characters.",
+            "te": "అమలులో, స్థానిక RapidOCR ప్రతి ఫోటోను విడివిడిగా స్కాన్ చేసి, అక్షరాలు మరియు బౌండింగ్ బాక్స్‌లను చదువుతుంది; తరువాత వాటిని MRP, Net Quantity, తయారీదారు, తేదీలు వంటి విభాగాలుగా విడదీస్తుంది.",
+            "hi": "व्यावहारिक रूप से, लोकल RapidOCR हर अपलोड की गई फोटो को अलग-अलग स्कैन करके टेक्स्ट और बाउंडिंग बॉक्स पढ़ता है, फिर उन्हें MRP, Net Quantity, निर्माता, तारीख और Consumer Care जैसे हिस्सों में पहचानता है।",
+            "roman_te": "Deeni artham: RapidOCR mee upload chesina prathi photo ni scan chesi text & bounding boxes chadavadam dwara MRP, Net Quantity, Manufacturer, Dates mariyu Consumer Care fields ni separate ga identify chestundi — unreadable text ni eppudu guess cheyyadu.",
+            "roman_hi": "Iska matlab hai ki local RapidOCR har uploaded photo ko scan karke text aur bounding boxes padhta hai, aur phir unhe MRP, Net Quantity, Manufacturer, Dates aur Consumer Care jaise fields mein alag karta hai.",
+        }[lang_mode]
+    elif "tax" in p_low or "gst" in p_low or "inclusive" in p_low:
+        extra = {
+            "en": "For example, if GST is 5% or 18%, it is already factored into the printed MRP—a shopkeeper cannot ask you to pay MRP + extra GST at checkout.",
+            "te": "ఉదాహరణకు, ప్యాకెట్‌పై `MRP ₹20 (Incl. of all taxes)` అని ఉంటే GST అంతా ఆ ₹20 లోనే కలిసి ఉంటుంది; అదనపు పన్ను వసూలు చేయరాదు.",
+            "hi": "उदाहरण के लिए, यदि GST लागू है तो वह पहले से छपी MRP में जुड़ा होता है—बिल बनाते समय दुकानदार MRP के ऊपर अलग से GST नहीं जोड़ सकता।",
+            "roman_te": "Example ki, oka biscuit packet paina MRP ₹20 (Incl. of all taxes) ani unte GST antha daantlone kalisi untundi — shopkeeper billing lo extra GST adagakudadu.",
+            "roman_hi": "Example ke liye, agar packet par MRP ₹20 (Incl. of all taxes) likha hai toh GST usi mein shamil hota hai — dukandar billing par alag se GST nahi jod sakta.",
+        }[lang_mode]
+    elif "opencv" in p_low or "blur" in p_low or "quality" in p_low or "bill" in p_low or "proof" in p_low:
+        extra = {
+            "en": "Clear photos and saved payment/bill proof protect you in real checks because faint print or missing evidence makes verification harder.",
+            "te": "స్పష్టమైన ఫోటో మరియు బిల్లు ఆధారం ఉంటే తనిఖీ లేదా ఫిర్యాదు సమయంలో సాక్ష్యం బలంగా ఉంటుంది.",
+            "hi": "साफ तस्वीर और बिल का प्रमाण रखने से जांच या शिकायत के समय सही सत्यापन करना आसान हो जाता है।",
+            "roman_te": "Clear photo mariyu payment proof save cheyyadam valla inspection leda complaint appudu strong evidence untundi.",
+            "roman_hi": "Saaf photo aur bill proof rakhne se verification ya complaint ke waqt pakka saboot milta hai.",
+        }[lang_mode]
+    elif "1915" in p_low or "helpline" in p_low or "nch" in p_low:
+        extra = {
+            "en": "When you call 1915 or use `consumerhelpline.gov.in`, keep the shop name, date, packet MRP photo, and payment proof ready so your complaint is logged smoothly.",
+            "te": "1915 కు కాల్ చేసే ముందు దుకాణం పేరు, బిల్లు మరియు MRP ఫోటో సిద్ధంగా ఉంచుకుంటే ఫిర్యాదు త్వరగా నమోదవుతుంది.",
+            "hi": "1915 पर कॉल करने या `consumerhelpline.gov.in` पर शिकायत दर्ज करने से पहले दुकान का नाम, बिल और MRP की फोटो तैयार रखें।",
+            "roman_te": "1915 ki call chese mundu shop name, bill/UPI proof mariyu MRP photo ready ga unchukunte complaint fast ga register avtundi.",
+            "roman_hi": "1915 par call karne ya `consumerhelpline.gov.in` par complaint daalne se pehle dukaan ka naam, bill aur MRP ki photo paas rakhein.",
+        }[lang_mode]
+    elif "claim" in p_low or "queue" in p_low or "rule" in p_low or "legal" in p_low:
+        extra = {
+            "en": "Every check links back to documented Gazette rules stored with effective dates and never labels an OCR uncertainty as a final legal conviction.",
+            "te": "ప్రతి నియమ పరిశీలన అధికారిక గెజిట్ పత్రాలకు అనుసంధానమై ఉంటుంది మరియు మానవ సమీక్ష తర్వాత మాత్రమే తుది నిర్ణయం తీసుకుంటారు.",
+            "hi": "हर नियम जांच गजट दस्तावेजों से जुड़ी होती है और केवल मानव समीक्षा के बाद ही अंतिम निर्णय दर्ज होता है।",
+            "roman_te": "Prathi legal rule check official Gazette rules ki link ayyi untundi, mariyu automated check kevalam preliminary guidance maatrame.",
+            "roman_hi": "Har rule check official Gazette rules se juda hota hai, aur automated jaanch sirf prarambhik guidance hoti hai.",
+        }[lang_mode]
+
+    intros = {
+        "en": f"Sure! Looking at **point {point_num}** from my previous response (**{short_title}**):\n\n{rest_part.strip() or clean_pt}",
+        "te": f"తప్పకుండా! నా మునుపటి సమాధానంలోని **{point_num}వ అంశం ({short_title})** గురించి సులభంగా:\n\n{rest_part.strip() or clean_pt}",
+        "hi": f"बिल्कुल! मेरे पिछले जवाब के **बिंदु {point_num} ({short_title})** का सरल मतलब:\n\n{rest_part.strip() or clean_pt}",
+        "roman_te": f"Thappakunda! Previous answer lo **point {point_num} ({short_title})** gurinchi detail ga:\n\n{rest_part.strip() or clean_pt}",
+        "roman_hi": f"Bilkul! Pichle jawab ke **point {point_num} ({short_title})** ka matlab yeh hai:\n\n{rest_part.strip() or clean_pt}",
+    }
+    reply = intros[lang_mode]
+    if extra:
+        reply += f"\n\n{extra}"
+    return reply
+
+
+def _format_product_analysis_reply(
+    analysis: SahayakProductAnalysisSummary,
+    language: AssistantLanguage,
+    script_mode: str,
+    query_text: str,
+    simpler: bool = False,
+) -> str:
+    localized_analysis = sahayak_vision_service.relocalize_analysis(analysis, language, script_mode)
+    lang_mode = _lang_mode(language, script_mode)
+    low = (query_text or "").lower()
+
+    specific_field: Optional[str] = None
+    if any(k in low for k in ("mrp", "price", "ధర", "dhara", "कीमत", "keemat")):
+        specific_field = "mrp"
+    elif any(k in low for k in ("quantity", "weight", "బరువు", "baruvu", "वजन", "मात्रा", "wazan")):
+        specific_field = "net_quantity"
+    elif any(k in low for k in ("manufacturer", "address", "packer", "తయారీదారు", "evaru", "निर्माता", "nirmata", "Address")):
+        specific_field = "manufacturer_details"
+    elif any(k in low for k in ("date", "best before", "expiry", "తేదీ", "గడువు", "तारीख", "tarikh")):
+        specific_field = "best_before_expiry"
+    elif any(k in low for k in ("consumer care", "customer care", "కస్టమర్", "कस्टमर")):
+        specific_field = "consumer_care"
+    elif any(k in low for k in ("origin", "country", "దేశం", "देश")):
+        specific_field = "country_of_origin"
+
+    wants_full_table = any(
+        k in low
+        for k in (
+            "full check", "full label", "all declarations", "complete check", "table", "every declaration",
+            "list all", "all fields", "అన్ని వివరాలు", "పూర్తి తనిఖీ", "पूरी जांच", "सभी घोषणाएं", "poora check", "anni details",
+        )
+    )
+
+    focus_missing = any(
+        k in low
+        for k in (
+            "missing", "wrong", "issue", "problem", "mistake", "mistakes",
+            "ఏమి లేదు", "లోప", "తప్పు", "tappu", "కమి",
+            "कमी", "गायब", "गलत", "galat", "kami",
+        )
+    )
+
+    status_labels: Dict[str, Dict[str, str]] = {
+        "en": {
+            "Appears Correct": "Appears Correct",
+            "Potential Issue": "Potential Issue",
+            "Not Detected": "Not Detected",
+            "Unreadable": "Unreadable",
+            "Evidence Insufficient": "Evidence Insufficient",
+            "Not Applicable": "Not Applicable",
+        },
+        "te": {
+            "Appears Correct": "సరైనదిగా కనిపిస్తోంది",
+            "Potential Issue": "సంభావ్య సమస్య",
+            "Not Detected": "గుర్తించబడలేదు",
+            "Unreadable": "చదవలేనిది",
+            "Evidence Insufficient": "సాక్ష్యం సరిపోలేదు",
+            "Not Applicable": "వర్తించదు",
+        },
+        "hi": {
+            "Appears Correct": "सही प्रतीत होता है",
+            "Potential Issue": "संभावित समस्या",
+            "Not Detected": "नहीं मिला",
+            "Unreadable": "पढ़ने योग्य नहीं",
+            "Evidence Insufficient": "अपर्याप्त साक्ष्य",
+            "Not Applicable": "लागू नहीं",
+        },
+        "roman_te": {
+            "Appears Correct": "Detected / OK",
+            "Potential Issue": "Potential Issue",
+            "Not Detected": "Not Detected",
+            "Unreadable": "Unreadable",
+            "Evidence Insufficient": "Evidence Insufficient",
+            "Not Applicable": "Not Applicable",
+        },
+        "roman_hi": {
+            "Appears Correct": "Detected / OK",
+            "Potential Issue": "Potential Issue",
+            "Not Detected": "Not Detected",
+            "Unreadable": "Unreadable",
+            "Evidence Insufficient": "Evidence Insufficient",
+            "Not Applicable": "Not Applicable",
+        },
+    }
+    lbls = status_labels.get(lang_mode, status_labels["en"])
+    not_found_txt = {
+        "en": "Not detected",
+        "te": "గుర్తించబడలేదు",
+        "hi": "नहीं मिला",
+        "roman_te": "Kanipinchaledu",
+        "roman_hi": "Nahi mila",
+    }[lang_mode]
+    sides_str = ", ".join(s.capitalize() for s in localized_analysis.uploaded_sides) or "Front"
+    prod_title = localized_analysis.product_name or {
+        "en": "the uploaded package",
+        "te": "అప్‌లోడ్ చేసిన ప్యాకెట్",
+        "hi": "अपलोड किए गए पैकेट",
+        "roman_te": "ee packet",
+        "roman_hi": "is packet",
+    }[lang_mode]
+
+    # 1. Targeted follow-up about ONE specific field -> natural, focused answer ONLY for that field
+    if specific_field and not focus_missing and not wants_full_table:
+        matching = [
+            f
+            for f in localized_analysis.findings
+            if f.field_key == specific_field
+            or (specific_field == "best_before_expiry" and f.field_key == "mfg_pack_date")
+        ]
+        if matching:
+            lines: List[str] = []
+            for f in matching:
+                st = lbls.get(f.status, f.status)
+                side_lbl = (f.side or sides_str).upper()
+                if f.detected_value and f.status == "Appears Correct":
+                    msg_map = {
+                        "en": f"On the uploaded **{side_lbl}** photo of **{prod_title}**, **{f.field_label}** is clearly readable as **`{f.detected_value}`** ({st}). {f.explanation}",
+                        "te": f"**{prod_title}** యొక్క **{side_lbl}** ఫోటోలో **{f.field_label}** స్పష్టంగా **`{f.detected_value}`** అని కనిపిస్తోంది ({st}). {f.explanation}",
+                        "hi": f"**{prod_title}** की **{side_lbl}** फोटो में **{f.field_label}** स्पष्ट रूप से **`{f.detected_value}`** पढ़ा गया है ({st})। {f.explanation}",
+                        "roman_te": f"**{prod_title}** yokka **{side_lbl}** photo lo **{f.field_label}** clear ga **`{f.detected_value}`** ani kanipistondi. {f.explanation}",
+                        "roman_hi": f"**{prod_title}** ki **{side_lbl}** photo mein **{f.field_label}** saaf taur par **`{f.detected_value}`** padha gaya hai. {f.explanation}",
+                    }
+                elif f.detected_value:
+                    msg_map = {
+                        "en": f"On the uploaded **{side_lbl}** view of **{prod_title}**, OCR read **`{f.detected_value}`** for **{f.field_label}** (`{st}`). {f.explanation}",
+                        "te": f"**{prod_title}** యొక్క **{side_lbl}** ఫోటోలో **{f.field_label}** కోసం **`{f.detected_value}`** చదివింది (`{st}`). {f.explanation}",
+                        "hi": f"**{prod_title}** की **{side_lbl}** फोटो में **{f.field_label}** के लिए **`{f.detected_value}`** मिला (`{st}`)। {f.explanation}",
+                        "roman_te": f"**{prod_title}** **{side_lbl}** photo lo **{f.field_label}** kosam **`{f.detected_value}`** kanipinchindi (`{st}`). {f.explanation}",
+                        "roman_hi": f"**{prod_title}** ki **{side_lbl}** photo mein **{f.field_label}** ke liye **`{f.detected_value}`** dikha (`{st}`). {f.explanation}",
+                    }
+                else:
+                    msg_map = {
+                        "en": f"**{f.field_label}** was **not clearly detected** on the uploaded **{sides_str}** view(s) of **{prod_title}** (`{st}`). {f.explanation}",
+                        "te": f"అప్‌లోడ్ చేసిన **{sides_str}** ఫోటో(ల)లో **{f.field_label}** స్పష్టంగా కనిపించలేదు (`{st}`). {f.explanation}",
+                        "hi": f"अपलोड की गई **{sides_str}** तस्वीर(ों) में **{f.field_label}** स्पष्ट नहीं दिखा (`{st}`)। {f.explanation}",
+                        "roman_te": f"Upload chesina **{sides_str}** photo(s) lo **{f.field_label}** clear ga kanipinchaledu (`{st}`). {f.explanation}",
+                        "roman_hi": f"Upload ki gayi **{sides_str}** photo(s) mein **{f.field_label}** saaf nahi dikha (`{st}`). {f.explanation}",
+                    }
+                lines.append(msg_map[lang_mode])
+            # Only ask for another view if this specific asked field was not detected
+            if any(not f.detected_value or f.status != "Appears Correct" for f in matching):
+                if localized_analysis.needs_more_images and localized_analysis.follow_up_image_prompt:
+                    lines.extend(["", localized_analysis.follow_up_image_prompt])
+            return "\n".join(lines)
+
+    # 2. Explicit Full Label Check / Table mode
+    if wants_full_table:
+        col_h = {
+            "en": "| Declaration | Status | Detected Text | Observation |",
+            "te": "| వివరం | స్థితి | గుర్తించిన టెక్స్ట్ | పరిశీలన |",
+            "hi": "| घोषणा | स्थिति | पहचाना गया टेक्स्ट | विवरण |",
+            "roman_te": "| Declaration | Status | Detected Text | Observation |",
+            "roman_hi": "| Declaration | Status | Detected Text | Observation |",
+        }[lang_mode]
+        lines = [
+            localized_analysis.overall_summary,
+            "",
+            col_h,
+            "| :--- | :--- | :--- | :--- |",
+        ]
+        for f in localized_analysis.findings:
+            st = lbls.get(f.status, f.status)
+            val = (f.detected_value or not_found_txt).replace("|", "/")
+            obs = (f.explanation or "").replace("|", "/")
+            lines.append(f"| **{f.field_label}** | {st} | {val} | {obs} |")
+        if localized_analysis.quality_warnings:
+            lines.extend(["", "**Photo Notes:** " + "; ".join(localized_analysis.quality_warnings[:2])])
+        if localized_analysis.conflicts:
+            lines.extend(["", "**Conflicts:** " + "; ".join(localized_analysis.conflicts)])
+        if localized_analysis.needs_more_images and localized_analysis.follow_up_image_prompt:
+            lines.extend(["", localized_analysis.follow_up_image_prompt])
+        disclaimer = {
+            "en": "_Note: OCR checks provide preliminary guidance only and are not an official legal determination._",
+            "te": "_గమనిక: ఇది ప్రాథమిక OCR పరిశీలన మాత్రమే; అధికారిక ప్రభుత్వ ధృవీకరణ కాదు._",
+            "hi": "_सूचना: यह केवल प्रारंभिक OCR जांच है; आधिकारिक कानूनी प्रमाणन नहीं है।_",
+            "roman_te": "_Note: Idi prathamika OCR pariseelana maatrame; official compliance certificate kaadu._",
+            "roman_hi": "_Note: Yeh sirf prarambhik OCR jaanch hai; sarkaari pramanpatra nahi hai._",
+        }[lang_mode]
+        lines.extend(["", disclaimer])
+        return "\n".join(lines)
+
+    # 3. Conversational Issues / Mistakes check OR Natural Initial Upload Overview
+    detected_items = [f for f in localized_analysis.findings if f.detected_value]
+    issue_items = [
+        f
+        for f in localized_analysis.findings
+        if f.status in {"Potential Issue", "Unreadable", "Not Detected", "Evidence Insufficient"}
+    ]
+
+    lines = []
+    if focus_missing:
+        # Summarize what was read, then list only issues / unread fields naturally
+        if detected_items:
+            read_summary = ", ".join(f"**{f.field_label}** (`{f.detected_value}`)" for f in detected_items[:4])
+            intro = {
+                "en": f"From the **{sides_str}** photo(s) of **{prod_title}**, I could clearly read {read_summary}.",
+                "te": f"**{prod_title}** యొక్క **{sides_str}** ఫోటో(ల)లో {read_summary} స్పష్టంగా కనిపిస్తున్నాయి.",
+                "hi": f"**{prod_title}** की **{sides_str}** फोटो में {read_summary} स्पष्ट रूप से पढ़े जा सके।",
+                "roman_te": f"**{prod_title}** yokka **{sides_str}** photo(s) lo {read_summary} clear ga kanipistunnayi.",
+                "roman_hi": f"**{prod_title}** ki **{sides_str}** photo(s) mein {read_summary} saaf padhe gaye.",
+            }[lang_mode]
+        else:
+            intro = {
+                "en": f"From the **{sides_str}** photo(s) of **{prod_title}**, OCR could not read much clear text yet.",
+                "te": f"**{prod_title}** యొక్క **{sides_str}** ఫోటో(ల)లో స్పష్టమైన టెక్స్ట్ ఎక్కువగా గుర్తించబడలేదు.",
+                "hi": f"**{prod_title}** की **{sides_str}** फोटो में स्पष्ट टेक्स्ट अभी कम पढ़ा गया।",
+                "roman_te": f"**{prod_title}** yokka **{sides_str}** photo(s) lo clear text ekkuvaga kanipinchaledu.",
+                "roman_hi": f"**{prod_title}** ki **{sides_str}** photo(s) mein saaf text abhi kam dikha.",
+            }[lang_mode]
+        lines.append(intro)
+        if issue_items:
+            head = {
+                "en": "\n**What needs attention or wasn't visible:**",
+                "te": "\n**కనిపించని లేదా జాగ్రత్తగా చూడాల్సిన వివరాలు:**",
+                "hi": "\n**जो कमियां या अस्पष्ट विवरण दिखे:**",
+                "roman_te": "\n**Kanipinchani leda check cheyyalsina details:**",
+                "roman_hi": "\n**Jo details nahi mili ya check karne layak hain:**",
+            }[lang_mode]
+            lines.append(head)
+            for f in issue_items:
+                st = lbls.get(f.status, f.status)
+                val_part = f": `{f.detected_value}`" if f.detected_value else ""
+                lines.append(f"- **{f.field_label}** ({st}{val_part}) — {f.explanation}")
+    else:
+        # Initial upload / general conversational screening (no repetitive 10-card wall!)
+        opener = {
+            "en": f"I examined the **{sides_str}** view(s) for **{prod_title}**.",
+            "te": f"నేను **{prod_title}** యొక్క **{sides_str}** ఫోటో(ల)ను పరిశీలించాను.",
+            "hi": f"मैंने **{prod_title}** की **{sides_str}** फोटो की जांच की है।",
+            "roman_te": f"Nenu **{prod_title}** yokka **{sides_str}** photo(s) check chesanu.",
+            "roman_hi": f"Maine **{prod_title}** ki **{sides_str}** photo(s) check kar li hain.",
+        }[lang_mode]
+        lines.append(opener)
+
+        if detected_items:
+            det_head = {
+                "en": "\n**Clearly visible on this photo:**",
+                "te": "\n**ఈ ఫోటోలో స్పష్టంగా కనిపిస్తున్నవి:**",
+                "hi": "\n**इस फोटो में जो विवरण स्पष्ट दिखे:**",
+                "roman_te": "\n**Ee photo lo clear ga kanipinchinavi:**",
+                "roman_hi": "\n**Is photo mein jo details saaf dikhi:**",
+            }[lang_mode]
+            lines.append(det_head)
+            for f in detected_items:
+                st = lbls.get(f.status, f.status)
+                lines.append(f"- **{f.field_label}:** `{f.detected_value}` ({st})")
+
+        not_visible_labels = [f.field_label for f in issue_items if not f.detected_value]
+        if not_visible_labels:
+            missing_line = {
+                "en": f"\n**Not visible / unread on {sides_str}:** {', '.join(not_visible_labels)}. *(An unread field on a photo is treated as Not Detected/Evidence Insufficient rather than a confirmed violation.)*",
+                "te": f"\n**{sides_str} ఫోటోలో కనిపించనివి:** {', '.join(not_visible_labels)}. *(ఫోటోలో కనిపించకపోవడం చట్ట ఉల్లంఘనగా పరిగణించబడదు.)*",
+                "hi": f"\n**{sides_str} फोटो में जो स्पष्ट नहीं दिखे:** {', '.join(not_visible_labels)}। *(फोटो में न दिखना पक्के कानूनी उल्लंघन का प्रमाण नहीं माना जाता।)*",
+                "roman_te": f"\n**{sides_str} photo lo kanipinchanivi:** {', '.join(not_visible_labels)}. *(OCR lo kanipinchakapovadam illegal violation ani cheppadu.)*",
+                "roman_hi": f"\n**{sides_str} photo mein jo saaf nahi dikhe:** {', '.join(not_visible_labels)}. *(Photo mein na dikhna confirmed violation nahi maana jata.)*",
+            }[lang_mode]
+            lines.append(missing_line)
+
+    if localized_analysis.quality_warnings:
+        qw_line = {
+            "en": f"\n**Image tip:** {localized_analysis.quality_warnings[0]}",
+            "te": f"\n**ఫోటో సూచన:** {localized_analysis.quality_warnings[0]}",
+            "hi": f"\n**फोटो सुझाव:** {localized_analysis.quality_warnings[0]}",
+            "roman_te": f"\n**Photo tip:** {localized_analysis.quality_warnings[0]}",
+            "roman_hi": f"\n**Photo tip:** {localized_analysis.quality_warnings[0]}",
+        }[lang_mode]
+        lines.append(qw_line)
+
+    if localized_analysis.conflicts:
+        lines.append("\n**Side mismatch noticed:** " + "; ".join(localized_analysis.conflicts))
+
+    if localized_analysis.needs_more_images and localized_analysis.follow_up_image_prompt:
+        lines.extend(["", localized_analysis.follow_up_image_prompt])
+    else:
+        tip = {
+            "en": "\nAsk me about any single item (e.g., *\"What is the MRP?\"*, *\"Check manufacturer\"*), or say *\"Show full table\"* for all rule checks.",
+            "te": "\nమీరు *\"MRP ఎంత?\"*, *\"తయారీదారు ఎవరు?\"* అని అడగవచ్చు లేదా పూర్తి పట్టిక కోసం *\"పూర్తి తనిఖీ చూపించు\"* అని అడగండి.",
+            "hi": "\nआप चाहें तो किसी एक बिंदु (*\"MRP क्या है?\"*, *\"निर्माता बताएं\"*) या *\"पूरी जांच तालिका दिखाएं\"* पूछ सकते हैं।",
+            "roman_te": "\nMeeru kavalsina detail (*\"MRP entha?\"*, *\"Manufacturer ekkada undi?\"*) leda *\"Full table chupinchu\"* ani adagavachu.",
+            "roman_hi": "\nAap kisi ek cheez (*\"MRP kya hai?\"*, *\"Manufacturer batao\"*) ya *\"Full table dikhao\"* ke baare mein pooch sakte hain.",
+        }[lang_mode]
+        lines.append(tip)
+
+    return "\n".join(lines)
+
+
+def _format_concise_source_note(citations: List[SahayakCitation], lang_mode: str) -> str:
+    """Keep statutory status transparent without bloated repeated English lists inside Telugu/Hindi replies."""
+    if not citations:
+        return ""
+    if any(c.verification_status == "PENDING_LEGAL_REVIEW" for c in citations):
+        notes = {
+            "en": "_Reference status: Legal Metrology rules cited below carry `PENDING_LEGAL_REVIEW` status awaiting qualified legal review against the Gazette PDFs._",
+            "te": "_సూచన: సంబంధిత Legal Metrology నియమాలు గెజిట్ పత్రాలతో న్యాయ నిపుణుల తుది ధృవీకరణ కోసం వేచి ఉన్నాయి._",
+            "hi": "_संदर्भ: संबंधित Legal Metrology नियम आधिकारिक गजट PDF के साथ कानूनी समीक्षा की प्रतीक्षा में हैं।_",
+            "roman_te": "_Note: Sambandhita Legal Metrology rules official Gazette PDFs tho legal verification kosam pending lo unnayi._",
+            "roman_hi": "_Note: Isse jude Legal Metrology rules official Gazette PDFs ke sath legal review ke liye pending hain._",
+        }
+        return notes[lang_mode]
+    return ""
+
+
+async def _compose_rag_fallback_answer(
+    db: Optional[AsyncIOMotorDatabase],
+    query: str,
+    citations: List[SahayakCitation],
+    lang_mode: str,
+    has_analysis: bool,
+) -> str:
+    low = (query or "").lower()
+
+    # Handle general "mistakes / what is wrong in packet" even before any image is uploaded
+    if not has_analysis and any(k in low for k in ("mistake", "mistakes", "wrong", "galat", "tappu", "లోపాలు", "गलत", "check my packet", "check packet")):
+        prompts = {
+            "en": (
+                "You haven't uploaded a packet photo in this conversation yet. Please click the **Image Upload** button below to share the Front and Back photos of your food packet.\n\n"
+                "Once uploaded, I will check for:\n"
+                "- **Missing or unclear MRP** (and `'inclusive of all taxes'` text)\n"
+                "- **Net Quantity** in standard units (e.g., `g`, `kg`, `ml`, `l`)\n"
+                "- **Manufacturer / Packer address & 6-digit PIN code**\n"
+                "- **Manufacture / Packing & Best Before dates**\n"
+                "- **Consumer Care phone / email**"
+            ),
+            "te": (
+                "మీరు ఇంకా ఈ చాట్‌లో ప్యాకెట్ ఫోటో అప్‌లోడ్ చేయలేదు. దయచేసి క్రింద ఉన్న **Image Upload** బటన్ ద్వారా మీ ఆహార ప్యాకెట్ **Front మరియు Back** ఫోటోలను పంపండి.\n\n"
+                "ఫోటో అప్‌లోడ్ చేసిన తర్వాత నేను వీటిని తనిఖీ చేస్తాను:\n"
+                "- **MRP** మరియు `'inclusive of all taxes'` వివరాలు ఉన్నాయా\n"
+                "- **Net Quantity** (బరువు / పరిమాణం) స్పష్టంగా ఉందా\n"
+                "- **తయారీదారు చిరునామా & 6-అంకెల PIN కోడ్** ఉందా\n"
+                "- **తయారీ / Best Before తేదీలు** మరియు **Consumer Care** నంబర్"
+            ),
+            "hi": (
+                "आपने अभी इस चैट में पैकेट की फोटो अपलोड नहीं की है। कृपया नीचे दिए गए **Image Upload** बटन से अपने खाद्य पैकेट की **Front और Back** फोटो अपलोड करें।\n\n"
+                "फोटो मिलते ही मैं इन बातों की जांच करूंगा:\n"
+                "- **MRP** और `'inclusive of all taxes'` स्पष्ट है या नहीं\n"
+                "- **Net Quantity** मानक इकाइयों (`g`, `kg`, `ml`, `l`) में है या नहीं\n"
+                "- **निर्माता का पता व 6-अंकों का PIN कोड**\n"
+                "- **निर्माण / Best Before तारीख** और **Consumer Care** संपर्क"
+            ),
+            "roman_te": (
+                "Meeru inka ee chat lo packet photo upload cheyyaledu. Kindha unna Image button nokki mee food packet Front & Back photos pampandi — nenu MRP, Net Quantity, Manufacturer address, Dates mariyu Consumer Care check chesi cheptanu."
+            ),
+            "roman_hi": (
+                "Aapne abhi is chat mein packet ki photo upload nahi ki hai. Neeche Image button se packet ki Front aur Back photo upload karein — main MRP, Net Quantity, Manufacturer address, Dates aur Consumer Care check karke bataunga."
+            ),
+        }
+        return prompts[lang_mode]
+
+    # When in English and citations exist, summarize top grounded snippets cleanly
+    if lang_mode == "en" and citations:
+        bullets = [
+            f"- **{c.source_title}** ({c.rule_number or c.notification_number or 'Reference'}): {_scrub_unsolicited_sih(c.snippet)}"
+            for c in citations[:3]
+            if c.snippet
+        ]
+        if bullets:
+            return "\n".join([
+                "Here is what the Legal Metrology sources in **NYAYA VISION** record on this point:",
+                "",
+                *bullets,
+            ])
+
+    # Native conversational guidance in target language when no exact snippet maps to Telugu/Hindi prose
+    clarifications = {
+        "en": (
+            "I can give you an exact explanation if you share which specific part you want to check—for example:\n"
+            "- **Mandatory declarations** (MRP, Net Quantity, Manufacturer/Address, Dates, Consumer Care, Country of Origin)\n"
+            "- **Supported food categories** (`Biscuits & Bakery`, `Chips & Snacks`, `Cereals & Grains`, `Packaged Drinking Water`, `Edible Oils`)\n"
+            "- **Or upload a package photo** below so I can check the printed label directly."
+        ),
+        "te": (
+            "మీరు అడగాలనుకుంటున్న అంశాన్ని ఇంకొంచెం స్పష్టంగా చెబితే నేను పూర్తిగా వివరిస్తాను—ఉదాహరణకు:\n"
+            "- **లేబుల్ వివరాలు:** MRP, Net Quantity, తయారీదారు చిరునామా, తేదీలు, Consumer Care\n"
+            "- **ఆహార వర్గాలు & FSSAI నియమాలు** లేదా **వినియోగదారుల హక్కులు (1915 హెల్ప్‌లైన్)**\n"
+            "- లేదా మీ ప్యాకెట్ **ఫోటోను ఇక్కడే అప్‌లోడ్** చేసి పరిశీలించండి."
+        ),
+        "hi": (
+            "आप किस विषय के बारे में जानना चाहते हैं, यह थोड़ा और स्पष्ट बताएं तो मैं विस्तार से समझा सकूँ—जैसे:\n"
+            "- **पैकेट की घोषणाएं:** MRP, Net Quantity, निर्माता का पता, तारीखें, Consumer Care\n"
+            "- **समर्थित खाद्य श्रेणियां और FSSAI नियम** या **उपभोक्ता अधिकार (1915 हेल्पलाइन)**\n"
+            "- या अपने खाद्य पैकेट की **फोटो यहीं अपलोड** करके जांच कराएं।"
+        ),
+        "roman_te": (
+            "Meeru ye topic gurinchi adugalanu kuntunnaro konchem clear ga cheppandi — MRP, Net Quantity, Manufacturer details, Dates, Consumer rights (1915), leda packet photo upload chesi check cheyyavachu."
+        ),
+        "roman_hi": (
+            "Aap kis vishay par jaanna chahte hain, thoda aur clear batayein — MRP, Net Quantity, Manufacturer details, Dates, Consumer rights (1915), ya aap yahin packet photo upload karke check kar sakte hain."
+        ),
+    }
+    return clarifications[lang_mode]
+
+
+def _serialize_conversation_summary(doc: Dict[str, Any]) -> SahayakConversationSummary:
+    msgs = doc.get("messages") or []
+    last_preview = ""
+    if msgs:
+        last_preview = _scrub_competition_refs(str(msgs[-1].get("content") or "")).replace("\n", " ").strip()[:100]
+    ctx = doc.get("context") or {}
+    return SahayakConversationSummary(
+        chat_id=doc["chat_id"],
+        title=doc.get("title") or "New Conversation",
+        language=doc.get("language") or "en",
+        message_count=len(msgs),
+        has_images=bool(ctx.get("uploaded_images")),
+        last_message_preview=last_preview,
+        created_at=doc["created_at"],
+        updated_at=doc["updated_at"],
+    )
+
+
+def _serialize_conversation_detail(doc: Dict[str, Any]) -> SahayakConversationDetail:
+    ctx = doc.get("context") or {}
+    active_atts = []
+    for raw_meta in ctx.get("uploaded_images") or []:
+        img_id = raw_meta.get("image_id", "")
+        q = raw_meta.get("quality") or {}
+        active_atts.append(
+            SahayakAttachment(
+                image_id=img_id,
+                side=raw_meta.get("side", "front"),
+                filename=raw_meta.get("original_filename", f"{raw_meta.get('side', 'front')}.jpg"),
+                url=f"/api/v1/sahayak/conversations/{doc['chat_id']}/images/{img_id}",
+                quality_status=str(q.get("readability_status") or "FAIR"),
+                blur_score=float(q.get("blur_score") or 0.0),
+                brightness=float(q.get("brightness_mean") or q.get("brightness") or 0.0),
+                contrast=float(q.get("contrast_std") or q.get("contrast") or 0.0),
+                warnings=list(q.get("warnings") or []),
+            )
+        )
+    latest_analysis_raw = ctx.get("latest_product_analysis")
+    latest_analysis = (
+        SahayakProductAnalysisSummary(**latest_analysis_raw) if latest_analysis_raw else None
+    )
+    return SahayakConversationDetail(
+        chat_id=doc["chat_id"],
+        title=doc.get("title") or "New Conversation",
+        language=doc.get("language") or "en",
+        messages=[SahayakMessage(**m) for m in (doc.get("messages") or [])],
+        active_attachments=active_atts,
+        latest_product_analysis=latest_analysis,
+        context_meta={
+            "last_topic": ctx.get("last_topic"),
+            "script_mode": ctx.get("script_mode", "native"),
+            "uploaded_sides": [a.side for a in active_atts],
+        },
+        created_at=doc["created_at"],
+        updated_at=doc["updated_at"],
+    )
+
+
+async def _get_owned_chat_doc(
+    db: AsyncIOMotorDatabase, chat_id: str, user_email: str
+) -> Dict[str, Any]:
+    doc = await db.sahayak_conversations.find_one({"chat_id": chat_id})
+    if not doc:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Conversation not found")
+    if doc.get("user_email") != user_email.lower().strip():
+        raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="Not authorized to access this conversation")
+    return doc
+
+
+async def create_conversation(
+    db: AsyncIOMotorDatabase,
+    user_email: str,
+    title: Optional[str] = None,
+    language: Optional[AssistantLanguage] = None,
+) -> SahayakConversationDetail:
+    now = datetime.now(timezone.utc)
+    lang: AssistantLanguage = language if language in SUPPORTED_LANGS else "en"
+    chat_id = f"SHKCHAT-{uuid.uuid4().hex[:10].upper()}"
+    doc = {
+        "chat_id": chat_id,
+        "user_email": user_email.lower().strip(),
+        "title": (title or "New Conversation").strip()[:120],
+        "language": lang,
+        "messages": [],
+        "context": {
+            "last_topic": None,
+            "last_rule_ids": [],
+            "script_mode": "native",
+            "recent_turns": [],
+            "uploaded_images": [],
+            "latest_product_analysis": None,
+        },
+        "created_at": now,
+        "updated_at": now,
+    }
+    await db.sahayak_conversations.insert_one(doc)
+    return _serialize_conversation_detail(doc)
+
+
+async def list_conversations(
+    db: AsyncIOMotorDatabase,
+    user_email: str,
+    search: Optional[str] = None,
+    limit: int = 50,
+) -> List[SahayakConversationSummary]:
+    query: Dict[str, Any] = {"user_email": user_email.lower().strip()}
+    if search and search.strip():
+        escaped = re.escape(search.strip())
+        query["$or"] = [
+            {"title": {"$regex": escaped, "$options": "i"}},
+            {"messages.content": {"$regex": escaped, "$options": "i"}},
+        ]
+    cursor = (
+        db.sahayak_conversations.find(query)
+        .sort([("updated_at", -1), ("chat_id", -1)])
+        .limit(limit)
+    )
+    docs = await cursor.to_list(length=limit)
+    return [_serialize_conversation_summary(d) for d in docs]
+
+
+async def rename_conversation(
+    db: AsyncIOMotorDatabase,
+    chat_id: str,
+    user_email: str,
+    title: str,
+) -> SahayakConversationDetail:
+    cleaned = title.strip()[:120]
+    if not cleaned:
+        raise HTTPException(status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail="Conversation title cannot be empty.")
+    await _get_owned_chat_doc(db, chat_id, user_email)
+    await db.sahayak_conversations.update_one(
+        {"chat_id": chat_id, "user_email": user_email.lower().strip()},
+        {"$set": {"title": cleaned, "updated_at": datetime.now(timezone.utc)}},
+    )
+    updated = await _get_owned_chat_doc(db, chat_id, user_email)
+    return _serialize_conversation_detail(updated)
+
+
+async def get_conversation(
+    db: AsyncIOMotorDatabase, chat_id: str, user_email: str
+) -> SahayakConversationDetail:
+    doc = await _get_owned_chat_doc(db, chat_id, user_email)
+    return _serialize_conversation_detail(doc)
+
+
+async def delete_conversation(
+    db: AsyncIOMotorDatabase, chat_id: str, user_email: str
+) -> None:
+    await _get_owned_chat_doc(db, chat_id, user_email)
+    await db.sahayak_conversations.delete_one({"chat_id": chat_id, "user_email": user_email.lower().strip()})
+
+
+async def remove_chat_image(
+    db: AsyncIOMotorDatabase, chat_id: str, user_email: str, image_id: str
+) -> SahayakConversationDetail:
+    doc = await _get_owned_chat_doc(db, chat_id, user_email)
+    ctx = dict(doc.get("context") or {})
+    imgs = [m for m in (ctx.get("uploaded_images") or []) if m.get("image_id") != image_id]
+    ctx["uploaded_images"] = imgs
+    if not imgs:
+        ctx["latest_product_analysis"] = None
+    now = datetime.now(timezone.utc)
+    await db.sahayak_conversations.update_one(
+        {"chat_id": chat_id, "user_email": user_email.lower().strip()},
+        {"$set": {"context": ctx, "updated_at": now}},
+    )
+    updated = await _get_owned_chat_doc(db, chat_id, user_email)
+    return _serialize_conversation_detail(updated)
+
+
+async def run_chat_turn(
+    db: AsyncIOMotorDatabase,
+    chat_id: str,
+    user_email: str,
+    message_text: str,
+    preferred_language: Optional[AssistantLanguage] = None,
+    uploads: Optional[List[Tuple[UploadFile, str]]] = None,
+    product_name_hint: Optional[str] = None,
+) -> Tuple[SahayakMessage, SahayakMessage, SahayakConversationDetail]:
+    doc = await _get_owned_chat_doc(db, chat_id, user_email)
+    ctx = dict(doc.get("context") or {})
+    raw_msg = (message_text or "").strip()
+    uploads = uploads or []
+    existing_msgs = list(doc.get("messages") or [])
+
+    prev_lang: AssistantLanguage = (
+        doc.get("language")
+        if doc.get("language") in SUPPORTED_LANGS
+        else (preferred_language if preferred_language in SUPPORTED_LANGS else "en")
+    )
+    prev_script: str = str(ctx.get("script_mode") or "native")
+
+    if raw_msg:
+        response_lang, script_mode = _detect_message_lang_and_script(
+            raw_msg, prev_lang=prev_lang, prev_script_mode=prev_script
+        )
+    else:
+        response_lang = preferred_language if preferred_language in SUPPORTED_LANGS else prev_lang
+        script_mode = prev_script if response_lang in ("te", "hi") else "native"
+
+    detected_input_lang = response_lang
+    ctx["script_mode"] = script_mode
+    lang_mode = _lang_mode(response_lang, script_mode)
+    explicit_hackathon = _is_explicit_project_question(raw_msg)
+    now = datetime.now(timezone.utc)
+
+    # 1. Run real OCR & Rule Engine if product images are attached
+    new_attachments: List[SahayakAttachment] = []
+    analysis: Optional[SahayakProductAnalysisSummary] = (
+        SahayakProductAnalysisSummary(**ctx["latest_product_analysis"])
+        if ctx.get("latest_product_analysis")
+        else None
+    )
+    if uploads:
+        new_attachments, updated_meta, analysis = await sahayak_vision_service.process_and_analyze_chat_images(
+            db=db,
+            user_email=user_email,
+            chat_id=chat_id,
+            uploads=uploads,
+            existing_images_meta=list(ctx.get("uploaded_images") or []),
+            language=response_lang,
+            product_name_hint=product_name_hint,
+            script_mode=script_mode,
+        )
+        ctx["uploaded_images"] = updated_meta
+        ctx["latest_product_analysis"] = analysis.model_dump(mode="json")
+        ctx["last_topic"] = "product_analysis"
+
+    user_display_text = raw_msg or (
+        f"Uploaded {', '.join(a.side for a in new_attachments)} package image(s) for analysis."
+        if new_attachments
+        else ""
+    )
+    user_msg = SahayakMessage(
+        message_id=f"MSG-{uuid.uuid4().hex[:10].upper()}",
+        role="user",
+        content=user_display_text,
+        language=detected_input_lang,
+        detected_input_language=detected_input_lang,
+        created_at=now,
+        attachments=new_attachments,
+    )
+
+    # 2. Generate grounded, language-consistent conversational response
+    citations: List[SahayakCitation] = []
+    is_out_of_domain = False
+    simpler = _wants_simpler(raw_msg)
+    has_ctx = bool(ctx.get("last_topic") or (doc.get("messages") or []))
+
+    if _detect_unsupported_language_request(raw_msg):
+        reply_text = UNSUPPORTED_LANGUAGE_NOTICE[lang_mode]
+    elif not _is_domain_relevant(raw_msg, has_context=has_ctx, has_images=bool(uploads or analysis)):
+        is_out_of_domain = True
+        reply_text = DOMAIN_OUT_OF_SCOPE[lang_mode]
+    elif _GREETING_RE.match(raw_msg) and not uploads:
+        greetings = {
+            "en": (
+                "Hello! I am **NYAYA SAHAYAK**, your NYAYA VISION assistant.\n\n"
+                "Ask me about **MRP, Net Quantity, Manufacturer details, Dates, Legal Metrology rules, food categories**, "
+                "or upload a **Front / Back / Side food packet photo** to check printed declarations."
+            ),
+            "te": (
+                "నమస్కారం! నేను **NYAYA SAHAYAK**, మీ NYAYA VISION సహాయకుడిని.\n\n"
+                "మీరు **MRP, Net Quantity, తయారీదారు వివరాలు, తేదీలు, Legal Metrology నియమాలు** గురించి అడగవచ్చు "
+                "లేదా ఇక్కడే ప్యాకెట్ **Front / Back / Side ఫోటోను** అప్‌లోడ్ చేసి పరిశీలించవచ్చు."
+            ),
+            "hi": (
+                "नमस्ते! मैं **NYAYA SAHAYAK** हूँ, आपका NYAYA VISION सहायक।\n\n"
+                "आप मुझसे **MRP, Net Quantity, निर्माता विवरण, तारीखें, Legal Metrology नियम** पूछ सकते हैं "
+                "या अपने खाद्य पैकेट की **Front / Back / Side फोटो** अपलोड करके लेबल जांच सकते हैं।"
+            ),
+            "roman_te": (
+                "Namaskaram! Nenu **NYAYA SAHAYAK**, mee NYAYA VISION assistant ni. "
+                "Meeru MRP, Net Quantity, Manufacturer details, Dates, leda food packet photos check gurinchi adagavachu."
+            ),
+            "roman_hi": (
+                "Namaste! Main **NYAYA SAHAYAK** hoon, aapka NYAYA VISION assistant. "
+                "Aap MRP, Net Quantity, Manufacturer details, Dates ya packet photo check karne ke baare mein pooch sakte hain."
+            ),
+        }
+        reply_text = greetings[lang_mode]
+    elif (req_pt_idx := _requested_point_index(raw_msg)) is not None and not uploads and any(
+        m.get("role") == "assistant" and not m.get("is_out_of_domain") for m in existing_msgs
+    ):
+        prev_asst = next(
+            (m for m in reversed(existing_msgs) if m.get("role") == "assistant" and not m.get("is_out_of_domain")),
+            None,
+        )
+        points = _extract_previous_points(str((prev_asst or {}).get("content") or ""))
+        if points:
+            resolved_idx = (len(points) - 1) if req_pt_idx == -1 else req_pt_idx
+            if 0 <= resolved_idx < len(points):
+                reply_text = _explain_point_conversationally(points[resolved_idx], resolved_idx + 1, lang_mode)
+            else:
+                reply_text = {
+                    "en": f"My previous answer had {len(points)} point(s). Please mention a point between 1 and {len(points)} so I can explain it.",
+                    "te": f"నా మునుపటి సమాధానంలో {len(points)} అంశాలు మాత్రమే ఉన్నాయి. దయచేసి 1 నుండి {len(points)} మధ్య ఉన్న అంశాన్ని అడగండి.",
+                    "hi": f"मेरे पिछले जवाब में केवल {len(points)} बिंदु थे। कृपया 1 से {len(points)} के बीच का कोई बिंदु पूछें।",
+                    "roman_te": f"Naa previous answer lo {len(points)} points maatrame unnayi. Dayachesi 1 nundi {len(points)} madhya unna point adagandi.",
+                    "roman_hi": f"Mere pichle jawab mein sirf {len(points)} points the. Kripya 1 se {len(points)} ke beech ka koi point poochein.",
+                }[lang_mode]
+        else:
+            topic = get_topic_by_id(ctx.get("last_topic") or "") if ctx.get("last_topic") else None
+            if topic:
+                source_map = topic.simple_responses if simpler else topic.responses
+                reply_text = source_map.get(lang_mode) or source_map[response_lang]
+            else:
+                reply_text = await _compose_rag_fallback_answer(db, raw_msg, citations, lang_mode, has_analysis=analysis is not None)
+    elif uploads or (_is_product_analysis_question(raw_msg, has_images=analysis is not None) and analysis is not None):
+        assert analysis is not None
+        citations = await sahayak_rag_service.retrieve_grounded_context(
+            db,
+            query=f"{raw_msg} {' '.join(f.field_label for f in analysis.findings)}",
+            rule_ids_hint=[
+                "LM-PCR-R6-1A", "LM-PCR-R6-1B", "LM-PCR-R6-1C", "LM-PCR-R6-1D", "LM-PCR-R6-1E", "LM-PCR-R6-2"
+            ],
+            limit=4,
+            allow_hackathon_context=explicit_hackathon,
+        )
+        reply_text = _format_product_analysis_reply(
+            analysis, response_lang, script_mode, raw_msg, simpler=simpler
+        )
+        ctx["last_topic"] = "product_analysis"
+        analysis = sahayak_vision_service.relocalize_analysis(analysis, response_lang, script_mode)
+    else:
+        topic_id = _match_knowledge_topic(raw_msg, ctx.get("last_topic"))
+        if topic_id == "product_analysis" and analysis is not None:
+            citations = await sahayak_rag_service.retrieve_grounded_context(
+                db,
+                query=f"{analysis.product_name or ''} packaged commodities declarations",
+                rule_ids_hint=["LM-PCR-R6-1A", "LM-PCR-R6-1B", "LM-PCR-R6-1C", "LM-PCR-R6-1E"],
+                limit=4,
+                allow_hackathon_context=explicit_hackathon,
+            )
+            reply_text = _format_product_analysis_reply(
+                analysis, response_lang, script_mode, raw_msg, simpler=simpler
+            )
+            analysis = sahayak_vision_service.relocalize_analysis(analysis, response_lang, script_mode)
+        else:
+            topic = get_topic_by_id(topic_id) if topic_id else None
+            rule_hints = list(topic.rule_ids) if topic else list(ctx.get("last_rule_ids") or [])
+            citations = await sahayak_rag_service.retrieve_grounded_context(
+                db,
+                query=raw_msg if not topic else f"{raw_msg} {topic.topic_id.replace('_', ' ')}",
+                rule_ids_hint=rule_hints,
+                limit=4,
+                allow_hackathon_context=explicit_hackathon,
+            )
+            if topic is not None:
+                source_map = topic.simple_responses if simpler else topic.responses
+                body = source_map.get(lang_mode) or source_map[response_lang]
+                note = _format_concise_source_note(citations, lang_mode) if (not simpler and topic.rule_ids and lang_mode == "en") else ""
+                reply_text = f"{body}\n\n{note}" if note else body
+                ctx["last_topic"] = topic.topic_id
+                ctx["last_rule_ids"] = list(topic.rule_ids)
+            else:
+                body = await _compose_rag_fallback_answer(
+                    db, raw_msg, citations, lang_mode, has_analysis=analysis is not None
+                )
+                note = _format_concise_source_note(citations, lang_mode) if lang_mode == "en" else ""
+                reply_text = f"{body}\n\n{note}" if note else body
+
+    reply_text = _scrub_competition_refs(reply_text)
+
+    assistant_msg = SahayakMessage(
+        message_id=f"MSG-{uuid.uuid4().hex[:10].upper()}",
+        role="assistant",
+        content=reply_text,
+        language=response_lang,
+        detected_input_language=detected_input_lang,
+        created_at=datetime.now(timezone.utc),
+        citations=citations,
+        product_analysis=analysis if (uploads or ctx.get("last_topic") == "product_analysis") else None,
+        is_out_of_domain=is_out_of_domain,
+    )
+
+    recent_turns = list(ctx.get("recent_turns") or [])
+    recent_turns.append({
+        "user": user_display_text[:240],
+        "topic": ctx.get("last_topic"),
+        "lang": response_lang,
+        "script_mode": script_mode,
+    })
+    ctx["recent_turns"] = recent_turns[-8:]
+
+    new_title = doc.get("title") or "New Conversation"
+    if not existing_msgs and user_display_text:
+        new_title = _scrub_competition_refs(user_display_text)[:60]
+
+    existing_msgs.append(user_msg.model_dump(mode="json"))
+    existing_msgs.append(assistant_msg.model_dump(mode="json"))
+
+    await db.sahayak_conversations.update_one(
+        {"chat_id": chat_id, "user_email": user_email.lower().strip()},
+        {
+            "$set": {
+                "title": new_title,
+                "language": response_lang,
+                "messages": existing_msgs,
+                "context": ctx,
+                "updated_at": assistant_msg.created_at,
+            }
+        },
+    )
+
+    updated_doc = await _get_owned_chat_doc(db, chat_id, user_email)
+    return user_msg, assistant_msg, _serialize_conversation_detail(updated_doc)

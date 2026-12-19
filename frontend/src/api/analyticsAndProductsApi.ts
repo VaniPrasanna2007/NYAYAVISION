@@ -1,5 +1,9 @@
 import { getStoredToken } from './client';
-import type { DashboardOverviewResponse } from '../types/analytics';
+import type {
+  DashboardOverviewResponse,
+  ReviewerOverviewResponse,
+  WeeklyInspectionActivityResponse,
+} from '../types/analytics';
 import type { PaginatedProductsResponse, ProductRecord } from '../types/product';
 
 async function jsonReq<T>(path: string, init: RequestInit = {}): Promise<T> {
@@ -33,6 +37,9 @@ export const analyticsApi = {
     const suffix = qs.toString() ? `?${qs.toString()}` : '';
     return jsonReq<DashboardOverviewResponse>(`/analytics/overview${suffix}`);
   },
+  getWeeklyActivity: (weeks: 4 | 8 = 4) =>
+    jsonReq<WeeklyInspectionActivityResponse>(`/analytics/weekly-activity?weeks=${weeks}`),
+  getReviewerOverview: () => jsonReq<ReviewerOverviewResponse>('/analytics/reviewer-overview'),
 };
 
 export const productsApi = {

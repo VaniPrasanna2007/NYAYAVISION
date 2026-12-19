@@ -1,0 +1,283 @@
+{
+  "dataset_name": "NYAYA_VISION_R2_20_LABEL_VALIDATION_SUITE",
+  "dataset_type": "CONTROLLED_RULE_ENGINE_TEST_FIXTURES",
+  "note": "Frozen expected classifications prior to execution. Rules remain PENDING_LEGAL_REVIEW; does not claim legal certification.",
+  "cases": [
+    {
+      "case_id": "R2-01",
+      "description": "Compliant Biscuits & Bakery domestic retail pack (250g, MRP inclusive of tax, USP, Mfg, Consumer Care)",
+      "product_context": {"product_name": "Parle-G Original Gluco Biscuits", "category": "biscuits_bakery", "is_food": true, "is_imported": false, "is_small_pack": false, "is_pan_masala": false},
+      "sides": ["front", "back"],
+      "quality": "GOOD",
+      "declarations": {
+        "product_name": {"status": "EXTRACTED", "value": "PARLE-G ORIGINAL GLUCO BISCUITS", "conf": 94.0},
+        "manufacturer_name": {"status": "EXTRACTED", "value": "PARLE PRODUCTS PVT LTD", "conf": 91.0},
+        "manufacturer_address": {"status": "EXTRACTED", "value": "V.S. KHANDKAR MARG, MUMBAI 400057", "conf": 89.0, "meta": {"pin_detected": "400057"}},
+        "net_quantity": {"status": "EXTRACTED", "value": "250 g", "conf": 95.0},
+        "mrp": {"status": "EXTRACTED", "value": "INR 25.00", "raw": "MRP Rs.25.00 (incl. of all taxes)", "conf": 94.0, "meta": {"inclusive_of_all_taxes": "YES"}},
+        "unit_sale_price": {"status": "EXTRACTED", "value": "INR 0.10 per g", "conf": 88.0},
+        "mfg_pack_date": {"status": "EXTRACTED", "value": "10/2026", "conf": 90.0},
+        "best_before_expiry": {"status": "EXTRACTED", "value": "BEST BEFORE 6 MONTHS FROM PACKING", "conf": 91.0},
+        "consumer_care": {"status": "EXTRACTED", "value": "Parle Care Mumbai cs@parle.biz 1800222123", "conf": 89.0, "meta": {"phone": "1800222123", "email": "cs@parle.biz"}}
+      },
+      "target_rule_id": "LM-PCR-R6-1E",
+      "expected_r2_classification": "APPEARS_CORRECT",
+      "is_violation": false
+    },
+    {
+      "case_id": "R2-02",
+      "description": "Biscuits pack missing MRP across clear Front & Back surfaces",
+      "product_context": {"product_name": "Marie Gold Biscuits", "category": "biscuits_bakery", "is_food": true, "is_imported": false, "is_small_pack": false, "is_pan_masala": false},
+      "sides": ["front", "back"],
+      "quality": "GOOD",
+      "declarations": {
+        "product_name": {"status": "EXTRACTED", "value": "MARIE GOLD BISCUITS", "conf": 93.0},
+        "net_quantity": {"status": "EXTRACTED", "value": "200 g", "conf": 92.0}
+      },
+      "target_rule_id": "LM-PCR-R6-1E",
+      "expected_r2_classification": "NOT_DETECTED",
+      "is_violation": true
+    },
+    {
+      "case_id": "R2-03",
+      "description": "Chips & Snacks MRP declared without 'inclusive of all taxes' text",
+      "product_context": {"product_name": "Lays Classic Salted", "category": "chips_snacks", "is_food": true, "is_imported": false, "is_small_pack": false, "is_pan_masala": false},
+      "sides": ["front", "back"],
+      "quality": "GOOD",
+      "declarations": {
+        "product_name": {"status": "EXTRACTED", "value": "LAYS CLASSIC SALTED", "conf": 95.0},
+        "mrp": {"status": "EXTRACTED", "value": "INR 20.00", "raw": "MRP Rs. 20.00", "conf": 92.0, "meta": {"inclusive_of_all_taxes": "NO"}}
+      },
+      "target_rule_id": "LM-PCR-R6-1E",
+      "expected_r2_classification": "POTENTIAL_ISSUE",
+      "is_violation": true
+    },
+    {
+      "case_id": "R2-04",
+      "description": "Chips & Snacks Net Quantity missing on clear multi-side package",
+      "product_context": {"product_name": "Kurkure Masala Munch", "category": "chips_snacks", "is_food": true, "is_imported": false, "is_small_pack": false, "is_pan_masala": false},
+      "sides": ["front", "back"],
+      "quality": "GOOD",
+      "declarations": {
+        "product_name": {"status": "EXTRACTED", "value": "KURKURE MASALA MUNCH", "conf": 91.0}
+      },
+      "target_rule_id": "LM-PCR-R6-1C",
+      "expected_r2_classification": "NOT_DETECTED",
+      "is_violation": true
+    },
+    {
+      "case_id": "R2-05",
+      "description": "Net Quantity uses prohibited imprecise qualifier 'when packed' (Rule 11)",
+      "product_context": {"product_name": "Ragi Cheela Mix", "category": "cereals_grains", "is_food": true, "is_imported": false, "is_small_pack": false, "is_pan_masala": false},
+      "sides": ["front", "back"],
+      "quality": "GOOD",
+      "declarations": {
+        "product_name": {"status": "EXTRACTED", "value": "RAGI CHEELA MIX", "conf": 92.0},
+        "net_quantity": {"status": "EXTRACTED", "value": "250 g", "raw": "Net Weight 250 g when packed", "conf": 90.0, "meta": {"prohibited_qualifier": "YES"}}
+      },
+      "target_rule_id": "LM-PCR-R6-1C",
+      "expected_r2_classification": "POTENTIAL_ISSUE",
+      "is_violation": true
+    },
+    {
+      "case_id": "R2-06",
+      "description": "Edible Oils exact 1 L pack exempt from Unit Sale Price (Rule 6(11) G.S.R. 722(E))",
+      "product_context": {"product_name": "Fortune Sunlite Oil", "category": "edible_oils", "is_food": true, "is_imported": false, "is_small_pack": false, "is_pan_masala": false},
+      "sides": ["front", "back"],
+      "quality": "GOOD",
+      "declarations": {
+        "product_name": {"status": "EXTRACTED", "value": "FORTUNE SUNLITE REFINED OIL", "conf": 93.0},
+        "net_quantity": {"status": "EXTRACTED", "value": "1 L", "conf": 94.0}
+      },
+      "target_rule_id": "LM-PCR-R6-11",
+      "expected_r2_classification": "NOT_APPLICABLE",
+      "is_violation": false
+    },
+    {
+      "case_id": "R2-07",
+      "description": "Edible Oils 500 ml pack missing Unit Sale Price -> requires exemption/manual check",
+      "product_context": {"product_name": "Fortune Mustard Oil", "category": "edible_oils", "is_food": true, "is_imported": false, "is_small_pack": false, "is_pan_masala": false},
+      "sides": ["front", "back"],
+      "quality": "GOOD",
+      "declarations": {
+        "product_name": {"status": "EXTRACTED", "value": "FORTUNE MUSTARD OIL", "conf": 91.0},
+        "net_quantity": {"status": "EXTRACTED", "value": "500 ml", "conf": 92.0}
+      },
+      "target_rule_id": "LM-PCR-R6-11",
+      "expected_r2_classification": "MANUAL_CHECK",
+      "is_violation": false
+    },
+    {
+      "case_id": "R2-08",
+      "description": "Cereals & Grains 250g pack declaring valid Unit Sale Price",
+      "product_context": {"product_name": "Quaker Oats", "category": "cereals_grains", "is_food": true, "is_imported": false, "is_small_pack": false, "is_pan_masala": false},
+      "sides": ["front", "back"],
+      "quality": "GOOD",
+      "declarations": {
+        "product_name": {"status": "EXTRACTED", "value": "QUAKER OATS", "conf": 92.0},
+        "net_quantity": {"status": "EXTRACTED", "value": "250 g", "conf": 94.0},
+        "unit_sale_price": {"status": "EXTRACTED", "value": "INR 0.40 per g", "conf": 89.0}
+      },
+      "target_rule_id": "LM-PCR-R6-11",
+      "expected_r2_classification": "APPEARS_CORRECT",
+      "is_violation": false
+    },
+    {
+      "case_id": "R2-09",
+      "description": "Packaged Drinking Water domestic pack -> Rule 6(1)(aa) Country of Origin NOT_APPLICABLE",
+      "product_context": {"product_name": "Bisleri Packaged Drinking Water", "category": "packaged_drinking_water", "is_food": true, "is_imported": false, "is_small_pack": false, "is_pan_masala": false},
+      "sides": ["front", "back", "side"],
+      "quality": "GOOD",
+      "declarations": {
+        "product_name": {"status": "EXTRACTED", "value": "BISLERI PACKAGED DRINKING WATER", "conf": 95.0},
+        "net_quantity": {"status": "EXTRACTED", "value": "1 L", "conf": 93.0}
+      },
+      "target_rule_id": "LM-PCR-R6-1AA",
+      "expected_r2_classification": "NOT_APPLICABLE",
+      "is_violation": false
+    },
+    {
+      "case_id": "R2-10",
+      "description": "Imported Biscuits missing mandatory Country of Origin (Rule 6(1)(aa))",
+      "product_context": {"product_name": "Imported Butter Cookies", "category": "biscuits_bakery", "is_food": true, "is_imported": true, "is_small_pack": false, "is_pan_masala": false},
+      "sides": ["front", "back"],
+      "quality": "GOOD",
+      "declarations": {
+        "product_name": {"status": "EXTRACTED", "value": "DANISH BUTTER COOKIES", "conf": 92.0}
+      },
+      "target_rule_id": "LM-PCR-R6-1AA",
+      "expected_r2_classification": "NOT_DETECTED",
+      "is_violation": true
+    },
+    {
+      "case_id": "R2-11",
+      "description": "Imported Biscuits with valid Country of Origin declared",
+      "product_context": {"product_name": "Imported Cookies", "category": "biscuits_bakery", "is_food": true, "is_imported": true, "is_small_pack": false, "is_pan_masala": false},
+      "sides": ["front", "back"],
+      "quality": "GOOD",
+      "declarations": {
+        "country_of_origin": {"status": "EXTRACTED", "value": "DENMARK", "conf": 91.0}
+      },
+      "target_rule_id": "LM-PCR-R6-1AA",
+      "expected_r2_classification": "APPEARS_CORRECT",
+      "is_violation": false
+    },
+    {
+      "case_id": "R2-12",
+      "description": "Small pack <=10g/10ml requires Rule 26(a) manual verification",
+      "product_context": {"product_name": "Mini Biscuit Sachet", "category": "biscuits_bakery", "is_food": true, "is_imported": false, "is_small_pack": true, "is_pan_masala": false},
+      "sides": ["front", "back"],
+      "quality": "GOOD",
+      "declarations": {
+        "net_quantity": {"status": "EXTRACTED", "value": "10 g", "conf": 90.0}
+      },
+      "target_rule_id": "LM-PCR-R26-EXEMPT",
+      "expected_r2_classification": "MANUAL_CHECK",
+      "is_violation": false
+    },
+    {
+      "case_id": "R2-13",
+      "description": "Pan Masala small pack excluded from Rule 26(a) exemption w.e.f. 01.02.2026",
+      "product_context": {"product_name": "Pan Masala Pouch", "category": "chips_snacks", "is_food": true, "is_imported": false, "is_small_pack": true, "is_pan_masala": true},
+      "sides": ["front", "back"],
+      "quality": "GOOD",
+      "declarations": {
+        "net_quantity": {"status": "EXTRACTED", "value": "5 g", "conf": 88.0}
+      },
+      "target_rule_id": "LM-PCR-R26-EXEMPT",
+      "expected_r2_classification": "MANUAL_CHECK",
+      "is_violation": false
+    },
+    {
+      "case_id": "R2-14",
+      "description": "Non-food manufacturer address missing 6-digit PIN code (Rule 10(1) Expl. 1)",
+      "product_context": {"product_name": "Retail Commodity", "category": "retail_non_food", "is_food": false, "is_imported": false, "is_small_pack": false, "is_pan_masala": false},
+      "sides": ["front", "back"],
+      "quality": "GOOD",
+      "declarations": {
+        "manufacturer_address": {"status": "EXTRACTED", "value": "PLOT 14 INDUSTRIAL AREA CHANDIGARH", "conf": 91.0, "meta": {"pin_detected": "NO"}}
+      },
+      "target_rule_id": "LM-PCR-R6-1A",
+      "expected_r2_classification": "POTENTIAL_ISSUE",
+      "is_violation": true
+    },
+    {
+      "case_id": "R2-15",
+      "description": "Consumer Care details completely absent across clear Front & Back surfaces",
+      "product_context": {"product_name": "Packaged Water", "category": "packaged_drinking_water", "is_food": true, "is_imported": false, "is_small_pack": false, "is_pan_masala": false},
+      "sides": ["front", "back"],
+      "quality": "GOOD",
+      "declarations": {
+        "product_name": {"status": "EXTRACTED", "value": "SPRING WATER", "conf": 93.0}
+      },
+      "target_rule_id": "LM-PCR-R6-2",
+      "expected_r2_classification": "NOT_DETECTED",
+      "is_violation": true
+    },
+    {
+      "case_id": "R2-16",
+      "description": "Conflicting MRP detected across Front (Rs.10) vs Back (Rs.20)",
+      "product_context": {"product_name": "Snack Pack", "category": "chips_snacks", "is_food": true, "is_imported": false, "is_small_pack": false, "is_pan_masala": false},
+      "sides": ["front", "back"],
+      "quality": "GOOD",
+      "declarations": {
+        "mrp": {"status": "CONFLICT_DETECTED", "value": "INR 10.00", "has_conflict": true, "conflict_details": "front: INR 10.00 vs back: INR 20.00", "conf": 92.0, "meta": {"inclusive_of_all_taxes": "YES"}}
+      },
+      "target_rule_id": "LM-PCR-R6-1E",
+      "expected_r2_classification": "CONFLICT_DETECTED",
+      "is_violation": true
+    },
+    {
+      "case_id": "R2-17",
+      "description": "Low OCR confidence MRP (61% < 75%) forced to MANUAL_CHECK rather than false violation or false pass",
+      "product_context": {"product_name": "Faint Print Biscuit", "category": "biscuits_bakery", "is_food": true, "is_imported": false, "is_small_pack": false, "is_pan_masala": false},
+      "sides": ["front", "back"],
+      "quality": "GOOD",
+      "declarations": {
+        "mrp": {"status": "NEEDS_MANUAL_REVIEW", "value": "INR 30.00", "raw": "MRP Rs.30 incl. of all taxes", "conf": 61.0, "meta": {"inclusive_of_all_taxes": "YES"}}
+      },
+      "target_rule_id": "LM-PCR-R6-1E",
+      "expected_r2_classification": "MANUAL_CHECK",
+      "is_violation": false
+    },
+    {
+      "case_id": "R2-18",
+      "description": "Single-surface POOR quality image missing Net Quantity -> EVIDENCE_INSUFFICIENT (not confirmed violation)",
+      "product_context": {"product_name": "Blurred Bottle", "category": "packaged_drinking_water", "is_food": true, "is_imported": false, "is_small_pack": false, "is_pan_masala": false},
+      "sides": ["front"],
+      "quality": "POOR",
+      "declarations": {
+        "product_name": {"status": "EXTRACTED", "value": "PACKAGED WATER", "conf": 80.0}
+      },
+      "target_rule_id": "LM-PCR-R6-1C",
+      "expected_r2_classification": "EVIDENCE_INSUFFICIENT",
+      "is_violation": false
+    },
+    {
+      "case_id": "R2-19",
+      "description": "Unreadable MRP region -> UNREADABLE status preserving legal caution",
+      "product_context": {"product_name": "Glare Oil Pouch", "category": "edible_oils", "is_food": true, "is_imported": false, "is_small_pack": false, "is_pan_masala": false},
+      "sides": ["front", "back"],
+      "quality": "POOR",
+      "declarations": {
+        "mrp": {"status": "UNREADABLE", "value": "", "conf": 32.0}
+      },
+      "target_rule_id": "LM-PCR-R6-1E",
+      "expected_r2_classification": "UNREADABLE",
+      "is_violation": false
+    },
+    {
+      "case_id": "R2-20",
+      "description": "Food article with Rule 6(4A) cosmetic veg/non-veg dot -> NOT_APPLICABLE",
+      "product_context": {"product_name": "Atta 5kg", "category": "cereals_grains", "is_food": true, "is_imported": false, "is_small_pack": false, "is_pan_masala": false},
+      "sides": ["front", "back"],
+      "quality": "GOOD",
+      "declarations": {
+        "product_name": {"status": "EXTRACTED", "value": "WHEAT ATTA", "conf": 94.0}
+      },
+      "target_rule_id": "LM-PCR-R6-4A",
+      "expected_r2_classification": "NOT_APPLICABLE",
+      "is_violation": false
+    }
+  ]
+}

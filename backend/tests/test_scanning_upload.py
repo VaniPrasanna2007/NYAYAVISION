@@ -51,7 +51,7 @@ def test_single_and_multi_image_uploads_and_validations():
                 "product_context": {
                     "product_name": "Nyaya Test Chips 100g",
                     "brand": "TestBrand",
-                    "category": "retail_food",
+                    "category": "chips_snacks",
                     "is_food": True,
                 },
                 "calibration": {"mode": "pdp_dimensions", "pdp_width_cm": 12.0, "pdp_height_cm": 18.0},
@@ -96,9 +96,9 @@ def test_single_and_multi_image_uploads_and_validations():
 
             meta_multi = {
                 "product_context": {
-                    "product_name": "Nyaya Multi-Side Soap",
-                    "brand": "PureCare",
-                    "category": "cosmetics_toiletries",
+                    "product_name": "Nyaya Multi-Side Cookies",
+                    "brand": "PureBake",
+                    "category": "biscuits_bakery",
                 },
                 "calibration": {"mode": "none"},
                 "assignments": [
@@ -164,7 +164,7 @@ def test_single_and_multi_image_uploads_and_validations():
             # 7. Reject within-scan duplicate image bytes
             unique_dup_png = _make_sharp_label_bytes("DUP WITHIN SCAN", fmt="PNG")
             meta_two = {
-                "product_context": {"product_name": "Dup Test", "category": "retail_non_food"},
+                "product_context": {"product_name": "Dup Test", "category": "edible_oils"},
                 "assignments": [{"side": "front"}, {"side": "back"}],
             }
             r_dup_in = client.post(

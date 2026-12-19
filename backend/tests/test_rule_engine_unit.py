@@ -148,3 +148,45 @@ def test_rule_engine_legibility_font_and_superseded_omission():
     r_future["verification_status"] = "NOT_YET_EFFECTIVE"
     assert not is_rule_currently_effective(r_future, on_date=date(2026, 12, 9))
     assert _evaluate_single_rule(1, r_future, "SNAP-1", _scan()) is None
+
+
+def test_conflict_reconciliation_and_manual_correction_resolution():
+    from app.services.evidence_service import _build_prioritized_declarations, _compute_summary
+
+    r_prod = _base_rule("LM-PCR-R6-1B", "Rule 6(1)(b)", "Common or Generic Name")
+    r_cc = _base_rule("LM-PCR-R6-2", "Rule 6(2)", "Consumer Care Details")
+
+    scan_conflict = _scan(
+        ext={
+            "product_name": {
+                "status": FieldExtractionStatus.CONFLICT_DETECTED.value,
+                "extracted_value": "A vs B",
+                "has_conflict": True,
+                "confidence": 85.0,
+            },
+            "consumer_care": {
+                "status": FieldExtractionStatus.CONFLICT_DETECTED.value,
+                "extracted_value": "1800-1 vs 1800-2",
+                "has_conflict": True,
+                "confidence": 84.0,
+            },
+        }
+    )
+    f_prod = _evaluate_single_rule(1, r_prod, "SNAP-1", scan_conflict)
+    f_cc = _evaluate_single_rule(2, r_cc, "SNAP-1", scan_conflict)
+    assert f_prod is not None and f_prod.visual_indicator == VisualIndicator.POTENTIAL_ISSUE
+    assert f_cc is not None and f_cc.visual_indicator == VisualIndicator.POTENTIAL_ISSUE
+
+    rows, missing_sides = _build_prioritized_declarations(scan_conflict, [f_prod.model_dump(), f_cc.model_dump()])
+    summary = _compute_summary([f_prod.model_dump(), f_cc.model_dump()], rows)
+    assert summary.potential_issue_count == 2
+    assert summary.declarations_conflict_count == 2
+    assert "back" in missing_sides
+
+    # Manual correction overrides pre-existing conflict upon re-evaluation
+    scan_corrected = _scan(
+        ext=scan_conflict["extracted_declarations"],
+        corr={"product_name": {"corrected_value": "Classic Salted Potato Chips"}},
+    )
+    f_prod_resolved = _evaluate_single_rule(1, r_prod, "SNAP-1", scan_corrected)
+    assert f_prod_resolved is not None and f_prod_resolved.visual_indicator == VisualIndicator.PASS

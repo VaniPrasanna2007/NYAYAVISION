@@ -1,4 +1,4 @@
-import type { PackageSide } from './inspection';
+import type { PackageSide, ProcessingTimings } from './inspection';
 
 export type FieldExtractionStatus =
   | 'EXTRACTED'
@@ -6,6 +6,23 @@ export type FieldExtractionStatus =
   | 'NEEDS_MANUAL_REVIEW'
   | 'UNREADABLE'
   | 'NOT_FOUND';
+
+export type R1DeclarationStatus =
+  | 'DETECTED'
+  | 'NOT_DETECTED'
+  | 'NOT_APPLICABLE'
+  | 'EVIDENCE_INSUFFICIENT'
+  | 'UNREADABLE'
+  | 'CONFLICT'
+  | 'MANUAL_CHECK';
+
+export interface ScriptDetectionSummary {
+  dominant_script: string;
+  scripts_found: string[];
+  non_latin_detected: boolean;
+  language_support_status: string;
+  limitations_note?: string | null;
+}
 
 export interface OCRWordBox {
   text: string;
@@ -36,6 +53,10 @@ export interface ImageOCRResult {
   raw_full_text: string;
   lines: OCRLineBlock[];
   warnings: string[];
+  ocr_duration_ms?: number;
+  script_summary?: ScriptDetectionSummary | null;
+  ocr_engine_capabilities?: Record<string, unknown>;
+  retry_variants_used?: string[];
 }
 
 export interface DeclarationOccurrence {
@@ -64,6 +85,10 @@ export interface ExtractedDeclaration {
   review_reason?: string | null;
   occurrences: DeclarationOccurrence[];
   meta: Record<string, string>;
+  subfields?: Record<string, string>;
+  r1_status?: R1DeclarationStatus | null;
+  extraction_method?: string | null;
+  extracted_at?: string | null;
 }
 
 export interface CorrectedDeclaration {
@@ -96,4 +121,6 @@ export interface ScanOCRResponse {
   correction_history: CorrectionHistoryItem[];
   conflicts_count: number;
   manual_review_count: number;
+  processing_timings?: ProcessingTimings | null;
+  ocr_engine_capabilities?: Record<string, unknown>;
 }

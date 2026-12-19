@@ -1,0 +1,198 @@
+{
+  "total_cases": 20,
+  "exact_classification_matches": 20,
+  "classification_accuracy_pct": 100.0,
+  "explanation_completeness_pct": 100.0,
+  "violation_metrics": {
+    "tp": 8,
+    "fp": 0,
+    "fn": 0,
+    "tn": 12,
+    "precision": 1.0,
+    "recall": 1.0,
+    "false_positive_rate": 0.0
+  },
+  "all_rules_pending_legal_review": true,
+  "results": [
+    {
+      "case_id": "R2-01",
+      "rule_id": "LM-PCR-R6-1E",
+      "expected": "APPEARS_CORRECT",
+      "actual": "APPEARS_CORRECT",
+      "match": true,
+      "explanation_complete": true,
+      "legal_review_status": "PENDING_LEGAL_REVIEW"
+    },
+    {
+      "case_id": "R2-02",
+      "rule_id": "LM-PCR-R6-1E",
+      "expected": "NOT_DETECTED",
+      "actual": "NOT_DETECTED",
+      "match": true,
+      "explanation_complete": true,
+      "legal_review_status": "PENDING_LEGAL_REVIEW"
+    },
+    {
+      "case_id": "R2-03",
+      "rule_id": "LM-PCR-R6-1E",
+      "expected": "POTENTIAL_ISSUE",
+      "actual": "POTENTIAL_ISSUE",
+      "match": true,
+      "explanation_complete": true,
+      "legal_review_status": "PENDING_LEGAL_REVIEW"
+    },
+    {
+      "case_id": "R2-04",
+      "rule_id": "LM-PCR-R6-1C",
+      "expected": "NOT_DETECTED",
+      "actual": "NOT_DETECTED",
+      "match": true,
+      "explanation_complete": true,
+      "legal_review_status": "PENDING_LEGAL_REVIEW"
+    },
+    {
+      "case_id": "R2-05",
+      "rule_id": "LM-PCR-R6-1C",
+      "expected": "POTENTIAL_ISSUE",
+      "actual": "POTENTIAL_ISSUE",
+      "match": true,
+      "explanation_complete": true,
+      "legal_review_status": "PENDING_LEGAL_REVIEW"
+    },
+    {
+      "case_id": "R2-06",
+      "rule_id": "LM-PCR-R6-11",
+      "expected": "NOT_APPLICABLE",
+      "actual": "NOT_APPLICABLE",
+      "match": true,
+      "explanation_complete": true,
+      "legal_review_status": "PENDING_LEGAL_REVIEW"
+    },
+    {
+      "case_id": "R2-07",
+      "rule_id": "LM-PCR-R6-11",
+      "expected": "MANUAL_CHECK",
+      "actual": "MANUAL_CHECK",
+      "match": true,
+      "explanation_complete": true,
+      "legal_review_status": "PENDING_LEGAL_REVIEW"
+    },
+    {
+      "case_id": "R2-08",
+      "rule_id": "LM-PCR-R6-11",
+      "expected": "APPEARS_CORRECT",
+      "actual": "APPEARS_CORRECT",
+      "match": true,
+      "explanation_complete": true,
+      "legal_review_status": "PENDING_LEGAL_REVIEW"
+    },
+    {
+      "case_id": "R2-09",
+      "rule_id": "LM-PCR-R6-1AA",
+      "expected": "NOT_APPLICABLE",
+      "actual": "NOT_APPLICABLE",
+      "match": true,
+      "explanation_complete": true,
+      "legal_review_status": "PENDING_LEGAL_REVIEW"
+    },
+    {
+      "case_id": "R2-10",
+      "rule_id": "LM-PCR-R6-1AA",
+      "expected": "NOT_DETECTED",
+      "actual": "NOT_DETECTED",
+      "match": true,
+      "explanation_complete": true,
+      "legal_review_status": "PENDING_LEGAL_REVIEW"
+    },
+    {
+      "case_id": "R2-11",
+      "rule_id": "LM-PCR-R6-1AA",
+      "expected": "APPEARS_CORRECT",
+      "actual": "APPEARS_CORRECT",
+      "match": true,
+      "explanation_complete": true,
+      "legal_review_status": "PENDING_LEGAL_REVIEW"
+    },
+    {
+      "case_id": "R2-12",
+      "rule_id": "LM-PCR-R26-EXEMPT",
+      "expected": "MANUAL_CHECK",
+      "actual": "MANUAL_CHECK",
+      "match": true,
+      "explanation_complete": true,
+      "legal_review_status": "PENDING_LEGAL_REVIEW"
+    },
+    {
+      "case_id": "R2-13",
+      "rule_id": "LM-PCR-R26-EXEMPT",
+      "expected": "MANUAL_CHECK",
+      "actual": "MANUAL_CHECK",
+      "match": true,
+      "explanation_complete": true,
+      "legal_review_status": "PENDING_LEGAL_REVIEW"
+    },
+    {
+      "case_id": "R2-14",
+      "rule_id": "LM-PCR-R6-1A",
+      "expected": "POTENTIAL_ISSUE",
+      "actual": "POTENTIAL_ISSUE",
+      "match": true,
+      "explanation_complete": true,
+      "legal_review_status": "PENDING_LEGAL_REVIEW"
+    },
+    {
+      "case_id": "R2-15",
+      "rule_id": "LM-PCR-R6-2",
+      "expected": "NOT_DETECTED",
+      "actual": "NOT_DETECTED",
+      "match": true,
+      "explanation_complete": true,
+      "legal_review_status": "PENDING_LEGAL_REVIEW"
+    },
+    {
+      "case_id": "R2-16",
+      "rule_id": "LM-PCR-R6-1E",
+      "expected": "CONFLICT_DETECTED",
+      "actual": "CONFLICT_DETECTED",
+      "match": true,
+      "explanation_complete": true,
+      "legal_review_status": "PENDING_LEGAL_REVIEW"
+    },
+    {
+      "case_id": "R2-17",
+      "rule_id": "LM-PCR-R6-1E",
+      "expected": "MANUAL_CHECK",
+      "actual": "MANUAL_CHECK",
+      "match": true,
+      "explanation_complete": true,
+      "legal_review_status": "PENDING_LEGAL_REVIEW"
+    },
+    {
+      "case_id": "R2-18",
+      "rule_id": "LM-PCR-R6-1C",
+      "expected": "EVIDENCE_INSUFFICIENT",
+      "actual": "EVIDENCE_INSUFFICIENT",
+      "match": true,
+      "explanation_complete": true,
+      "legal_review_status": "PENDING_LEGAL_REVIEW"
+    },
+    {
+      "case_id": "R2-19",
+      "rule_id": "LM-PCR-R6-1E",
+      "expected": "UNREADABLE",
+      "actual": "UNREADABLE",
+      "match": true,
+      "explanation_complete": true,
+      "legal_review_status": "PENDING_LEGAL_REVIEW"
+    },
+    {
+      "case_id": "R2-20",
+      "rule_id": "LM-PCR-R6-4A",
+      "expected": "NOT_APPLICABLE",
+      "actual": "NOT_APPLICABLE",
+      "match": true,
+      "explanation_complete": true,
+      "legal_review_status": "PENDING_LEGAL_REVIEW"
+    }
+  ]
+}

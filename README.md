@@ -1,6 +1,6 @@
 # NYAYA VISION
 
-**Team:** NYAYA TECH • **Problem Statement:** SIH26034  
+**Team:** NYAYA TECH  
 **Domain:** AI-Powered Legal Metrology & Packaged Commodity Compliance Screening (`Legal Metrology Act, 2009` & `Legal Metrology (Packaged Commodities) Rules, 2011`)
 
 NYAYA VISION is a locally runnable, full-stack compliance inspection platform that accepts multi-surface product photographs, runs OpenCV quality assessment and local offline OCR, extracts statutory declarations, evaluates rules pinned to versioned Gazette snapshots, renders zoomable highlighted evidence traces, records reviewer decisions, and generates **PDF** and **editable DOCX** inspection dossiers.

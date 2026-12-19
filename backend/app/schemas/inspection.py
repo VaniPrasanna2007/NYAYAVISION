@@ -1,12 +1,15 @@
-from datetime import datetime
 from enum import Enum
 from typing import Any, Dict, List, Optional
 from pydantic import BaseModel, Field, model_validator
+
+from app.core.datetime_utils import UTCDateTime
 
 
 class PackageSide(str, Enum):
     FRONT = "front"
     BACK = "back"
+    SIDE = "side"
+    # Historical sides retained for backwards-compatible display of older inspections
     LEFT = "left"
     RIGHT = "right"
     TOP = "top"
@@ -17,6 +20,27 @@ class ReadabilityStatus(str, Enum):
     GOOD = "GOOD"
     FAIR = "FAIR"
     POOR = "POOR"
+
+
+class QualityCondition(str, Enum):
+    GOOD = "GOOD"
+    ACCEPTABLE = "ACCEPTABLE"
+    BLURRED = "BLURRED"
+    TOO_DARK = "TOO_DARK"
+    OVEREXPOSED = "OVEREXPOSED"
+    LOW_RESOLUTION = "LOW_RESOLUTION"
+    ANGLED_DISTORTED = "ANGLED_DISTORTED"
+    INSUFFICIENT_EVIDENCE = "INSUFFICIENT_EVIDENCE"
+
+
+class ProcessingTimings(BaseModel):
+    upload_ms: float = 0.0
+    preprocess_ms: float = 0.0
+    stage_a_ms: float = 0.0
+    stage_b_ms: float = 0.0
+    ocr_ms: float = 0.0
+    rule_engine_ms: float = 0.0
+    total_ms: float = 0.0
 
 
 class ImageSourceType(str, Enum):
@@ -52,14 +76,52 @@ class CropRegion(BaseModel):
 
 
 class ProductContextInput(BaseModel):
-    product_name: str = Field(..., min_length=2, max_length=200)
+    product_name: Optional[str] = Field(default=None, max_length=200)
     brand: Optional[str] = Field(default=None, max_length=120)
-    category: str = Field(default="retail_non_food", max_length=80)
+    category: str = Field(default="biscuits_bakery", max_length=80)
+    manufacturer_or_packer: Optional[str] = Field(default=None, max_length=200)
+    batch_lot_number: Optional[str] = Field(default=None, max_length=120)
+    country_of_origin: Optional[str] = Field(default=None, max_length=120)
+    package_type: Optional[str] = Field(default=None, max_length=100)
     is_imported: bool = False
-    is_food: bool = False
+    is_food: bool = True
     is_ecommerce: bool = False
     is_small_pack: bool = False
     is_pan_masala: bool = False
+    name_auto_generated: bool = False
+
+
+class ProcessingStageStatus(str, Enum):
+    PENDING = "PENDING"
+    PROCESSING = "PROCESSING"
+    COMPLETED = "COMPLETED"
+    REVIEW_REQUIRED = "REVIEW_REQUIRED"
+    FAILED = "FAILED"
+
+
+class ProcessingStageItem(BaseModel):
+    key: str
+    label: str
+    description: str
+    status: ProcessingStageStatus = ProcessingStageStatus.PENDING
+    percent: int = Field(default=0, ge=0, le=100)
+    detail: Optional[str] = None
+    started_at: Optional[UTCDateTime] = None
+    completed_at: Optional[UTCDateTime] = None
+
+
+class ScanProgressResponse(BaseModel):
+    scan_id: str
+    overall_percent: int = Field(default=0, ge=0, le=100)
+    current_stage: str = "image_capture"
+    status: str = "OPEN"
+    stages: List[ProcessingStageItem] = Field(default_factory=list)
+
+
+class ScanMetadataUpdateRequest(BaseModel):
+    product_context: Optional[ProductContextInput] = None
+    calibration: Optional["CalibrationInput"] = None
+    provenance: Optional[ImageProvenance] = None
 
 
 class CalibrationInput(BaseModel):
@@ -76,7 +138,9 @@ class ImageAssignmentItem(BaseModel):
 
 
 class InspectionStatusEnum(str, Enum):
+    DRAFT = "DRAFT"
     OPEN = "OPEN"
+    SUBMITTED = "SUBMITTED"
     IN_REVIEW = "IN_REVIEW"
     COMPLETED = "COMPLETED"
     APPROVED = "APPROVED"
@@ -95,7 +159,7 @@ class InspectionNoteItem(BaseModel):
     text: str
     author_email: str
     author_role: str
-    created_at: datetime
+    created_at: UTCDateTime
 
 
 class InspectionNoteRequest(BaseModel):
@@ -113,6 +177,12 @@ class ScanCreateMetadata(BaseModel):
     assignments: List[ImageAssignmentItem] = Field(..., min_length=1, max_length=6)
     allow_duplicate_across_scans: bool = False
     is_test_record: bool = False
+    is_sample_batch: bool = False
+    sample_batch_id: Optional[str] = None
+    submission_mode: str = Field(default="single", pattern=r"^(single|batch)$")
+    batch_id: Optional[str] = Field(default=None, max_length=64)
+    batch_position: Optional[int] = Field(default=None, ge=1, le=200)
+    batch_name: Optional[str] = Field(default=None, max_length=160)
     provenance: Optional[ImageProvenance] = None
 
 
@@ -134,6 +204,11 @@ class ImageQualityMetrics(BaseModel):
     processed_height_px: int
     quality_score: float = Field(..., ge=0.0, le=100.0)
     readability_status: ReadabilityStatus
+    quality_condition: QualityCondition = QualityCondition.ACCEPTABLE
+    retake_recommended: bool = False
+    retake_reason: Optional[str] = None
+    retake_guidance: List[str] = Field(default_factory=list)
+    preprocess_ms: float = 0.0
     warnings: List[str] = Field(default_factory=list)
 
 
@@ -166,6 +241,23 @@ class ScanImageRecord(BaseModel):
     provenance: Optional[ImageProvenance] = None
 
 
+class WorkflowExplanation(BaseModel):
+    status: str
+    summary: str
+    assigned_reviewer: str = "REVIEWER NOT ASSIGNED"
+    reviewer_assigned: bool = False
+    submitted_or_evaluated_at: Optional[UTCDateTime] = None
+    pending_action: str
+    workflow_stage: str
+    return_reason: Optional[str] = None
+    approval_date: Optional[UTCDateTime] = None
+    reviewer_notes: List[str] = Field(default_factory=list)
+
+
+class AssignReviewerRequest(BaseModel):
+    reviewer_email: str = Field(..., min_length=3, max_length=160)
+
+
 class InspectionScanResponse(BaseModel):
     scan_id: str
     inspection_id: Optional[str] = None
@@ -173,8 +265,17 @@ class InspectionScanResponse(BaseModel):
     rule_set_snapshot_id: str
     status: str
     inspection_status: InspectionStatusEnum = InspectionStatusEnum.OPEN
+    assigned_reviewer_email: Optional[str] = None
+    last_decision: Optional[str] = None
+    last_decision_by: Optional[str] = None
+    last_decision_at: Optional[UTCDateTime] = None
+    last_decision_comments: Optional[str] = None
     inspector: Optional[InspectorInfo] = None
-    inspection_date: Optional[datetime] = None
+    inspection_date: Optional[UTCDateTime] = None
+    submitted_at: Optional[UTCDateTime] = None
+    reviewer_assigned_at: Optional[UTCDateTime] = None
+    review_started_at: Optional[UTCDateTime] = None
+    resubmitted_at: Optional[UTCDateTime] = None
     reopen_count: int = 0
     inspection_notes: List[InspectionNoteItem] = Field(default_factory=list)
     product_context: ProductContextInput
@@ -188,8 +289,21 @@ class InspectionScanResponse(BaseModel):
     supporting_attachments: List[Dict[str, Any]] = Field(default_factory=list)
     is_test_record: bool = False
     record_classification: str = "REAL"
+    submission_mode: str = "single"
+    batch_id: Optional[str] = None
+    batch_position: Optional[int] = None
+    batch_name: Optional[str] = None
+    is_sample_batch: bool = False
+    processing_stages: List[ProcessingStageItem] = Field(default_factory=list)
+    ocr_confidence_score: Optional[float] = None
+    evidence_confidence_score: Optional[float] = None
+    rule_assessment_confidence_score: Optional[float] = None
+    complaint_confidence_status: str = "NOT AVAILABLE – VALIDATED COMPLAINT SCORING NOT IMPLEMENTED"
+    workflow_explanation: Optional[WorkflowExplanation] = None
+    processing_timings: Optional[ProcessingTimings] = None
     created_by: str
-    created_at: datetime
+    created_at: UTCDateTime
+    updated_at: Optional[UTCDateTime] = None
 
 
 class InspectionListItem(BaseModel):
@@ -203,6 +317,8 @@ class InspectionListItem(BaseModel):
     category: str
     image_count: int
     sides: List[PackageSide]
+    first_image_id: Optional[str] = None
+    first_image_side: Optional[PackageSide] = None
     overall_image_quality_score: float
     overall_readability_status: ReadabilityStatus
     verified_count: int = 0
@@ -211,15 +327,37 @@ class InspectionListItem(BaseModel):
     review_required_count: int = 0
     not_detected_count: int = 0
     not_applicable_count: int = 0
+    ocr_confidence_score: Optional[float] = None
+    evidence_confidence_score: Optional[float] = None
+    rule_assessment_confidence_score: Optional[float] = None
+    complaint_confidence_status: str = "NOT AVAILABLE – VALIDATED COMPLAINT SCORING NOT IMPLEMENTED"
     inspector_email: Optional[str] = None
     inspector_name: Optional[str] = None
     reviewer_email: Optional[str] = None
+    assigned_reviewer_email: Optional[str] = None
+    submitted_at: Optional[UTCDateTime] = None
+    reviewer_assigned_at: Optional[UTCDateTime] = None
+    review_started_at: Optional[UTCDateTime] = None
+    resubmitted_at: Optional[UTCDateTime] = None
+    total_declarations: int = 0
+    last_decision: Optional[str] = None
+    last_decision_by: Optional[str] = None
+    last_decision_at: Optional[UTCDateTime] = None
+    last_decision_comments: Optional[str] = None
+    workflow_explanation: Optional[WorkflowExplanation] = None
     reopen_count: int = 0
     rule_set_snapshot_id: str
     is_test_record: bool = False
     record_classification: str = "REAL"
+    submission_mode: str = "single"
+    batch_id: Optional[str] = None
+    batch_position: Optional[int] = None
+    batch_name: Optional[str] = None
+    is_sample_batch: bool = False
+    processing_stages: List[ProcessingStageItem] = Field(default_factory=list)
     created_by: str
-    created_at: datetime
+    created_at: UTCDateTime
+    updated_at: Optional[UTCDateTime] = None
 
 
 class PaginatedInspectionsResponse(BaseModel):

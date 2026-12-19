@@ -1,10 +1,13 @@
 from datetime import datetime, timezone
 import math
+import re
 from typing import Any, Dict, List, Optional
 import uuid
 
 from fastapi import HTTPException, status
 from motor.motor_asyncio import AsyncIOMotorDatabase
+
+from app.core.categories import is_active_food_category, normalize_active_food_category
 
 from app.schemas.product import (
     PaginatedProductsResponse,
@@ -42,12 +45,12 @@ async def find_or_create_product_for_scan(
         return doc["product_id"]
 
     query: Dict[str, Any] = {
-        "product_name": {"$regex": f"^{product_name.strip()}$", "$options": "i"},
+        "product_name": {"$regex": f"^{re.escape(product_name.strip())}$", "$options": "i"},
         "category": category,
         "is_test_record": {"$eq": True} if is_test_record else {"$ne": True},
     }
     if brand:
-        query["brand"] = {"$regex": f"^{brand.strip()}$", "$options": "i"}
+        query["brand"] = {"$regex": f"^{re.escape(brand.strip())}$", "$options": "i"}
     else:
         query["$or"] = [{"brand": None}, {"brand": ""}]
 
@@ -142,11 +145,11 @@ async def sync_product_with_inspection(db: AsyncIOMotorDatabase, scan_id: str) -
     existing_reports = [r for r in prod.get("reports", []) if r.get("scan_id") != scan_id]
     new_reports = [
         ProductReportRef(
-            inspection_id=rep["inspection_id"],
+            inspection_id=rep.get("inspection_id") or insp.get("inspection_id") or scan_id,
             scan_id=scan_id,
-            report_type=f"PDF+DOCX v{rep['version']} ({rep['preliminary_status']})",
-            generated_at=rep["generated_at"],
-            generated_by=rep["generated_by"],
+            report_type=f"PDF+DOCX v{rep.get('version', 1)} ({rep.get('preliminary_status', 'Preliminary')})",
+            generated_at=rep.get("generated_at") or now,
+            generated_by=rep.get("generated_by") or insp.get("created_by") or "system",
         ).model_dump(mode="json")
         for rep in (insp.get("generated_reports") or [])
     ]
@@ -174,11 +177,12 @@ async def sync_product_with_inspection(db: AsyncIOMotorDatabase, scan_id: str) -
 async def create_product(db: AsyncIOMotorDatabase, payload: ProductCreate, actor_email: str) -> ProductResponse:
     now = datetime.now(timezone.utc)
     product_id = _new_product_id()
+    normalized_cat = normalize_active_food_category(payload.category)
     doc = {
         "product_id": product_id,
         "product_name": payload.product_name.strip(),
         "brand": payload.brand.strip() if payload.brand else None,
-        "category": payload.category,
+        "category": normalized_cat,
         "manufacturer": payload.manufacturer.strip() if payload.manufacturer else None,
         "scan_count": 0,
         "latest_inspection_id": None,
@@ -266,6 +270,13 @@ async def update_product(
     updates = payload.model_dump(exclude_unset=True)
     if not updates:
         return ProductResponse(**existing)
+    if "category" in updates and updates["category"] is not None:
+        req_cat = str(updates["category"]).strip()
+        existing_cat = str(existing.get("category") or "").strip().lower()
+        if req_cat.lower() == existing_cat and not is_active_food_category(req_cat):
+            updates["category"] = existing_cat
+        else:
+            updates["category"] = normalize_active_food_category(req_cat)
     updates["updated_at"] = datetime.now(timezone.utc)
     await db.products.update_one({"product_id": product_id}, {"$set": updates})
     updated = await db.products.find_one({"product_id": product_id}, {"_id": 0})

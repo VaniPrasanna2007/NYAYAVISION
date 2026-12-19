@@ -1,7 +1,8 @@
-from datetime import date, datetime
 from enum import Enum
 from typing import Any, Dict, List, Optional
 from pydantic import BaseModel, Field
+
+from app.core.datetime_utils import UTCDateTime
 
 
 class VerificationStatus(str, Enum):
@@ -103,7 +104,7 @@ class LegalRuleUpdate(BaseModel):
 class LegalRuleResponse(LegalRuleBase):
     version: int
     currently_effective: bool
-    updated_at: datetime
+    updated_at: UTCDateTime
     updated_by: str
 
 
@@ -113,12 +114,12 @@ class RuleVersionRecord(BaseModel):
     rule_snapshot: Dict[str, Any]
     change_reason: str
     changed_by: str
-    changed_at: datetime
+    changed_at: UTCDateTime
 
 
 class RuleSetSnapshotSummary(BaseModel):
     snapshot_id: str
-    created_at: datetime
+    created_at: UTCDateTime
     created_by: str
     reason: str
     rule_count: int

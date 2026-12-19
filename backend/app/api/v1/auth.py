@@ -1,4 +1,5 @@
 from datetime import datetime, timezone
+import json
 from typing import Any, Dict, Tuple
 
 from fastapi import APIRouter, Depends, HTTPException, status
@@ -22,6 +23,9 @@ router = APIRouter(prefix="/auth", tags=["Authentication & Profile"])
 
 
 def _doc_to_public(doc: Dict[str, Any]) -> UserPublic:
+    pref_lang = doc.get("preferred_language")
+    if pref_lang not in {"te", "en", "hi"}:
+        pref_lang = None
     return UserPublic(
         id=str(doc["_id"]),
         email=doc["email"],
@@ -29,6 +33,8 @@ def _doc_to_public(doc: Dict[str, Any]) -> UserPublic:
         role=UserRole(doc["role"]),
         department=doc.get("department"),
         is_active=doc["is_active"],
+        preferred_language=pref_lang,
+        voice_output_enabled=bool(doc.get("voice_output_enabled", True)),
         created_at=doc["created_at"],
         last_login_at=doc.get("last_login_at"),
     )
@@ -38,6 +44,46 @@ def _doc_to_public(doc: Dict[str, Any]) -> UserPublic:
 async def registration_status(db: AsyncIOMotorDatabase = Depends(get_database)):
     cfg = await db.system_settings.find_one({"_id": "global"}) or {}
     return {"allow_self_registration": bool(cfg.get("allow_self_registration", False))}
+
+
+@router.get("/demo-credentials")
+async def demo_credentials(db: AsyncIOMotorDatabase = Depends(get_database)):
+    """Return explicitly configured local demo accounts ONLY in development when opted in and verified active in DB."""
+    if settings.APP_ENV.strip().lower() in {"production", "prod", "staging"}:
+        return {"enabled": False, "roles": {}}
+    if not settings.ENABLE_DEMO_LOGIN_HINT or not settings.DEMO_CREDENTIALS_JSON.strip():
+        return {"enabled": False, "roles": {}}
+
+    try:
+        parsed = json.loads(settings.DEMO_CREDENTIALS_JSON)
+    except Exception:
+        return {"enabled": False, "roles": {}}
+
+    if not isinstance(parsed, dict):
+        return {"enabled": False, "roles": {}}
+
+    verified_roles: Dict[str, Dict[str, str]] = {}
+    for role_key in (UserRole.INSPECTOR.value, UserRole.REVIEWER.value, UserRole.VIEWER.value):
+        entry = parsed.get(role_key)
+        if not isinstance(entry, dict):
+            continue
+        demo_email = str(entry.get("email") or "").strip().lower()
+        demo_password = str(entry.get("password") or "")
+        if not demo_email or not demo_password:
+            continue
+        user_doc = await db.users.find_one({"email": demo_email})
+        if (
+            user_doc
+            and user_doc.get("is_active", True)
+            and user_doc.get("role") == role_key
+            and verify_password(demo_password, user_doc["password_hash"])
+        ):
+            verified_roles[role_key] = {
+                "email": demo_email,
+                "password": demo_password,
+            }
+
+    return {"enabled": bool(verified_roles), "roles": verified_roles}
 
 
 @router.post("/register", response_model=TokenResponse, status_code=status.HTTP_201_CREATED)
@@ -63,6 +109,8 @@ async def register(payload: RegisterRequest, db: AsyncIOMotorDatabase = Depends(
         "role": assigned_role,
         "department": payload.department.strip() if payload.department else "External / Viewer",
         "is_active": True,
+        "preferred_language": None,
+        "voice_output_enabled": True,
         "created_at": now,
         "last_login_at": now,
     }
@@ -108,6 +156,23 @@ async def login(payload: LoginRequest, db: AsyncIOMotorDatabase = Depends(get_da
             "timestamp": now,
         })
         raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="Account is disabled")
+
+    if payload.expected_role and user_doc["role"] != payload.expected_role.value:
+        await db.audit_logs.insert_one({
+            "actor_email": email,
+            "action": "AUTH_LOGIN_ROLE_MISMATCH",
+            "resource_type": "auth",
+            "resource_id": email,
+            "details": {
+                "expected_role": payload.expected_role.value,
+                "actual_role": user_doc["role"],
+            },
+            "timestamp": now,
+        })
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail=f"Account '{email}' belongs to the '{user_doc['role'].title()}' role and cannot sign in under '{payload.expected_role.value.title()}'.",
+        )
 
     await db.users.update_one({"_id": user_doc["_id"]}, {"$set": {"last_login_at": now}})
     user_doc["last_login_at"] = now

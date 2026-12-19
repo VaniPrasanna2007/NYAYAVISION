@@ -1,7 +1,12 @@
-from datetime import datetime
 from enum import Enum
-from typing import Optional
-from pydantic import BaseModel, EmailStr, Field
+import re
+from typing import Literal, Optional
+from pydantic import BaseModel, EmailStr, Field, field_validator
+
+from app.core.datetime_utils import UTCDateTime
+
+
+SupportedAssistantLanguage = Literal["te", "en", "hi"]
 
 
 class UserRole(str, Enum):
@@ -14,6 +19,7 @@ class UserRole(str, Enum):
 class LoginRequest(BaseModel):
     email: EmailStr
     password: str = Field(min_length=6, max_length=128)
+    expected_role: Optional[UserRole] = None
 
 
 class RegisterRequest(BaseModel):
@@ -22,10 +28,19 @@ class RegisterRequest(BaseModel):
     password: str = Field(..., min_length=8, max_length=128)
     department: Optional[str] = Field(default=None, max_length=120)
 
+    @field_validator("password")
+    @classmethod
+    def _validate_password_strength(cls, v: str) -> str:
+        if not re.search(r"[A-Za-z]", v) or not re.search(r"\d", v):
+            raise ValueError("Password must be at least 8 characters and include both letters and numbers.")
+        return v
+
 
 class ProfileUpdateRequest(BaseModel):
     full_name: Optional[str] = Field(default=None, min_length=2, max_length=120)
     department: Optional[str] = Field(default=None, max_length=120)
+    preferred_language: Optional[SupportedAssistantLanguage] = None
+    voice_output_enabled: Optional[bool] = None
 
 
 class ChangePasswordRequest(BaseModel):
@@ -56,14 +71,16 @@ class UserPublic(BaseModel):
     role: UserRole
     department: Optional[str] = None
     is_active: bool
-    created_at: datetime
-    last_login_at: Optional[datetime] = None
+    preferred_language: Optional[SupportedAssistantLanguage] = None
+    voice_output_enabled: bool = True
+    created_at: UTCDateTime
+    last_login_at: Optional[UTCDateTime] = None
 
 
 class TokenResponse(BaseModel):
     access_token: str
     token_type: str = "bearer"
-    expires_at: datetime
+    expires_at: UTCDateTime
     user: UserPublic
 
 

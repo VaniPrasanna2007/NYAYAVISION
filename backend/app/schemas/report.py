@@ -1,7 +1,8 @@
-from datetime import datetime
 from enum import Enum
 from typing import List, Optional
 from pydantic import BaseModel, Field
+
+from app.core.datetime_utils import UTCDateTime
 
 
 class ReportPreliminaryStatus(str, Enum):
@@ -20,7 +21,7 @@ class SupportingAttachmentRecord(BaseModel):
     caption: str
     rel_path: str
     uploaded_by: str
-    uploaded_at: datetime
+    uploaded_at: UTCDateTime
 
 
 class FontReadabilityObservation(BaseModel):
@@ -49,7 +50,7 @@ class GeneratedReportRecord(BaseModel):
     automated_findings_count: int
     reviewer_confirmed_count: int
     generated_by: str
-    generated_at: datetime
+    generated_at: UTCDateTime
 
 
 class ReportGenerateRequest(BaseModel):

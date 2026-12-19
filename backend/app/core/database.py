@@ -57,3 +57,5 @@ async def ensure_indexes(db: AsyncIOMotorDatabase) -> None:
     await db.revoked_tokens.create_index([("jti", ASCENDING)], unique=True)
     await db.revoked_tokens.create_index([("expires_at", ASCENDING)], expireAfterSeconds=0)
     await db.audit_logs.create_index([("timestamp", DESCENDING)])
+    await db.sahayak_conversations.create_index([("chat_id", ASCENDING)], unique=True)
+    await db.sahayak_conversations.create_index([("user_email", ASCENDING), ("updated_at", DESCENDING)])

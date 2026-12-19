@@ -1,12 +1,13 @@
-from datetime import datetime
 from typing import Any, Dict, List, Optional
 from pydantic import BaseModel, Field
+
+from app.core.datetime_utils import UTCDateTime
 
 
 class ProductScanHistoryItem(BaseModel):
     scan_id: str
     inspection_id: str
-    scanned_at: datetime
+    scanned_at: UTCDateTime
     inspector_email: str
     inspection_status: str
     verified_count: int = 0
@@ -26,14 +27,14 @@ class ProductReportRef(BaseModel):
     inspection_id: str
     scan_id: str
     report_type: str
-    generated_at: datetime
+    generated_at: UTCDateTime
     generated_by: str
 
 
 class ProductCreate(BaseModel):
     product_name: str = Field(..., min_length=2, max_length=200)
     brand: Optional[str] = Field(default=None, max_length=120)
-    category: str = Field(default="retail_non_food", max_length=80)
+    category: str = Field(default="biscuits_bakery", max_length=80)
     manufacturer: Optional[str] = Field(default=None, max_length=200)
     is_test_record: bool = False
 
@@ -63,8 +64,8 @@ class ProductResponse(BaseModel):
     is_test_record: bool = False
     record_classification: str = "REAL"
     created_by: str
-    created_at: datetime
-    updated_at: datetime
+    created_at: UTCDateTime
+    updated_at: UTCDateTime
 
 
 class PaginatedProductsResponse(BaseModel):

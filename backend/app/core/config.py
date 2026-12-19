@@ -23,6 +23,8 @@ class Settings(BaseSettings):
     APP_NAME: str = "NYAYA VISION"
     APP_ENV: str = "development"
     ENABLE_DEV_USER_SEED: bool = False
+    ENABLE_DEMO_LOGIN_HINT: bool = False
+    DEMO_CREDENTIALS_JSON: str = ""
     API_V1_PREFIX: str = "/api/v1"
     MONGODB_URI: str = "mongodb://localhost:27017"
     MONGODB_DB: str = "nyaya_vision"
@@ -40,7 +42,7 @@ class Settings(BaseSettings):
     MAX_IMAGE_DIMENSION_PX: int = 8000
     MAX_IMAGES_PER_SCAN: int = 6
     TESSERACT_CMD: str = ""
-    OCR_LOW_CONFIDENCE_THRESHOLD: float = 65.0
+    OCR_LOW_CONFIDENCE_THRESHOLD: float = 85.0
 
     @model_validator(mode="after")
     def _validate_security_config(self) -> "Settings":
@@ -54,6 +56,8 @@ class Settings(BaseSettings):
                 )
             if self.ENABLE_DEV_USER_SEED:
                 raise ValueError("ENABLE_DEV_USER_SEED must be false in production or staging environments.")
+            if self.ENABLE_DEMO_LOGIN_HINT:
+                raise ValueError("ENABLE_DEMO_LOGIN_HINT must be false in production or staging environments.")
         elif secret in _INSECURE_JWT_VALUES:
             # Generate an ephemeral per-process secret for unconfigured local dev rather than a static fallback
             self.JWT_SECRET_KEY = secrets.token_urlsafe(48)

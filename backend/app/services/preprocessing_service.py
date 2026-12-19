@@ -46,6 +46,14 @@ def _apply_perspective_if_feasible(img: np.ndarray) -> Tuple[np.ndarray, bool, O
             max_h = int(max(np.linalg.norm(tr - br), np.linalg.norm(tl - bl)))
             if max_w < 200 or max_h < 200:
                 continue
+            # Guard against warping onto an inner nutrition/label border box and slicing outer declarations (e.g. Net Qty)
+            xs_pts, ys_pts = rect[:, 0], rect[:, 1]
+            qx1, qy1 = max(0, int(xs_pts.min())), max(0, int(ys_pts.min()))
+            qx2, qy2 = min(w, int(xs_pts.max())), min(h, int(ys_pts.max()))
+            outer_strips = [gray[:qy1, :], gray[qy2:, :], gray[:, :qx1], gray[:, qx2:]]
+            non_empty_outer = [s for s in outer_strips if s.size >= 1500]
+            if area < 0.85 * frame_area and non_empty_outer and any(float(np.std(s)) > 26.0 for s in non_empty_outer):
+                continue
             dst = np.array(
                 [[0, 0], [max_w - 1, 0], [max_w - 1, max_h - 1], [0, max_h - 1]],
                 dtype="float32",
@@ -58,26 +66,32 @@ def _apply_perspective_if_feasible(img: np.ndarray) -> Tuple[np.ndarray, bool, O
 
 
 def _auto_crop_uniform_margins(img: np.ndarray) -> Tuple[np.ndarray, bool, int, int]:
-    """Trim uniform empty outer margins when foreground occupies a clean inner rectangle."""
+    """Trim only genuinely uniform flat outer margins (e.g. scanner/white borders) without slicing pouch text."""
     h, w = img.shape[:2]
     gray = cv2.cvtColor(img, cv2.COLOR_BGR2GRAY)
-    edges = cv2.Canny(gray, 40, 120)
+    edges = cv2.Canny(gray, 35, 110)
     pts = cv2.findNonZero(edges)
     if pts is None:
         return img, False, 0, 0
 
     x, y, bw, bh = cv2.boundingRect(pts)
-    pad_x = int(0.02 * w)
-    pad_y = int(0.02 * h)
+    pad_x = max(12, int(0.03 * w))
+    pad_y = max(12, int(0.03 * h))
     x1 = max(0, x - pad_x)
     y1 = max(0, y - pad_y)
     x2 = min(w, x + bw + pad_x)
     y2 = min(h, y + bh + pad_y)
 
     cropped_area_ratio = ((x2 - x1) * (y2 - y1)) / float(w * h)
-    if 0.35 <= cropped_area_ratio <= 0.92 and (x2 - x1) >= 200 and (y2 - y1) >= 200:
-        return img[y1:y2, x1:x2], True, x1, y1
-    return img, False, 0, 0
+    if not (0.35 <= cropped_area_ratio <= 0.90 and (x2 - x1) >= 240 and (y2 - y1) >= 240):
+        return img, False, 0, 0
+
+    # Verify trimmed outer strips are truly low-detail uniform borders before cropping
+    strips = [gray[:y1, :], gray[y2:, :], gray[:, :x1], gray[:, x2:]]
+    non_empty_strips = [s for s in strips if s.size >= 1000]
+    if non_empty_strips and any(float(np.std(s)) > 22.0 for s in non_empty_strips):
+        return img, False, 0, 0
+    return img[y1:y2, x1:x2], True, x1, y1
 
 
 def _estimate_and_deskew(img: np.ndarray) -> Tuple[np.ndarray, float]:
@@ -117,14 +131,17 @@ def _resize_for_ocr(img: np.ndarray) -> Tuple[np.ndarray, bool]:
     h, w = img.shape[:2]
     max_side = max(h, w)
     min_side = min(h, w)
-    if max_side > 2400:
-        scale = 2400.0 / max_side
+    if max_side > 2100:
+        scale = 2100.0 / float(max_side)
         resized = cv2.resize(img, (int(w * scale), int(h * scale)), interpolation=cv2.INTER_AREA)
         return resized, True
-    if min_side < 700:
-        scale = min(2.0, 900.0 / float(min_side))
-        resized = cv2.resize(img, (int(w * scale), int(h * scale)), interpolation=cv2.INTER_CUBIC)
-        return resized, True
+    if min_side < 1050:
+        scale = min(1.3, 1150.0 / float(min_side))
+        if int(max_side * scale) > 2100:
+            scale = 2100.0 / float(max_side)
+        if scale > 1.05:
+            resized = cv2.resize(img, (int(w * scale), int(h * scale)), interpolation=cv2.INTER_LINEAR)
+            return resized, True
     return img, False
 
 
@@ -195,14 +212,81 @@ def _assess_quality(
     if abs(skew_deg) >= 5.0:
         warnings.append(f"Label tilt of {skew_deg:.1f}° detected and corrected via deskew.")
 
+    # Detect label/package cutoff at frame edges using outer 2% border gradient activity
+    border_px = max(6, int(round(0.02 * min(gray.shape[:2]))))
+    gx = cv2.Sobel(gray, cv2.CV_32F, 1, 0, ksize=3)
+    gy = cv2.Sobel(gray, cv2.CV_32F, 0, 1, ksize=3)
+    grad_mag = np.hypot(gx, gy)
+    interior_g = float(np.mean(grad_mag[border_px:-border_px, border_px:-border_px])) if min(gray.shape[:2]) > 40 else 0.0
+    edge_bands = [
+        float(np.mean(grad_mag[:border_px, :])),
+        float(np.mean(grad_mag[-border_px:, :])),
+        float(np.mean(grad_mag[:, :border_px])),
+        float(np.mean(grad_mag[:, -border_px:])),
+    ]
+    cutoff_sides = sum(1 for bg in edge_bands if interior_g > 8.0 and bg > max(28.0, interior_g * 1.15))
+    if cutoff_sides >= 2:
+        score -= 10.0
+        warnings.append(
+            f"Label edge touches {cutoff_sides} frame boundaries; check that printed declarations are not cropped or cut off."
+        )
+
+    from app.schemas.inspection import QualityCondition
+
     score = max(0.0, min(100.0, round(score, 1)))
+
+    # Specific condition & actionable retake guidance (without fabricating readability)
+    retake_guidance: List[str] = []
+    if min_orig_dim < 400:
+        quality_condition = QualityCondition.LOW_RESOLUTION
+        retake_guidance.append("Move camera closer or switch to higher resolution (>= 720p) so statutory print is legible.")
+    elif brightness_mean < 45.0:
+        quality_condition = QualityCondition.TOO_DARK
+        retake_guidance.append("Move to brighter, even lighting and avoid casting shadows over the package.")
+    elif brightness_mean > 246.0 or (glare_ratio > 0.65 and contrast_std < 28.0):
+        quality_condition = QualityCondition.OVEREXPOSED
+        retake_guidance.append("Tilt package slightly away from direct overhead flash/glare on glossy film.")
+    elif blur_score < 45.0:
+        quality_condition = QualityCondition.BLURRED
+        retake_guidance.append("Hold phone steady, tap to focus on the declaration block, and recapture.")
+    elif abs(skew_deg) > 10.0 and not perspective_corrected:
+        quality_condition = QualityCondition.ANGLED_DISTORTED
+        retake_guidance.append("Hold camera parallel to the package face and fit the panel squarely in frame.")
+    elif contrast_std < 20.0 or (score < 40.0 and len(warnings) >= 2):
+        quality_condition = QualityCondition.INSUFFICIENT_EVIDENCE
+        retake_guidance.append("Package surface lacks contrast/detail; recapture with flat lighting and full panel framing.")
+    elif score < 80.0 or len(warnings) > 0:
+        quality_condition = QualityCondition.ACCEPTABLE
+        if blur_score < 70.0:
+            retake_guidance.append("Optional: recapture steadier photo for sharper small print.")
+        elif glare_ratio > 0.06 and contrast_std < 35.0:
+            retake_guidance.append("Optional: reduce specular glare on printed panel if text is unclear.")
+    else:
+        quality_condition = QualityCondition.GOOD
 
     if score < 55.0 or blur_score < 45.0 or min_orig_dim < 400 or contrast_std < 20.0:
         readability = ReadabilityStatus.POOR
+        retake_recommended = True
+        retake_reason = (
+            warnings[0]
+            if warnings
+            else f"Image rated {quality_condition.value} (score {score}/100); recapture recommended."
+        )
     elif score < 80.0 or len(warnings) > 0:
         readability = ReadabilityStatus.FAIR
+        retake_recommended = quality_condition in (
+            QualityCondition.BLURRED,
+            QualityCondition.TOO_DARK,
+            QualityCondition.OVEREXPOSED,
+            QualityCondition.LOW_RESOLUTION,
+            QualityCondition.ANGLED_DISTORTED,
+            QualityCondition.INSUFFICIENT_EVIDENCE,
+        )
+        retake_reason = warnings[0] if (retake_recommended and warnings) else None
     else:
         readability = ReadabilityStatus.GOOD
+        retake_recommended = False
+        retake_reason = None
 
     return ImageQualityMetrics(
         blur_score=round(blur_score, 2),
@@ -222,8 +306,40 @@ def _assess_quality(
         processed_height_px=proc_h,
         quality_score=score,
         readability_status=readability,
+        quality_condition=quality_condition,
+        retake_recommended=retake_recommended,
+        retake_reason=retake_reason,
+        retake_guidance=retake_guidance,
         warnings=warnings,
     )
+
+
+def build_ocr_retry_variants(bgr: np.ndarray) -> List[Tuple[str, np.ndarray]]:
+    """Build compact non-destructive OpenCV enhancement variants for difficult/glared/colored labels."""
+    variants: List[Tuple[str, np.ndarray]] = []
+    # 1. Green-channel contrast (turns red/yellow & green/white packaging print into high-contrast mono)
+    g_ch = cv2.createCLAHE(clipLimit=2.2, tileGridSize=(8, 8)).apply(bgr[:, :, 1])
+    variants.append(("green_channel_clahe", cv2.cvtColor(g_ch, cv2.COLOR_GRAY2BGR)))
+
+    # 2. Illumination-normalized grayscale -> 3ch (helps shadows & uneven foil/bottle glare)
+    gray = cv2.cvtColor(bgr, cv2.COLOR_BGR2GRAY)
+    bg = cv2.GaussianBlur(gray, (51, 51), 0)
+    norm_gray = cv2.divide(gray, np.maximum(bg, 1), scale=235)
+    norm_bgr = cv2.cvtColor(norm_gray, cv2.COLOR_GRAY2BGR)
+    variants.append(("illumination_normalized", norm_bgr))
+
+    # 3. Mild bilateral + CLAHE + unsharp sharpen for curved pouches
+    bil = cv2.bilateralFilter(bgr, 5, 40, 40)
+    lab = cv2.cvtColor(bil, cv2.COLOR_BGR2LAB)
+    l_ch, a_ch, b_ch = cv2.split(lab)
+    clahe = cv2.createCLAHE(clipLimit=2.4, tileGridSize=(8, 8))
+    enhanced_lab = cv2.merge((clahe.apply(l_ch), a_ch, b_ch))
+    enh_bgr = cv2.cvtColor(enhanced_lab, cv2.COLOR_LAB2BGR)
+    blur_enh = cv2.GaussianBlur(enh_bgr, (0, 0), 1.0)
+    unsharp = cv2.addWeighted(enh_bgr, 1.40, blur_enh, -0.40, 0)
+    variants.append(("clahe_bilateral_unsharp", unsharp))
+
+    return variants
 
 
 def preprocess_package_image(
@@ -257,7 +373,7 @@ def preprocess_package_image(
     bgr, perspective_corrected, inv_persp = _apply_perspective_if_feasible(bgr)
 
     cropped_h, cropped_w = bgr.shape[:2]
-    ok_crop, crop_buf = cv2.imencode(".png", bgr)
+    ok_crop, crop_buf = cv2.imencode(".png", bgr, [cv2.IMWRITE_PNG_COMPRESSION, 3])
     if not ok_crop:
         raise RuntimeError("Failed to encode cropped PNG")
     cropped_png = crop_buf.tobytes()
@@ -268,15 +384,24 @@ def preprocess_package_image(
     scale_y = proc_h / float(cropped_h)
 
     deskewed_bgr, skew_deg = _estimate_and_deskew(resized_bgr)
-    denoised_bgr = cv2.bilateralFilter(deskewed_bgr, d=5, sigmaColor=35, sigmaSpace=35)
 
-    lab = cv2.cvtColor(denoised_bgr, cv2.COLOR_BGR2LAB)
-    l_chan, a_chan, b_chan = cv2.split(lab)
-    clahe = cv2.createCLAHE(clipLimit=2.0, tileGridSize=(8, 8))
-    l_enhanced = clahe.apply(l_chan)
-    enhanced_bgr = cv2.cvtColor(cv2.merge((l_enhanced, a_chan, b_chan)), cv2.COLOR_LAB2BGR)
+    # Preserve razor-sharp edges on crisp high-contrast labels without tile halo; apply CLAHE + unsharp only when softer/low-contrast
+    deskew_gray = cv2.cvtColor(deskewed_bgr, cv2.COLOR_BGR2GRAY)
+    blur_raw = float(cv2.Laplacian(deskew_gray, cv2.CV_64F).var())
+    contrast_raw = float(np.std(deskew_gray))
 
-    ok_proc, proc_buf = cv2.imencode(".png", enhanced_bgr)
+    if blur_raw >= 120.0 and contrast_raw >= 42.0:
+        enhanced_bgr = deskewed_bgr
+    else:
+        lab = cv2.cvtColor(deskewed_bgr, cv2.COLOR_BGR2LAB)
+        l_chan, a_chan, b_chan = cv2.split(lab)
+        clahe = cv2.createCLAHE(clipLimit=1.50, tileGridSize=(8, 8))
+        l_enhanced = clahe.apply(l_chan)
+        clahe_bgr = cv2.cvtColor(cv2.merge((l_enhanced, a_chan, b_chan)), cv2.COLOR_LAB2BGR)
+        gauss = cv2.GaussianBlur(clahe_bgr, (0, 0), 0.9)
+        enhanced_bgr = cv2.addWeighted(clahe_bgr, 1.28, gauss, -0.28, 0)
+
+    ok_proc, proc_buf = cv2.imencode(".png", enhanced_bgr, [cv2.IMWRITE_PNG_COMPRESSION, 3])
     if not ok_proc:
         raise RuntimeError("Failed to encode preprocessed PNG")
     preprocessed_png = proc_buf.tobytes()

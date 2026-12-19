@@ -8,6 +8,7 @@ from motor.motor_asyncio import AsyncIOMotorDatabase
 
 from app.api.deps import require_roles
 from app.core.database import get_database
+from app.core.datetime_utils import ensure_utc
 from app.core.security import hash_password
 from app.schemas.auth import (
     AdminUserCreateRequest,
@@ -205,6 +206,10 @@ async def get_audit_logs(
         .limit(page_size)
         .to_list(length=page_size)
     )
+    for d in docs:
+        ts = ensure_utc(d.get("timestamp"))
+        if ts is not None:
+            d["timestamp"] = ts.isoformat()
     return {
         "items": docs,
         "total": total,

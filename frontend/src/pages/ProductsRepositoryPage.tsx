@@ -2,8 +2,11 @@ import React, { useEffect, useState } from 'react';
 import { ChevronLeft, ChevronRight, Eye, FileText, Package, Plus, Search, X } from 'lucide-react';
 import { productsApi } from '../api/analyticsAndProductsApi';
 import { inspectionsApi } from '../api/inspectionsApi';
+import { ErrorBanner, PageHeader, StatusBadge } from '../components/ui/DesignPrimitives';
 import type { ProductRecord } from '../types/product';
 import type { UserPublic } from '../types/rule';
+import { ACTIVE_FOOD_CATEGORIES, DEFAULT_FOOD_CATEGORY, getCategoryLabel } from '../utils/categories';
+import { formatIstDate, formatIstDateTime } from '../utils/dateTime';
 
 interface Props {
   user: UserPublic;
@@ -69,7 +72,7 @@ export const ProductsRepositoryPage: React.FC<Props> = ({ user, onOpenEvidence }
   const [newProd, setNewProd] = useState({
     product_name: '',
     brand: '',
-    category: 'retail_non_food',
+    category: DEFAULT_FOOD_CATEGORY,
     manufacturer: '',
   });
 
@@ -121,7 +124,7 @@ export const ProductsRepositoryPage: React.FC<Props> = ({ user, onOpenEvidence }
         manufacturer: newProd.manufacturer || undefined,
       });
       setShowCreate(false);
-      setNewProd({ product_name: '', brand: '', category: 'retail_non_food', manufacturer: '' });
+      setNewProd({ product_name: '', brand: '', category: DEFAULT_FOOD_CATEGORY, manufacturer: '' });
       await load();
     } catch (err) {
       setModalError(err instanceof Error ? err.message : 'Failed to create product');
@@ -132,31 +135,28 @@ export const ProductsRepositoryPage: React.FC<Props> = ({ user, onOpenEvidence }
 
   return (
     <div className="space-y-4 nv-fade-in">
-      <div className="nv-card border-l-4 border-l-[#C89B3C] p-4 flex flex-wrap items-center justify-between gap-3">
-        <div>
-          <h2 className="text-base font-bold text-[#0F1E36] flex items-center gap-2">
-            <Package className="w-5 h-5 text-[#C89B3C]" />
-            Product Repository ({total})
-          </h2>
-          <p className="text-xs text-slate-600">
-            Cataloged packaged products with linked scan history, inspection results, attached images, and reports.
-          </p>
-        </div>
-        {canCreateProduct && (
-          <button
-            onClick={() => setShowCreate(true)}
-            className="flex items-center gap-1.5 px-4 py-2 rounded-lg bg-[#C89B3C] hover:bg-[#A87E25] text-[#0A1628] text-xs font-bold cursor-pointer"
-          >
-            <Plus className="w-4 h-4" /> Register Product
-          </button>
-        )}
-      </div>
+      <PageHeader
+        icon={<Package className="w-5 h-5" />}
+        title={`Product Repository (${total})`}
+        subtitle="Packaged products with linked inspection history and provenance."
+        breadcrumbs={[{ label: 'Dashboard', to: '/' }, { label: 'Product Repository' }]}
+        actions={
+          canCreateProduct ? (
+            <button
+              onClick={() => setShowCreate(true)}
+              className="nv-btn-ice inline-flex items-center gap-1.5 px-4 py-2 rounded-lg text-xs font-bold cursor-pointer"
+            >
+              <Plus className="w-4 h-4" /> Register Product
+            </button>
+          ) : undefined
+        }
+      />
 
-      {error && <div className="bg-red-50 border border-red-200 text-red-800 rounded-xl p-3 text-sm">{error}</div>}
+      {error && <ErrorBanner message={error} onRetry={() => void load()} />}
 
-      <div className="bg-white rounded-xl border border-slate-200 p-4 grid grid-cols-1 md:grid-cols-3 gap-3">
+      <div className="nv-card p-3.5 grid grid-cols-1 md:grid-cols-3 gap-3">
         <div className="relative md:col-span-2">
-          <Search className="w-4 h-4 text-slate-400 absolute left-3 top-2.5" />
+          <Search className="w-4 h-4 text-[#172B49]/45 absolute left-3 top-2.5" />
           <input
             value={search}
             onChange={(e) => {
@@ -164,31 +164,31 @@ export const ProductsRepositoryPage: React.FC<Props> = ({ user, onOpenEvidence }
               setSearch(e.target.value);
             }}
             placeholder="Search by product name, brand, manufacturer, or Product ID..."
-            className="w-full pl-9 pr-3 py-2 border border-slate-300 rounded-lg text-sm"
+            className="nv-input w-full pl-9 pr-3 py-2 text-xs"
           />
         </div>
         <select
+          aria-label="Filter products by category"
           value={category}
           onChange={(e) => {
             setPage(1);
             setCategory(e.target.value);
           }}
-          className="px-3 py-2 border border-slate-300 rounded-lg text-sm bg-white"
+          className="nv-select px-3 py-2 text-xs"
         >
           <option value="">All Categories</option>
-          <option value="retail_non_food">Retail Non-Food</option>
-          <option value="retail_food">Retail Food / Beverage</option>
-          <option value="cosmetics_toiletries">Cosmetics &amp; Toiletries</option>
-          <option value="electronics">Electronics / Appliances</option>
-          <option value="imported_retail">Imported Retail Package</option>
-          <option value="medical_devices">Medical Devices</option>
+          {ACTIVE_FOOD_CATEGORIES.map((cat) => (
+            <option key={cat.value} value={cat.value}>
+              {cat.label}
+            </option>
+          ))}
         </select>
       </div>
 
-      <div className="bg-white rounded-xl border border-slate-200 overflow-x-auto shadow-sm">
+      <div className="hidden lg:block nv-card overflow-x-auto">
         <table className="w-full text-left border-collapse text-sm">
           <thead>
-            <tr className="bg-[#0F1E36] text-white text-xs uppercase tracking-wider">
+            <tr className="nv-panel-header text-xs uppercase tracking-wider">
               <th className="py-3 px-4">Product</th>
               <th className="py-3 px-4">Product ID</th>
               <th className="py-3 px-4">Manufacturer</th>
@@ -198,17 +198,17 @@ export const ProductsRepositoryPage: React.FC<Props> = ({ user, onOpenEvidence }
               <th className="py-3 px-4">Actions</th>
             </tr>
           </thead>
-          <tbody className="divide-y divide-slate-200">
+          <tbody className="divide-y divide-[#B9C9D9]/45">
             {loading ? (
-              <tr><td colSpan={7} className="py-8 text-center text-slate-500">Loading product repository...</td></tr>
+              <tr><td colSpan={7} className="py-8 text-center text-[#172B49]/65 text-xs">Loading product repository...</td></tr>
             ) : items.length === 0 ? (
-              <tr><td colSpan={7} className="py-8 text-center text-slate-500">No products recorded yet.</td></tr>
+              <tr><td colSpan={7} className="py-8 text-center text-[#172B49]/65 text-xs">No products recorded yet.</td></tr>
             ) : (
               items.map((p) => {
                 const firstImg = p.attached_images[0];
                 const lastScanDate = p.scan_history[0]?.scanned_at;
                 return (
-                  <tr key={p.product_id} className="hover:bg-slate-50">
+                  <tr key={p.product_id} className="hover:bg-[#F2F5F8]/70 transition">
                     <td className="py-3 px-4">
                       <div className="flex items-center gap-3">
                         <ProductRowThumbnail
@@ -217,32 +217,30 @@ export const ProductsRepositoryPage: React.FC<Props> = ({ user, onOpenEvidence }
                           alt={p.product_name}
                         />
                         <div>
-                          <div className="font-semibold text-[#0F1E36]">{p.product_name}</div>
-                          <div className="text-xs text-slate-500">{p.brand || 'Unbranded'} • {p.category}</div>
+                          <div className="font-semibold text-[#101D35]">{p.product_name}</div>
+                          <div className="text-xs text-[#172B49]/65">{p.brand || 'Unbranded'} • {getCategoryLabel(p.category)}</div>
                         </div>
                       </div>
                     </td>
-                    <td className="py-3 px-4 font-mono text-xs font-bold text-[#0F1E36]">{p.product_id}</td>
-                    <td className="py-3 px-4 text-xs text-slate-700">{p.manufacturer || 'DATA NOT AVAILABLE'}</td>
-                    <td className="py-3 px-4 text-xs font-bold">{p.scan_count}</td>
+                    <td className="py-3 px-4 font-mono text-xs font-bold text-[#101D35]">{p.product_id}</td>
+                    <td className="py-3 px-4 text-xs text-[#172B49]">{p.manufacturer || 'DATA NOT AVAILABLE'}</td>
+                    <td className="py-3 px-4 text-xs font-bold text-[#101D35]">{p.scan_count}</td>
                     <td className="py-3 px-4 text-xs">
                       {p.latest_inspection_status ? (
-                        <span className="px-2 py-0.5 rounded bg-slate-100 border border-slate-300 font-semibold">
-                          {p.latest_inspection_status}
-                        </span>
+                        <StatusBadge status={p.latest_inspection_status} />
                       ) : (
-                        'DATA NOT AVAILABLE'
+                        <span className="text-[#172B49]/60">DATA NOT AVAILABLE</span>
                       )}
                     </td>
-                    <td className="py-3 px-4 text-xs text-slate-600">
-                      {lastScanDate ? new Date(lastScanDate).toLocaleDateString() : 'DATA NOT AVAILABLE'}
+                    <td className="py-3 px-4 text-xs text-[#172B49]/75">
+                      {lastScanDate ? formatIstDate(lastScanDate) : 'DATA NOT AVAILABLE'}
                     </td>
                     <td className="py-3 px-4">
                       <button
                         onClick={() => void openDetail(p)}
-                        className="flex items-center gap-1 px-3 py-1 rounded bg-[#0F1E36] text-white text-xs cursor-pointer"
+                        className="nv-btn-navy inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold cursor-pointer"
                       >
-                        <Eye className="w-3.5 h-3.5 text-[#C89B3C]" /> Details
+                        <Eye className="w-3.5 h-3.5 text-[#8DBBE8]" /> Details
                       </button>
                     </td>
                   </tr>
@@ -253,21 +251,64 @@ export const ProductsRepositoryPage: React.FC<Props> = ({ user, onOpenEvidence }
         </table>
       </div>
 
+      {/* Tablet & Mobile Product Card List */}
+      <div className="lg:hidden space-y-3">
+        {loading ? (
+          <div className="nv-card p-6 text-center text-xs text-[#172B49]/65">Loading product repository...</div>
+        ) : items.length === 0 ? (
+          <div className="nv-card p-6 text-center text-xs text-[#172B49]/65">No products recorded yet.</div>
+        ) : (
+          items.map((p) => {
+            const firstImg = p.attached_images[0];
+            const lastScanDate = p.scan_history[0]?.scanned_at;
+            return (
+              <div key={p.product_id} className="nv-card p-4 space-y-2.5 text-xs">
+                <div className="flex items-center justify-between gap-3">
+                  <div className="flex items-center gap-3 min-w-0">
+                    <ProductRowThumbnail
+                      scanId={firstImg?.scan_id}
+                      imageId={firstImg?.image_id}
+                      alt={p.product_name}
+                    />
+                    <div className="min-w-0">
+                      <div className="text-sm font-semibold text-[#101D35] truncate">{p.product_name}</div>
+                      <div className="text-[#172B49]/65 truncate">{p.brand || 'Unbranded'} • {getCategoryLabel(p.category)}</div>
+                    </div>
+                  </div>
+                  <button
+                    onClick={() => void openDetail(p)}
+                    className="nv-btn-navy inline-flex items-center gap-1 px-3 py-1.5 rounded-lg font-semibold shrink-0 cursor-pointer"
+                  >
+                    <Eye className="w-3.5 h-3.5 text-[#8DBBE8]" /> Details
+                  </button>
+                </div>
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-1 text-[11px] text-[#172B49]/75 pt-1 border-t border-[#B9C9D9]/40">
+                  <div>ID: <strong className="font-mono text-[#101D35]">{p.product_id}</strong></div>
+                  <div>Manufacturer: <strong>{p.manufacturer || 'DATA NOT AVAILABLE'}</strong></div>
+                  <div className="flex items-center gap-1.5">Scans: <strong>{p.scan_count}</strong> {p.latest_inspection_status && <StatusBadge status={p.latest_inspection_status} />}</div>
+                  <div>Last Inspected: {lastScanDate ? formatIstDate(lastScanDate) : 'DATA NOT AVAILABLE'}</div>
+                </div>
+              </div>
+            );
+          })
+        )}
+      </div>
+
       {/* Pagination */}
-      <div className="flex items-center justify-between text-xs text-slate-600">
+      <div className="flex items-center justify-between text-xs text-[#172B49]/75">
         <span>Showing page {page} of {totalPages} ({total} products)</span>
         <div className="flex gap-2">
           <button
             disabled={page <= 1}
             onClick={() => setPage((p) => p - 1)}
-            className="flex items-center gap-1 px-3 py-1.5 rounded border border-slate-300 bg-white disabled:opacity-40 cursor-pointer"
+            className="nv-btn-secondary flex items-center gap-1 px-3 py-1.5 rounded-lg disabled:opacity-40 cursor-pointer"
           >
             <ChevronLeft className="w-3.5 h-3.5" /> Prev
           </button>
           <button
             disabled={page >= totalPages}
             onClick={() => setPage((p) => p + 1)}
-            className="flex items-center gap-1 px-3 py-1.5 rounded border border-slate-300 bg-white disabled:opacity-40 cursor-pointer"
+            className="nv-btn-secondary flex items-center gap-1 px-3 py-1.5 rounded-lg disabled:opacity-40 cursor-pointer"
           >
             Next <ChevronRight className="w-3.5 h-3.5" />
           </button>
@@ -277,10 +318,10 @@ export const ProductsRepositoryPage: React.FC<Props> = ({ user, onOpenEvidence }
       {/* Product Detail Modal */}
       {selected && (
         <div role="dialog" aria-modal="true" aria-label={`Product details for ${selected.product_name}`} className="fixed inset-0 bg-black/50 z-50 flex items-center justify-center p-4">
-          <div className="bg-white rounded-xl max-w-4xl w-full max-h-[90vh] overflow-y-auto shadow-2xl border border-[#C89B3C]">
-            <div className="bg-[#0F1E36] text-white px-6 py-4 flex justify-between items-center border-b-2 border-[#C89B3C]">
+          <div className="bg-white rounded-xl max-w-4xl w-full max-h-[90vh] overflow-y-auto shadow-2xl border border-[#8DBBE8]">
+            <div className="bg-[#101D35] text-white px-6 py-4 flex justify-between items-center border-b-2 border-[#8DBBE8]">
               <div>
-                <div className="text-xs font-mono text-[#DDB75F]">{selected.product_id} • {selected.category}</div>
+                <div className="text-xs font-mono text-[#8DBBE8]">{selected.product_id} • {getCategoryLabel(selected.category)}</div>
                 <h3 className="font-bold text-base">{selected.product_name} {selected.brand ? `(${selected.brand})` : ''}</h3>
               </div>
               <button type="button" aria-label="Close product details modal" onClick={() => setSelected(null)} className="cursor-pointer"><X className="w-5 h-5" /></button>
@@ -293,7 +334,7 @@ export const ProductsRepositoryPage: React.FC<Props> = ({ user, onOpenEvidence }
                 <div><span className="text-slate-500">Status:</span><div className="font-bold">{selected.latest_inspection_status || 'DATA NOT AVAILABLE'}</div></div>
               </div>
 
-              <div className="bg-[#FBF5E6]/60 border border-[#C89B3C]/40 rounded-xl p-3 grid grid-cols-1 sm:grid-cols-3 gap-2 text-[11px]">
+              <div className="bg-[#F2F5F8]/60 border border-[#8DBBE8]/40 rounded-xl p-3 grid grid-cols-1 sm:grid-cols-3 gap-2 text-[11px]">
                 <div><span className="text-slate-500">Image Source:</span> <strong>{selected.provenance?.image_source_type || 'DATA NOT AVAILABLE'}</strong></div>
                 <div><span className="text-slate-500">Owner:</span> <strong>{selected.provenance?.image_owner || 'DATA NOT AVAILABLE'}</strong></div>
                 <div><span className="text-slate-500">Collected:</span> <strong>{selected.provenance?.collection_date || 'DATA NOT AVAILABLE'}</strong></div>
@@ -311,7 +352,7 @@ export const ProductsRepositoryPage: React.FC<Props> = ({ user, onOpenEvidence }
               </div>
 
               <div>
-                <h4 className="font-bold text-[#0F1E36] mb-2">Scan History &amp; Previous Inspection Results</h4>
+                <h4 className="font-bold text-[#101D35] mb-2">Scan History &amp; Previous Inspection Results</h4>
                 {selected.scan_history.length === 0 ? (
                   <p className="text-slate-500">No scans linked yet.</p>
                 ) : (
@@ -319,21 +360,21 @@ export const ProductsRepositoryPage: React.FC<Props> = ({ user, onOpenEvidence }
                     {selected.scan_history.map((h) => (
                       <div key={h.scan_id} className="border border-slate-200 rounded-lg p-3 flex flex-wrap items-center justify-between gap-2">
                         <div>
-                          <div className="font-mono font-bold text-[#0F1E36]">{h.inspection_id} ({h.scan_id})</div>
-                          <div className="text-slate-500">{new Date(h.scanned_at).toLocaleString()} • Inspector: {h.inspector_email}</div>
+                          <div className="font-mono font-bold text-[#101D35]">{h.inspection_id} ({h.scan_id})</div>
+                          <div className="text-slate-500">{formatIstDateTime(h.scanned_at)} • Inspector: {h.inspector_email}</div>
                         </div>
                         <div className="flex items-center gap-3">
                           <span className="font-mono">
                             <strong className="text-emerald-700">{h.verified_count} Verified</strong> •{' '}
                             <strong className="text-red-700">{h.potential_issue_count} Issues</strong> •{' '}
-                            <strong className="text-amber-700">{h.review_required_count} Review</strong>
+                            <strong className="text-[#172B49]">{h.review_required_count} Review</strong>
                           </span>
                           <button
                             onClick={() => {
                               setSelected(null);
                               onOpenEvidence(h.scan_id);
                             }}
-                            className="px-2.5 py-1 rounded bg-[#0F1E36] text-[#DDB75F] font-semibold cursor-pointer"
+                            className="px-2.5 py-1 rounded bg-[#101D35] text-[#8DBBE8] font-semibold cursor-pointer"
                           >
                             Open Evidence
                           </button>
@@ -345,14 +386,14 @@ export const ProductsRepositoryPage: React.FC<Props> = ({ user, onOpenEvidence }
               </div>
 
               <div>
-                <h4 className="font-bold text-[#0F1E36] mb-2">Attached Package Images ({selected.attached_images.length})</h4>
+                <h4 className="font-bold text-[#101D35] mb-2">Attached Package Images ({selected.attached_images.length})</h4>
                 <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
                   {selected.attached_images.map((im) => (
                     <div key={`${im.scan_id}_${im.image_id}`} className="border border-slate-200 rounded-lg p-2 space-y-1">
                       {thumbUrls[`${im.scan_id}_${im.image_id}`] && (
                         <img src={thumbUrls[`${im.scan_id}_${im.image_id}`]} alt={im.side} className="w-full h-24 object-contain bg-slate-50 rounded" />
                       )}
-                      <div className="font-bold uppercase text-[10px] text-[#0F1E36]">{im.side}</div>
+                      <div className="font-bold uppercase text-[10px] text-[#101D35]">{im.side}</div>
                       <div className="text-[10px] text-slate-500 truncate">{im.original_filename}</div>
                     </div>
                   ))}
@@ -360,15 +401,15 @@ export const ProductsRepositoryPage: React.FC<Props> = ({ user, onOpenEvidence }
               </div>
 
               <div>
-                <h4 className="font-bold text-[#0F1E36] mb-2 flex items-center gap-1.5">
-                  <FileText className="w-4 h-4 text-[#C89B3C]" /> Reports ({selected.reports.length})
+                <h4 className="font-bold text-[#101D35] mb-2 flex items-center gap-1.5">
+                  <FileText className="w-4 h-4 text-[#8DBBE8]" /> Reports ({selected.reports.length})
                 </h4>
                 {selected.reports.length === 0 ? (
                   <p className="text-slate-500">No compliance reports generated for this product yet.</p>
                 ) : (
                   selected.reports.map((r, i) => (
                     <div key={i} className="border border-slate-200 rounded p-2">
-                      {r.report_type} — {r.inspection_id} ({new Date(r.generated_at).toLocaleString()})
+                      {r.report_type} — {r.inspection_id} ({formatIstDateTime(r.generated_at)})
                     </div>
                   ))
                 )}
@@ -381,8 +422,8 @@ export const ProductsRepositoryPage: React.FC<Props> = ({ user, onOpenEvidence }
       {/* Create Product Modal */}
       {showCreate && (
         <div role="dialog" aria-modal="true" aria-label="Register Product SKU" className="fixed inset-0 bg-black/50 z-50 flex items-center justify-center p-4">
-          <div className="bg-white rounded-xl max-w-md w-full shadow-2xl border border-[#C89B3C]">
-            <div className="bg-[#0F1E36] text-white px-5 py-3.5 flex justify-between items-center border-b-2 border-[#C89B3C]">
+          <div className="bg-white rounded-xl max-w-md w-full shadow-2xl border border-[#8DBBE8]">
+            <div className="bg-[#101D35] text-white px-5 py-3.5 flex justify-between items-center border-b-2 border-[#8DBBE8]">
               <h3 className="font-bold text-sm">Register Product SKU</h3>
               <button type="button" aria-label="Close register product modal" onClick={() => setShowCreate(false)} className="cursor-pointer"><X className="w-4 h-4" /></button>
             </div>
@@ -402,16 +443,16 @@ export const ProductsRepositoryPage: React.FC<Props> = ({ user, onOpenEvidence }
                 className="w-full px-3 py-2 border border-slate-300 rounded-lg"
               />
               <select
+                aria-label="Product category"
                 value={newProd.category}
                 onChange={(e) => setNewProd({ ...newProd, category: e.target.value })}
                 className="w-full px-3 py-2 border border-slate-300 rounded-lg bg-white"
               >
-                <option value="retail_non_food">Retail Non-Food</option>
-                <option value="retail_food">Retail Food / Beverage</option>
-                <option value="cosmetics_toiletries">Cosmetics &amp; Toiletries</option>
-                <option value="electronics">Electronics / Appliances</option>
-                <option value="imported_retail">Imported Retail Package</option>
-                <option value="medical_devices">Medical Devices</option>
+                {ACTIVE_FOOD_CATEGORIES.map((cat) => (
+                  <option key={cat.value} value={cat.value}>
+                    {cat.label}
+                  </option>
+                ))}
               </select>
               <input
                 placeholder="Manufacturer Name"
@@ -422,7 +463,7 @@ export const ProductsRepositoryPage: React.FC<Props> = ({ user, onOpenEvidence }
               <button
                 type="submit"
                 disabled={creating}
-                className="w-full py-2 rounded-lg bg-[#0F1E36] text-white font-semibold border-b-2 border-[#C89B3C] disabled:opacity-60 cursor-pointer"
+                className="w-full py-2 rounded-lg bg-[#101D35] text-white font-semibold border-b-2 border-[#8DBBE8] disabled:opacity-60 cursor-pointer"
               >
                 {creating ? 'Saving Product...' : 'Save Product Record'}
               </button>

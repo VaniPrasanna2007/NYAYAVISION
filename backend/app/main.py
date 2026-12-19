@@ -4,7 +4,7 @@ from fastapi import APIRouter, Depends, FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 from motor.motor_asyncio import AsyncIOMotorDatabase
 
-from app.api.v1 import admin, analytics, auth, evidence, inspections, ocr, products, reports, rules
+from app.api.v1 import admin, analytics, auth, evidence, inspections, ocr, products, reports, rules, sahayak
 from app.core.config import settings
 from app.core.database import close_mongo_connection, connect_to_mongo, get_database
 from app.knowledge_base.seeder import seed_knowledge_base
@@ -42,6 +42,7 @@ v1_router.include_router(products.router)
 v1_router.include_router(analytics.router)
 v1_router.include_router(admin.router)
 v1_router.include_router(reports.router)
+v1_router.include_router(sahayak.router)
 
 
 @v1_router.get("/health", tags=["System"])

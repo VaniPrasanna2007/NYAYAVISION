@@ -69,9 +69,9 @@ def test_dashboard_inspection_management_and_product_repository():
             ])
             meta = {
                 "product_context": {
-                    "product_name": "Nyaya Dash Test Soap",
-                    "brand": "NyayaHerb",
-                    "category": "cosmetics_toiletries",
+                    "product_name": "Nyaya Dash Test Biscuits",
+                    "brand": "NyayaBakes",
+                    "category": "biscuits_bakery",
                 },
                 "assignments": [{"side": "front"}],
                 "allow_duplicate_across_scans": True,
@@ -142,7 +142,7 @@ def test_dashboard_inspection_management_and_product_repository():
             # 5. Paginated search, sorting & multi-filter on /inspections/manage
             today_str = date.today().isoformat()
             mgmt = client.get(
-                f"/api/v1/inspections/manage?search={scan_id}&category=cosmetics_toiletries"
+                f"/api/v1/inspections/manage?search={scan_id}&category=biscuits_bakery"
                 f"&inspection_status=REOPENED&issue_type=POTENTIAL_ISSUE&date_from={today_str}&sort_by=product_name&sort_dir=asc&page=1&page_size=5",
                 headers=insp_headers,
             )
@@ -180,7 +180,7 @@ def test_dashboard_inspection_management_and_product_repository():
             view_prod = client.post(
                 "/api/v1/products",
                 headers={"Authorization": f"Bearer {view_token}"},
-                json={"product_name": "Unauthorized Product", "category": "retail_food", "is_test_record": True},
+                json={"product_name": "Unauthorized Product", "category": "edible_oils", "is_test_record": True},
             )
             assert view_prod.status_code == 403
 
@@ -192,7 +192,7 @@ def test_dashboard_inspection_management_and_product_repository():
             assert adata["kpis"]["potential_issues"] > base_kpis["potential_issues"]
             assert "not_detected_checks" in adata["kpis"]
             assert "not_applicable_checks" in adata["kpis"]
-            assert any(c["category"] == "cosmetics_toiletries" for c in adata["product_category_distribution"])
+            assert any(c["category"] == "biscuits_bakery" for c in adata["product_category_distribution"])
             assert len(adata["compliance_trends"]) >= 1
             assert len(adata["recent_inspections"]) >= 1
         finally:
@@ -302,3 +302,89 @@ def test_dashboard_five_status_aggregation_and_test_exclusion():
             client.close()
 
     asyncio.run(_run())
+
+
+def test_weekly_inspection_activity_accuracy_and_api():
+    """Verify weekly created/submitted/completed event bucketing, dedup, reviewer exclusion, and API."""
+    from datetime import date
+
+    anchor = date(2026, 12, 16)  # Wednesday; W1=Nov23..29, W2=Nov30..Dec06, W3=Dec07..13, W4=Dec14..16
+    docs = [
+        # Created W2, Submitted twice in W2 & W3 (only earliest W2 counts!), Completed W3, Reviewer Approved W4 (must NOT add to created/submitted/completed!)
+        {
+            "scan_id": "NYV-W-1",
+            "inspection_status": "APPROVED",
+            "is_test_record": False,
+            "created_at": datetime(2026, 12, 2, 10, 0, tzinfo=timezone.utc),
+            "review_history": [
+                {"action_type": "INSPECTION_CREATED", "actor_role": "inspector", "timestamp": datetime(2026, 12, 2, 10, 0, tzinfo=timezone.utc)},
+                {"action_type": "EVIDENCE_EVALUATED", "actor_role": "inspector", "timestamp": datetime(2026, 12, 3, 11, 0, tzinfo=timezone.utc)},
+                {"action_type": "EVIDENCE_EVALUATED", "actor_role": "inspector", "timestamp": datetime(2026, 12, 8, 9, 0, tzinfo=timezone.utc)},
+                {"action_type": "INSPECTION_COMPLETED", "actor_role": "inspector", "timestamp": datetime(2026, 12, 10, 14, 0, tzinfo=timezone.utc)},
+                {"action_type": "INSPECTION_APPROVED", "actor_role": "reviewer", "timestamp": datetime(2026, 12, 15, 16, 0, tzinfo=timezone.utc)},
+            ],
+        },
+        # Created W4, Reviewer evaluated only (edge guard), still OPEN (submitted=0, completed=0)
+        {
+            "scan_id": "NYV-W-2",
+            "inspection_status": "OPEN",
+            "is_test_record": False,
+            "created_at": datetime(2026, 12, 15, 9, 0, tzinfo=timezone.utc),
+            "review_history": [
+                {"action_type": "EVIDENCE_EVALUATED", "actor_role": "reviewer", "timestamp": datetime(2026, 12, 15, 10, 0, tzinfo=timezone.utc)},
+                {"action_type": "INSPECTION_APPROVED", "actor_role": "reviewer", "timestamp": datetime(2026, 12, 15, 11, 0, tzinfo=timezone.utc)},
+            ],
+        },
+        # Created W4, Submitted W4
+        {
+            "scan_id": "NYV-W-3",
+            "inspection_status": "IN_REVIEW",
+            "is_test_record": False,
+            "created_at": datetime(2026, 12, 16, 6, 0, tzinfo=timezone.utc),
+            "review_history": [
+                {"action_type": "EVIDENCE_EVALUATED", "actor_role": "inspector", "timestamp": datetime(2026, 12, 16, 6, 15, tzinfo=timezone.utc)},
+            ],
+        },
+        # TEST record MUST be excluded completely
+        {
+            "scan_id": "NYV-W-TEST",
+            "inspection_status": "COMPLETED",
+            "is_test_record": True,
+            "created_at": datetime(2026, 12, 16, 8, 0, tzinfo=timezone.utc),
+            "review_history": [
+                {"action_type": "INSPECTION_COMPLETED", "actor_role": "inspector", "timestamp": datetime(2026, 12, 16, 8, 5, tzinfo=timezone.utc)},
+            ],
+        },
+    ]
+
+    res4 = analytics_service.compute_weekly_inspection_activity(docs, weeks=4, today_date=anchor)
+    assert res4.window_weeks == 4
+    assert len(res4.weeks) == 4
+    w1, w2, w3, w4 = res4.weeks
+    assert (w1.created, w1.submitted, w1.completed) == (0, 0, 0)
+    assert (w2.created, w2.submitted, w2.completed) == (1, 1, 0)
+    assert (w3.created, w3.submitted, w3.completed) == (0, 0, 1)
+    assert (w4.created, w4.submitted, w4.completed) == (2, 1, 0)
+    assert res4.totals.created == 3
+    assert res4.totals.submitted == 2
+    assert res4.totals.completed == 1
+    assert res4.earliest_recorded_date == "2026-12-02"
+    assert res4.has_sufficient_history is False
+    assert res4.supports_eight_weeks is False
+    assert res4.history_notice is not None
+
+    with TestClient(app) as client:
+        insp_token = _login(client, "inspector@nyayavision.in", "Inspector@2026!")
+        headers = {"Authorization": f"Bearer {insp_token}"}
+        w_resp = client.get("/api/v1/analytics/weekly-activity?weeks=4", headers=headers)
+        assert w_resp.status_code == 200, w_resp.text
+        w_json = w_resp.json()
+        assert w_json["window_weeks"] == 4
+        assert len(w_json["weeks"]) == 4
+        assert w_json["totals"]["created"] == sum(w["created"] for w in w_json["weeks"])
+        assert w_json["totals"]["submitted"] == sum(w["submitted"] for w in w_json["weeks"])
+        assert w_json["totals"]["completed"] == sum(w["completed"] for w in w_json["weeks"])
+
+        ov_resp = client.get("/api/v1/analytics/overview", headers=headers)
+        assert ov_resp.status_code == 200
+        assert ov_resp.json()["weekly_activity"]["totals"] == w_json["totals"]

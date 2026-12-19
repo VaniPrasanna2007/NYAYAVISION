@@ -72,7 +72,7 @@ def _upload_and_run_pipeline(
             "product_name": product_name,
             "brand": "IsolatedUnitBrand",
             "category": category,
-            "is_food": category == "retail_food",
+            "is_food": True,
             "is_imported": False,
         },
         "calibration": calibration or {"mode": "none"},
@@ -142,7 +142,7 @@ def test_documented_sample_product_cases_and_20_step_e2e_workflow():
                 client,
                 insp_headers,
                 product_name="TEST Isolated Wheat Atta 500g",
-                category="cosmetics_toiletries",
+                category="cereals_grains",
                 file_specs=[
                     ("front.png", c1_front, "front", "image/png"),
                     ("back.png", c1_back, "back", "image/png"),
@@ -208,7 +208,7 @@ def test_documented_sample_product_cases_and_20_step_e2e_workflow():
             # Additional edge cases in memory (blurred, low contrast, missing, conflict, unreadable)
             blur_jpg = _mem_label_bytes(["Product Name: Blurred Spice", "MRP: Rs. 95.00"], "BLUR", blur_radius=7.0, fmt="JPEG")
             s_blur, sr_blur, _, _ = _upload_and_run_pipeline(
-                client, insp_headers, "TEST Blur Case", "retail_non_food",
+                client, insp_headers, "TEST Blur Case", "chips_snacks",
                 [("blur.jpg", blur_jpg, "front", "image/jpeg")], is_test_record=True,
             )
             created_scans.append(s_blur)
@@ -219,7 +219,7 @@ def test_documented_sample_product_cases_and_20_step_e2e_workflow():
                 fg=(44, 44, 48), blur_radius=9.0, rotate_deg=12.0, fmt="JPEG",
             )
             s_dark, sr_dark, _, _ = _upload_and_run_pipeline(
-                client, insp_headers, "TEST Unreadable Case", "retail_non_food",
+                client, insp_headers, "TEST Unreadable Case", "edible_oils",
                 [("dark.jpg", dark_jpg, "front", "image/jpeg")], is_test_record=True,
             )
             created_scans.append(s_dark)

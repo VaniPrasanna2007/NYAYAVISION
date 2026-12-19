@@ -1,11 +1,15 @@
 import React, { useEffect, useState } from 'react';
 import { ChevronLeft, ChevronRight, Edit3, History, Plus, Search, Settings, Shield, Users, X } from 'lucide-react';
 import { adminApi } from '../api/client';
+import { ErrorBanner, PageHeader, StatusBadge } from '../components/ui/DesignPrimitives';
+import { useToast } from '../context/ToastContext';
 import type { AuditLogEntry, SystemSettings, UserPublic, UserRole } from '../types/rule';
+import { formatIstDateTime } from '../utils/dateTime';
 
 type AdminTab = 'users' | 'settings' | 'audit';
 
 export const AdminPortalPage: React.FC<{ currentUser: UserPublic }> = ({ currentUser }) => {
+  const toast = useToast();
   const [tab, setTab] = useState<AdminTab>('users');
   const [users, setUsers] = useState<UserPublic[]>([]);
   const [userSearch, setUserSearch] = useState('');
@@ -84,10 +88,12 @@ export const AdminPortalPage: React.FC<{ currentUser: UserPublic }> = ({ current
       });
       setShowCreateUser(false);
       setNewUser({ email: '', full_name: '', password: '', role: 'inspector', department: '' });
-      setSuccess('User account created.');
+      toast.success('User account created.');
       await loadUsers();
     } catch (err) {
-      setModalError(err instanceof Error ? err.message : 'Failed to create user');
+      const m = err instanceof Error ? err.message : 'Failed to create user';
+      setModalError(m);
+      toast.error(m);
     } finally {
       setCreatingUser(false);
     }
@@ -117,11 +123,13 @@ export const AdminPortalPage: React.FC<{ currentUser: UserPublic }> = ({ current
         department: editUserForm.department.trim(),
         ...(isSelf ? {} : { role: editUserForm.role, is_active: editUserForm.is_active }),
       });
-      setSuccess(`Updated user ${editingUser.email}.`);
+      toast.success(`Updated user ${editingUser.email}.`);
       setEditingUser(null);
       await loadUsers();
     } catch (err) {
-      setModalError(err instanceof Error ? err.message : 'Failed to update user');
+      const m = err instanceof Error ? err.message : 'Failed to update user';
+      setModalError(m);
+      toast.error(m);
     } finally {
       setSavingEditUser(false);
     }
@@ -132,10 +140,12 @@ export const AdminPortalPage: React.FC<{ currentUser: UserPublic }> = ({ current
     setSuccess(null);
     try {
       await adminApi.updateUser(u.id, updates);
-      setSuccess(`Updated ${u.email}.`);
+      toast.success(`Updated ${u.email}.`);
       await loadUsers();
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Update failed');
+      const m = err instanceof Error ? err.message : 'Update failed';
+      setError(m);
+      toast.error(m);
     }
   };
 
@@ -153,69 +163,66 @@ export const AdminPortalPage: React.FC<{ currentUser: UserPublic }> = ({ current
         session_expire_minutes: settings.session_expire_minutes,
       });
       setSettings(updated);
-      setSuccess('System security & pipeline settings updated.');
+      toast.success('System security & pipeline settings updated.');
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Failed to update settings');
+      const m = err instanceof Error ? err.message : 'Failed to update settings';
+      setError(m);
+      toast.error(m);
     } finally {
       setSavingSettings(false);
     }
   };
 
   return (
-    <div className="space-y-5 nv-fade-in">
-      <div className="nv-card border-l-4 border-l-[#C89B3C] p-4 flex flex-wrap items-center justify-between gap-3">
-        <div>
-          <h2 className="text-base font-bold text-[#0F1E36] flex items-center gap-2">
-            <Shield className="w-5 h-5 text-[#C89B3C]" />
-            Administrator Security &amp; Governance Portal
-          </h2>
-          <p className="text-xs text-slate-600">
-            Manage RBAC user accounts, global registration/session settings, and inspect system audit logs.
-          </p>
-        </div>
+    <div className="space-y-4 nv-fade-in">
+      <PageHeader
+        icon={<Shield className="w-5 h-5" />}
+        title="Admin Portal"
+        subtitle="Manage RBAC accounts, global system settings, and immutable audit logs."
+        breadcrumbs={[{ label: 'Dashboard', to: '/' }, { label: 'Admin' }]}
+        actions={
+          <div className="flex flex-wrap gap-2">
+            {[
+              { id: 'users' as AdminTab, label: 'Users & Roles', icon: Users },
+              { id: 'settings' as AdminTab, label: 'Settings', icon: Settings },
+              { id: 'audit' as AdminTab, label: 'Audit Logs', icon: History },
+            ].map((t) => {
+              const Icon = t.icon;
+              return (
+                <button
+                  key={t.id}
+                  onClick={() => setTab(t.id)}
+                  className={`flex items-center gap-1.5 px-3.5 py-2 rounded-lg text-xs font-semibold cursor-pointer transition ${
+                    tab === t.id ? 'nv-tab-active' : 'nv-tab-idle'
+                  }`}
+                >
+                  <Icon className={`w-4 h-4 ${tab === t.id ? 'text-[#8DBBE8]' : 'text-[#172B49]'}`} /> {t.label}
+                </button>
+              );
+            })}
+          </div>
+        }
+      />
 
-        <div className="flex gap-2">
-          {[
-            { id: 'users' as AdminTab, label: 'Users & Roles', icon: Users },
-            { id: 'settings' as AdminTab, label: 'Settings', icon: Settings },
-            { id: 'audit' as AdminTab, label: 'Audit Logs', icon: History },
-          ].map((t) => {
-            const Icon = t.icon;
-            return (
-              <button
-                key={t.id}
-                onClick={() => setTab(t.id)}
-                className={`flex items-center gap-1.5 px-3.5 py-2 rounded-lg text-xs font-semibold cursor-pointer ${
-                  tab === t.id ? 'bg-[#0F1E36] text-white border-b-2 border-[#C89B3C]' : 'bg-slate-100 text-[#0F1E36]'
-                }`}
-              >
-                <Icon className="w-4 h-4 text-[#C89B3C]" /> {t.label}
-              </button>
-            );
-          })}
-        </div>
-      </div>
-
-      {error && <div className="bg-red-50 border border-red-200 text-red-800 rounded-xl p-3 text-sm">{error}</div>}
-      {success && <div className="bg-emerald-50 border border-emerald-200 text-emerald-900 rounded-xl p-3 text-sm">{success}</div>}
+      {error && <ErrorBanner message={error} />}
 
       {tab === 'users' && (
         <div className="space-y-4">
-          <div className="bg-white rounded-xl border border-slate-200 p-4 flex flex-wrap items-center justify-between gap-3">
+          <div className="nv-card p-3.5 flex flex-wrap items-center justify-between gap-3">
             <div className="flex flex-wrap gap-3 flex-1">
               <div className="relative flex-1 min-w-[200px]">
-                <Search className="w-4 h-4 text-slate-400 absolute left-3 top-2.5" />
+                <Search className="w-4 h-4 text-[#172B49]/45 absolute left-3 top-2.5" />
                 <input
                   value={userSearch}
                   onChange={(e) => setUserSearch(e.target.value)}
                   placeholder="Search email, name, department..."
-                  className="w-full pl-9 pr-3 py-1.5 border border-slate-300 rounded-lg text-sm"
+                  className="nv-input w-full pl-9 pr-3 py-1.5 text-xs"
                 />
               </div>
               <select
                 value={roleFilter}
                 onChange={(e) => setRoleFilter(e.target.value)}
-                className="px-3 py-1.5 border border-slate-300 rounded-lg text-sm bg-white"
+                className="nv-select px-3 py-1.5 text-xs"
               >
                 <option value="">All Roles</option>
                 <option value="admin">Administrator</option>
@@ -230,16 +237,16 @@ export const AdminPortalPage: React.FC<{ currentUser: UserPublic }> = ({ current
                 setModalError(null);
                 setShowCreateUser(true);
               }}
-              className="flex items-center gap-1.5 px-4 py-2 rounded-lg bg-[#C89B3C] text-[#0A1628] text-xs font-bold cursor-pointer"
+              className="nv-btn-ice inline-flex items-center gap-1.5 px-4 py-2 rounded-lg text-xs font-bold cursor-pointer"
             >
               <Plus className="w-4 h-4" /> Create User
             </button>
           </div>
 
-          <div className="bg-white rounded-xl border border-slate-200 overflow-x-auto shadow-sm">
+          <div className="hidden lg:block nv-card overflow-x-auto">
             <table className="w-full text-left border-collapse text-sm">
               <thead>
-                <tr className="bg-[#0F1E36] text-white text-xs uppercase tracking-wider">
+                <tr className="nv-panel-header text-xs uppercase tracking-wider">
                   <th className="py-3 px-4">User</th>
                   <th className="py-3 px-4">Department</th>
                   <th className="py-3 px-4">Role</th>
@@ -248,22 +255,22 @@ export const AdminPortalPage: React.FC<{ currentUser: UserPublic }> = ({ current
                   <th className="py-3 px-4">Action</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-slate-200">
+              <tbody className="divide-y divide-[#B9C9D9]/45">
                 {users.map((u) => {
                   const isSelf = u.email === currentUser.email;
                   return (
-                    <tr key={u.id} className="hover:bg-slate-50">
+                    <tr key={u.id} className="hover:bg-[#F2F5F8]/70 transition">
                       <td className="py-3 px-4">
-                        <div className="font-semibold text-[#0F1E36]">{u.full_name}</div>
-                        <div className="text-xs text-slate-500">{u.email}</div>
+                        <div className="font-semibold text-[#101D35]">{u.full_name}</div>
+                        <div className="text-xs text-[#172B49]/65">{u.email}</div>
                       </td>
-                      <td className="py-3 px-4 text-xs">{u.department || '—'}</td>
+                      <td className="py-3 px-4 text-xs text-[#172B49]">{u.department || '—'}</td>
                       <td className="py-3 px-4">
                         <select
                           disabled={isSelf}
                           value={u.role}
                           onChange={(e) => void handleToggleUser(u, { role: e.target.value as UserRole })}
-                          className="px-2 py-1 border border-slate-300 rounded text-xs bg-white disabled:bg-slate-100"
+                          className="nv-select px-2.5 py-1 text-xs disabled:bg-[#F2F5F8] disabled:opacity-70"
                         >
                           <option value="admin">admin</option>
                           <option value="inspector">inspector</option>
@@ -272,31 +279,25 @@ export const AdminPortalPage: React.FC<{ currentUser: UserPublic }> = ({ current
                         </select>
                       </td>
                       <td className="py-3 px-4 text-xs">
-                        <span
-                          className={`px-2 py-0.5 rounded font-bold ${
-                            u.is_active ? 'bg-emerald-100 text-emerald-900' : 'bg-red-100 text-red-800'
-                          }`}
-                        >
-                          {u.is_active ? 'ACTIVE' : 'DISABLED'}
-                        </span>
+                        <StatusBadge status={u.is_active ? 'ACTIVE' : 'DISABLED'} />
                       </td>
-                      <td className="py-3 px-4 text-xs text-slate-500">
-                        {u.last_login_at ? new Date(u.last_login_at).toLocaleString() : 'Never'}
+                      <td className="py-3 px-4 text-xs text-[#172B49]/70">
+                        {u.last_login_at ? formatIstDateTime(u.last_login_at) : 'Never'}
                       </td>
                       <td className="py-3 px-4">
                         <div className="flex items-center gap-1.5">
                           <button
                             type="button"
                             onClick={() => handleOpenEditUser(u)}
-                            className="flex items-center gap-1 px-2.5 py-1 rounded border border-slate-300 text-xs font-semibold hover:bg-slate-50 cursor-pointer"
+                            className="nv-btn-secondary flex items-center gap-1 px-2.5 py-1 rounded-lg text-xs font-semibold cursor-pointer"
                           >
-                            <Edit3 className="w-3 h-3 text-[#C89B3C]" /> Edit
+                            <Edit3 className="w-3 h-3 text-[#172B49]" /> Edit
                           </button>
                           <button
                             type="button"
                             disabled={isSelf}
                             onClick={() => void handleToggleUser(u, { is_active: !u.is_active })}
-                            className="px-2.5 py-1 rounded border border-slate-300 text-xs font-semibold disabled:opacity-40 cursor-pointer"
+                            className="nv-btn-secondary px-2.5 py-1 rounded-lg text-xs font-semibold disabled:opacity-40 cursor-pointer"
                           >
                             {u.is_active ? 'Disable' : 'Activate'}
                           </button>
@@ -308,59 +309,98 @@ export const AdminPortalPage: React.FC<{ currentUser: UserPublic }> = ({ current
               </tbody>
             </table>
           </div>
+
+          <div className="lg:hidden space-y-3">
+            {users.map((u) => {
+              const isSelf = u.email === currentUser.email;
+              return (
+                <div key={u.id} className="nv-card p-4 space-y-2.5 text-xs">
+                  <div className="flex items-start justify-between gap-2">
+                    <div className="min-w-0">
+                      <div className="text-sm font-semibold text-[#101D35] truncate">{u.full_name}</div>
+                      <div className="text-[#172B49]/65 truncate">{u.email}</div>
+                    </div>
+                    <StatusBadge status={u.is_active ? 'ACTIVE' : 'DISABLED'} className="shrink-0" />
+                  </div>
+                  <div className="flex flex-wrap items-center justify-between gap-2 text-[11px] text-[#172B49]/75">
+                    <span>Dept: <strong>{u.department || '—'}</strong></span>
+                    <span>Role: <strong className="uppercase">{u.role}</strong></span>
+                  </div>
+                  <div className="flex flex-wrap items-center gap-2 pt-1 border-t border-[#B9C9D9]/40">
+                    <button
+                      type="button"
+                      onClick={() => handleOpenEditUser(u)}
+                      className="nv-btn-secondary flex items-center gap-1 px-2.5 py-1 rounded-lg font-semibold cursor-pointer"
+                    >
+                      <Edit3 className="w-3 h-3 text-[#172B49]" /> Edit
+                    </button>
+                    <button
+                      type="button"
+                      disabled={isSelf}
+                      onClick={() => void handleToggleUser(u, { is_active: !u.is_active })}
+                      className="nv-btn-secondary px-2.5 py-1 rounded-lg font-semibold disabled:opacity-40 cursor-pointer"
+                    >
+                      {u.is_active ? 'Disable' : 'Activate'}
+                    </button>
+                  </div>
+                </div>
+              );
+            })}
+          </div>
         </div>
       )}
 
       {tab === 'settings' && settings && (
-        <form onSubmit={handleSaveSettings} className="bg-white rounded-xl border border-slate-200 p-6 max-w-2xl space-y-4">
-          <h3 className="text-sm font-bold text-[#0F1E36]">Global Security &amp; System Settings</h3>
-          <label className="flex items-center gap-2 text-sm text-[#0F1E36]">
+        <form onSubmit={handleSaveSettings} className="nv-card p-6 max-w-2xl space-y-4">
+          <h3 className="text-sm font-bold text-[#101D35]">Global Security &amp; System Settings</h3>
+          <label className="flex items-center gap-2 text-xs font-medium text-[#101D35] cursor-pointer">
             <input
               type="checkbox"
               checked={settings.allow_self_registration}
               onChange={(e) => setSettings({ ...settings, allow_self_registration: e.target.checked })}
+              className="accent-[#101D35]"
             />
             Permit public self-registration (strictly creates read-only Viewer accounts)
           </label>
           <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 text-xs">
             <div>
-              <label className="block font-semibold text-slate-700 mb-1">Max Image Size (MB)</label>
+              <label className="block font-semibold text-[#172B49] mb-1">Max Image Size (MB)</label>
               <input
                 type="number"
                 min={1}
                 max={50}
                 value={settings.max_image_size_mb}
                 onChange={(e) => setSettings({ ...settings, max_image_size_mb: Number(e.target.value) })}
-                className="w-full px-3 py-2 border border-slate-300 rounded-lg"
+                className="nv-input w-full px-3 py-2"
               />
             </div>
             <div>
-              <label className="block font-semibold text-slate-700 mb-1">OCR Low Conf Threshold (%)</label>
+              <label className="block font-semibold text-[#172B49] mb-1">OCR Low Conf Threshold (%)</label>
               <input
                 type="number"
                 min={30}
                 max={95}
                 value={settings.ocr_low_confidence_threshold}
                 onChange={(e) => setSettings({ ...settings, ocr_low_confidence_threshold: Number(e.target.value) })}
-                className="w-full px-3 py-2 border border-slate-300 rounded-lg"
+                className="nv-input w-full px-3 py-2"
               />
             </div>
             <div>
-              <label className="block font-semibold text-slate-700 mb-1">Session Expiry (Minutes)</label>
+              <label className="block font-semibold text-[#172B49] mb-1">Session Expiry (Minutes)</label>
               <input
                 type="number"
                 min={15}
                 max={1440}
                 value={settings.session_expire_minutes}
                 onChange={(e) => setSettings({ ...settings, session_expire_minutes: Number(e.target.value) })}
-                className="w-full px-3 py-2 border border-slate-300 rounded-lg"
+                className="nv-input w-full px-3 py-2"
               />
             </div>
           </div>
           <button
             type="submit"
             disabled={savingSettings}
-            className="px-4 py-2 rounded-lg bg-[#0F1E36] text-white text-xs font-semibold border-b-2 border-[#C89B3C] disabled:opacity-60 cursor-pointer"
+            className="nv-btn-navy px-4 py-2 rounded-lg text-xs font-semibold disabled:opacity-60 cursor-pointer"
           >
             {savingSettings ? 'Saving Settings...' : 'Save System Settings'}
           </button>
@@ -369,7 +409,7 @@ export const AdminPortalPage: React.FC<{ currentUser: UserPublic }> = ({ current
 
       {tab === 'audit' && (
         <div className="space-y-3">
-          <div className="bg-white rounded-xl border border-slate-200 p-3 grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <div className="nv-card p-3.5 grid grid-cols-1 sm:grid-cols-2 gap-3">
             <input
               aria-label="Filter audit logs by action"
               value={auditSearch}
@@ -378,7 +418,7 @@ export const AdminPortalPage: React.FC<{ currentUser: UserPublic }> = ({ current
                 setAuditSearch(e.target.value);
               }}
               placeholder="Filter by action (e.g. AUTH_LOGIN, RULE_UPDATED, ADMIN_USER)..."
-              className="w-full px-3 py-2 border border-slate-300 rounded-lg text-sm"
+              className="nv-input w-full px-3 py-2 text-xs"
             />
             <input
               aria-label="Filter audit logs by actor email"
@@ -388,13 +428,13 @@ export const AdminPortalPage: React.FC<{ currentUser: UserPublic }> = ({ current
                 setAuditActor(e.target.value);
               }}
               placeholder="Filter by actor email..."
-              className="w-full px-3 py-2 border border-slate-300 rounded-lg text-sm"
+              className="nv-input w-full px-3 py-2 text-xs"
             />
           </div>
-          <div className="bg-white rounded-xl border border-slate-200 overflow-x-auto shadow-sm">
+          <div className="nv-card overflow-x-auto">
             <table className="w-full text-left border-collapse text-xs">
               <thead>
-                <tr className="bg-[#0F1E36] text-white uppercase">
+                <tr className="nv-panel-header uppercase tracking-wider">
                   <th className="py-2.5 px-4">Timestamp</th>
                   <th className="py-2.5 px-4">Action</th>
                   <th className="py-2.5 px-4">Actor</th>
@@ -402,21 +442,21 @@ export const AdminPortalPage: React.FC<{ currentUser: UserPublic }> = ({ current
                   <th className="py-2.5 px-4">Details</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-slate-200 font-mono">
+              <tbody className="divide-y divide-[#B9C9D9]/45 font-mono">
                 {auditLogs.length === 0 ? (
                   <tr>
-                    <td colSpan={5} className="py-6 text-center text-slate-500 font-sans">
+                    <td colSpan={5} className="py-6 text-center text-[#172B49]/65 font-sans">
                       No audit events match your filter.
                     </td>
                   </tr>
                 ) : (
                   auditLogs.map((a, idx) => (
-                    <tr key={idx} className="hover:bg-slate-50">
-                      <td className="py-2.5 px-4 whitespace-nowrap">{new Date(a.timestamp).toLocaleString()}</td>
-                      <td className="py-2.5 px-4 font-bold text-[#0F1E36]">{a.action}</td>
-                      <td className="py-2.5 px-4">{a.actor_email}</td>
-                      <td className="py-2.5 px-4">{a.resource_type}: {a.resource_id}</td>
-                      <td className="py-2.5 px-4 text-slate-600">
+                    <tr key={idx} className="hover:bg-[#F2F5F8]/70 transition">
+                      <td className="py-2.5 px-4 whitespace-nowrap text-[#172B49]">{formatIstDateTime(a.timestamp)}</td>
+                      <td className="py-2.5 px-4 font-bold text-[#101D35]">{a.action}</td>
+                      <td className="py-2.5 px-4 text-[#172B49]">{a.actor_email}</td>
+                      <td className="py-2.5 px-4 text-[#172B49]">{a.resource_type}: {a.resource_id}</td>
+                      <td className="py-2.5 px-4 text-[#172B49]/75">
                         {a.details && Object.keys(a.details).length > 0
                           ? Object.entries(a.details)
                               .map(([k, v]) => `${k}: ${typeof v === 'object' ? JSON.stringify(v) : String(v)}`)
@@ -429,7 +469,7 @@ export const AdminPortalPage: React.FC<{ currentUser: UserPublic }> = ({ current
               </tbody>
             </table>
           </div>
-          <div className="flex items-center justify-between text-xs text-slate-600">
+          <div className="flex items-center justify-between text-xs text-[#172B49]/75">
             <span>
               Page {auditPage} of {auditTotalPages} ({auditTotal} audit entries)
             </span>
@@ -438,7 +478,7 @@ export const AdminPortalPage: React.FC<{ currentUser: UserPublic }> = ({ current
                 type="button"
                 disabled={auditPage <= 1}
                 onClick={() => setAuditPage((p) => p - 1)}
-                className="flex items-center gap-1 px-3 py-1.5 rounded border border-slate-300 bg-white disabled:opacity-40 cursor-pointer"
+                className="nv-btn-secondary flex items-center gap-1 px-3 py-1.5 rounded-lg disabled:opacity-40 cursor-pointer"
               >
                 <ChevronLeft className="w-3.5 h-3.5" /> Prev
               </button>
@@ -446,7 +486,7 @@ export const AdminPortalPage: React.FC<{ currentUser: UserPublic }> = ({ current
                 type="button"
                 disabled={auditPage >= auditTotalPages}
                 onClick={() => setAuditPage((p) => p + 1)}
-                className="flex items-center gap-1 px-3 py-1.5 rounded border border-slate-300 bg-white disabled:opacity-40 cursor-pointer"
+                className="nv-btn-secondary flex items-center gap-1 px-3 py-1.5 rounded-lg disabled:opacity-40 cursor-pointer"
               >
                 Next <ChevronRight className="w-3.5 h-3.5" />
               </button>
@@ -457,8 +497,8 @@ export const AdminPortalPage: React.FC<{ currentUser: UserPublic }> = ({ current
 
       {showCreateUser && (
         <div role="dialog" aria-modal="true" aria-label="Create User Account" className="fixed inset-0 bg-black/50 z-50 flex items-center justify-center p-4">
-          <div className="bg-white rounded-xl max-w-md w-full shadow-2xl border border-[#C89B3C]">
-            <div className="bg-[#0F1E36] text-white px-5 py-3.5 flex justify-between items-center border-b-2 border-[#C89B3C]">
+          <div className="bg-white rounded-xl max-w-md w-full shadow-2xl border border-[#8DBBE8]">
+            <div className="bg-[#101D35] text-white px-5 py-3.5 flex justify-between items-center border-b-2 border-[#8DBBE8]">
               <h3 className="font-bold text-sm">Create User Account</h3>
               <button type="button" aria-label="Close create user modal" onClick={() => setShowCreateUser(false)} className="cursor-pointer"><X className="w-4 h-4" /></button>
             </div>
@@ -509,7 +549,7 @@ export const AdminPortalPage: React.FC<{ currentUser: UserPublic }> = ({ current
               <button
                 type="submit"
                 disabled={creatingUser}
-                className="w-full py-2 rounded-lg bg-[#0F1E36] text-white font-semibold border-b-2 border-[#C89B3C] disabled:opacity-60 cursor-pointer"
+                className="w-full py-2 rounded-lg bg-[#101D35] text-white font-semibold border-b-2 border-[#8DBBE8] disabled:opacity-60 cursor-pointer"
               >
                 {creatingUser ? 'Creating Account...' : 'Create Account'}
               </button>
@@ -520,11 +560,11 @@ export const AdminPortalPage: React.FC<{ currentUser: UserPublic }> = ({ current
 
       {editingUser && (
         <div role="dialog" aria-modal="true" aria-label={`Edit User ${editingUser.email}`} className="fixed inset-0 bg-black/50 z-50 flex items-center justify-center p-4">
-          <div className="bg-white rounded-xl max-w-md w-full shadow-2xl border border-[#C89B3C]">
-            <div className="bg-[#0F1E36] text-white px-5 py-3.5 flex justify-between items-center border-b-2 border-[#C89B3C]">
+          <div className="bg-white rounded-xl max-w-md w-full shadow-2xl border border-[#8DBBE8]">
+            <div className="bg-[#101D35] text-white px-5 py-3.5 flex justify-between items-center border-b-2 border-[#8DBBE8]">
               <div>
                 <h3 className="font-bold text-sm">Edit User Account</h3>
-                <div className="text-[11px] text-[#DDB75F]">{editingUser.email}</div>
+                <div className="text-[11px] text-[#8DBBE8]">{editingUser.email}</div>
               </div>
               <button type="button" aria-label="Close edit user modal" onClick={() => setEditingUser(null)} className="cursor-pointer"><X className="w-4 h-4" /></button>
             </div>
@@ -576,7 +616,7 @@ export const AdminPortalPage: React.FC<{ currentUser: UserPublic }> = ({ current
               <button
                 type="submit"
                 disabled={savingEditUser}
-                className="w-full py-2 rounded-lg bg-[#0F1E36] text-white font-semibold border-b-2 border-[#C89B3C] disabled:opacity-60 cursor-pointer"
+                className="w-full py-2 rounded-lg bg-[#101D35] text-white font-semibold border-b-2 border-[#8DBBE8] disabled:opacity-60 cursor-pointer"
               >
                 {savingEditUser ? 'Saving Changes...' : 'Save User Changes'}
               </button>

@@ -31,7 +31,7 @@ def test_file_upload_security_validations_and_path_isolation():
         admin_headers = {"Authorization": f"Bearer {_login(client, 'admin@nyayavision.in', 'Admin@2026!')}"}
 
         meta_one = {
-            "product_context": {"product_name": "SecCheck Pack", "category": "retail_non_food"},
+            "product_context": {"product_name": "SecCheck Pack", "category": "biscuits_bakery"},
             "assignments": [{"side": "front"}],
             "allow_duplicate_across_scans": True,
         }
