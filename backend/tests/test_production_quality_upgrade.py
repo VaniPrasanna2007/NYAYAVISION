@@ -303,3 +303,116 @@ def test_multilingual_hindi_and_telugu_ocr_extraction():
             assert decls["net_quantity"].normalized_value == "200 g"
     finally:
         storage_service.delete_scan_storage("TMP-TEST-ML-REG")
+
+
+def test_r1_glued_party_pin_and_nutrition_trans_fat_regressions():
+    dabur_ocr = _make_ocr(
+        "IMG-DABUR",
+        PackageSide.BACK,
+        [
+            ("BT)DABURINDIALTDG.C,Balipara,GhoramanSonitpur-784105Assam.Mfg.Lic.No.:SNT/Ayur-Mfg/A.2b", 86.0, [30, 80, 620, 110]),
+            ("Net Quantity:100g", 88.0, [30, 140, 260, 170]),
+        ],
+    )
+    dabur_img = _make_img("IMG-DABUR", PackageSide.BACK)
+    dabur_decls = consolidate_declarations_across_sides([dabur_ocr], [dabur_img])
+    assert dabur_decls["manufacturer_name"].normalized_value == "DABUR INDIA LTD"
+    assert dabur_decls["manufacturer_address"].subfields.get("pin_code") == "784105"
+
+    parle_ocr = _make_ocr(
+        "IMG-PARLE",
+        PackageSide.BACK,
+        [
+            ("Manufactured by: ARLEPRODUCTSPVT.LTD.MUMBAL", 91.0, [30, 60, 500, 90]),
+            ("OFTRADEMARK UNDERLICENCEFROM", 90.0, [30, 96, 460, 124]),
+        ],
+    )
+    parle_img = _make_img("IMG-PARLE", PackageSide.BACK)
+    parle_decls = consolidate_declarations_across_sides([parle_ocr], [parle_img])
+    assert "MUMBAL" not in (parle_decls["manufacturer_name"].normalized_value or "")
+    assert "PVT" in (parle_decls["manufacturer_name"].normalized_value or "")
+
+    lays_nut_ocr = _make_ocr(
+        "IMG-LAYS-SIDE",
+        PackageSide.SIDE,
+        [
+            ("NUTRITIONALINFORMATION", 90.0, [30, 200, 320, 225]),
+            ("0.1g", 75.0, [240, 260, 300, 285]),
+            ("Trans Fat", 82.0, [40, 290, 180, 315]),
+            ("NET QTY:", 84.0, [40, 350, 150, 375]),
+        ],
+    )
+    lays_img = _make_img("IMG-LAYS-SIDE", PackageSide.SIDE)
+    lays_decls = consolidate_declarations_across_sides([lays_nut_ocr], [lays_img])
+    assert lays_decls["net_quantity"].normalized_value != "0.1 g"
+
+
+def test_ocr_versioned_hash_cache_and_invalidation(monkeypatch):
+    import io
+    import shutil
+    from PIL import Image, ImageDraw, ImageFont
+    from app.core.config import settings
+    from app.services import ocr_service, preprocessing_service, storage_service
+
+    img = Image.new("RGB", (600, 180), (255, 255, 255))
+    drw = ImageDraw.Draw(img)
+    fnt = ImageFont.load_default()
+    drw.text((24, 30), "NET WEIGHT: 250 g", fill=(0, 0, 0), font=fnt)
+    drw.text((24, 80), "MRP Rs. 99.00 (incl. of all taxes)", fill=(0, 0, 0), font=fnt)
+    buf = io.BytesIO()
+    img.save(buf, format="PNG")
+    raw = buf.getvalue()
+
+    d = storage_service.get_scan_dirs("TMP-TEST-CACHE")
+    created_keys = []
+    try:
+        _, pr, q, g = preprocessing_service.preprocess_package_image(raw)
+        pr_rel = storage_service.save_bytes_confined(d["preprocessed"] / "sample.png", pr)
+        rec = ScanImageRecord(
+            image_id="CACHE-1",
+            side=PackageSide.FRONT,
+            original_filename="sample.png",
+            mime_type="image/png",
+            file_size_bytes=len(raw),
+            sha256="c" * 64,
+            raw_rel_path=pr_rel,
+            cropped_rel_path=pr_rel,
+            preprocessed_rel_path=pr_rel,
+            quality=q,
+            geometry=g,
+        )
+        proc_path = storage_service.resolve_stored_path(pr_rel)
+        key_v1 = ocr_service._build_ocr_cache_key(rec, proc_path, "stage_a")
+        created_keys.append(key_v1)
+
+        calls = {"count": 0}
+        orig_engine = ocr_service._run_ocr_engine
+
+        def _counting_engine(*args, **kwargs):
+            calls["count"] += 1
+            return orig_engine(*args, **kwargs)
+
+        # Ensure cache only fires on default engine; clear disk cache for this test key first
+        cache_file_v1 = (settings.STORAGE_ROOT / "ocr_cache" / f"{key_v1}.json").resolve()
+        if cache_file_v1.exists():
+            cache_file_v1.unlink()
+
+        r1 = ocr_service.extract_ocr_stage_a(rec, use_cache=True)
+        assert cache_file_v1.exists()
+        r2 = ocr_service.extract_ocr_stage_a(rec, use_cache=True)
+        assert r2.raw_full_text == r1.raw_full_text
+        assert r2.ocr_duration_ms < 250.0  # Cached duplicate hash lookup
+
+        # Mutate pipeline version -> cache MUST miss (never return stale result)
+        monkeypatch.setattr(ocr_service, "_PIPELINE_CACHE_VERSION", "mutated-version-test")
+        key_v2 = ocr_service._build_ocr_cache_key(rec, proc_path, "stage_a")
+        created_keys.append(key_v2)
+        assert key_v2 != key_v1
+        assert ocr_service._load_ocr_cache(key_v1, rec, 0.0) is None
+    finally:
+        storage_service.delete_scan_storage("TMP-TEST-CACHE")
+        for k in created_keys:
+            if k:
+                cf = (settings.STORAGE_ROOT / "ocr_cache" / f"{k}.json").resolve()
+                if cf.exists():
+                    cf.unlink()

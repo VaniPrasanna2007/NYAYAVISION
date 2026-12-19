@@ -1,6 +1,9 @@
-"""Reproducible R1 Field-Level OCR & Extraction Accuracy Evaluator (Genuine Dataset + Honest Coverage Tracking)."""
+"""Reproducible R1 Field-Level OCR & Extraction Accuracy Evaluator (Genuine Dataset + Incremental Resume)."""
 from __future__ import annotations
 
+import argparse
+import hashlib
+import io
 import json
 from pathlib import Path
 import re
@@ -8,6 +11,7 @@ import sys
 import time
 from typing import Any, Dict, List
 
+from PIL import Image, ImageDraw, ImageFont
 from rapidfuzz import fuzz
 
 BACKEND_ROOT = Path(__file__).resolve().parents[1]
@@ -19,7 +23,13 @@ from app.core.config import settings
 from app.schemas.inspection import PackageSide, ScanImageRecord
 from app.services.declaration_service import consolidate_declarations_across_sides
 from app.services.evidence_service import _evaluate_single_rule
-from app.services.ocr_service import detect_ocr_engine_capabilities, extract_ocr_for_image
+from app.services.ocr_service import (
+    detect_ocr_engine_capabilities,
+    extract_ocr_for_image,
+    extract_ocr_multilingual,
+    get_ocr_cache_metrics,
+    get_pipeline_cache_version,
+)
 from app.services.preprocessing_service import preprocess_package_image
 
 
@@ -43,30 +53,120 @@ def _match_field(field_key: str, expected: str, predicted: str) -> bool:
     return fuzz.token_set_ratio(expected.lower(), predicted.lower()) >= 75
 
 
+def _evaluate_hindi_telugu_probes() -> Dict[str, Any]:
+    """Run deterministic local Devanagari & Telugu script recognition probes alongside English evaluation."""
+    from app.services import storage_service
+
+    caps = detect_ocr_engine_capabilities(force_refresh=True)
+    font_path = Path(r"C:\Windows\Fonts\Nirmala.ttc")
+    if not (caps.get("hindi_supported") and caps.get("telugu_supported") and font_path.exists()):
+        return {"hindi": {"supported": False}, "telugu": {"supported": False}}
+    fnt = ImageFont.truetype(str(font_path), 34)
+    d = storage_service.get_scan_dirs("EVALR1-ML-PROBE")
+    out: Dict[str, Any] = {}
+    try:
+        for tag, langs, line1, line2 in [
+            ("hindi", ("hi",), "अधिकतम खुदरा मूल्य: ₹ 45.00", "शुद्ध मात्रा: 200 ग्राम"),
+            ("telugu", ("te",), "గరిష్ట చిల్లర ధర MRP ₹ 45.00", "నికర బరువు Net Wt: 200 గ్రా"),
+        ]:
+            img = Image.new("RGB", (900, 180), (255, 255, 255))
+            drw = ImageDraw.Draw(img)
+            drw.text((24, 20), line1, fill=(0, 0, 0), font=fnt)
+            drw.text((24, 95), line2, fill=(0, 0, 0), font=fnt)
+            buf = io.BytesIO()
+            img.save(buf, format="PNG")
+            raw = buf.getvalue()
+            _, pr, q, g = preprocess_package_image(raw)
+            pr_rel = storage_service.save_bytes_confined(d["preprocessed"] / f"{tag}.png", pr)
+            rec = ScanImageRecord(
+                image_id=f"PROBE-{tag}",
+                side=PackageSide.BACK,
+                original_filename=f"{tag}.png",
+                mime_type="image/png",
+                file_size_bytes=len(raw),
+                sha256=hashlib.sha256(raw).hexdigest(),
+                raw_rel_path=pr_rel,
+                cropped_rel_path=pr_rel,
+                preprocessed_rel_path=pr_rel,
+                quality=q,
+                geometry=g,
+            )
+            t0 = time.perf_counter()
+            res = extract_ocr_multilingual(rec, langs)
+            ms = round((time.perf_counter() - t0) * 1000.0, 1)
+            decls = consolidate_declarations_across_sides([res], [rec])
+            mrp_ok = bool(decls.get("mrp") and decls["mrp"].normalized_value == "INR 45.00")
+            nq_ok = bool(decls.get("net_quantity") and decls["net_quantity"].normalized_value == "200 g")
+            out[tag] = {
+                "probe_type": "controlled_rendered_script_label",
+                "dominant_script": res.script_summary.dominant_script if res.script_summary else None,
+                "scripts_found": res.script_summary.scripts_found if res.script_summary else [],
+                "mean_ocr_confidence": res.mean_confidence,
+                "mrp_matched": mrp_ok,
+                "net_quantity_matched": nq_ok,
+                "fields_matched": f"{int(mrp_ok) + int(nq_ok)}/2",
+                "duration_ms": ms,
+            }
+    finally:
+        storage_service.delete_scan_storage("EVALR1-ML-PROBE")
+    return out
+
+
 def main() -> int:
+    parser = argparse.ArgumentParser(description="NYAYA VISION R1 OCR Benchmark Evaluator")
+    parser.add_argument("--fresh", action="store_true", help="Ignore resume checkpoint & bypass OCR cache for cold timing")
+    parser.add_argument("--no-resume", action="store_true", help="Do not reuse prior JSONL checkpoint")
+    args, _ = parser.parse_known_args()
+
     manifest_path = Path(__file__).parent / "r1_dataset_manifest.json"
-    manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
+    manifest_bytes = manifest_path.read_bytes()
+    manifest_sha = hashlib.sha256(manifest_bytes).hexdigest()[:16]
+    pipeline_ver = get_pipeline_cache_version()
+    run_sig = f"{manifest_sha}|{pipeline_ver}"
+    manifest = json.loads(manifest_bytes.decode("utf-8"))
     mvp_data = json.loads((settings.KNOWLEDGE_BASE_DIR / "mvp_rules_subset.json").read_text(encoding="utf-8"))
     rules = [{**r, "version": r.get("version", 1)} for r in mvp_data["rules"]]
 
+    ckpt_path = Path(__file__).parent / "r1_eval_checkpoint.jsonl"
+    cached_products: Dict[str, Dict[str, Any]] = {}
+    if not args.fresh and not args.no_resume and ckpt_path.exists():
+        for raw_ln in ckpt_path.read_text(encoding="utf-8").splitlines():
+            if not raw_ln.strip():
+                continue
+            try:
+                rec_line = json.loads(raw_ln)
+                if rec_line.get("run_sig") == run_sig and rec_line.get("product_id"):
+                    cached_products[rec_line["product_id"]] = rec_line["result"]
+            except Exception:
+                continue
+    elif args.fresh and ckpt_path.exists():
+        ckpt_path.unlink()
+
     capabilities = detect_ocr_engine_capabilities()
-    field_totals: Dict[str, Dict[str, int]] = {}
     product_results: List[Dict[str, Any]] = []
-    all_images_evaluated = 0
-    total_preprocess_ms = 0.0
-    total_ocr_ms = 0.0
-    total_rule_ms = 0.0
+    seen_sha256: set[str] = set()
     retake_flagged = 0
 
     for item in manifest["products"]:
+        pid = item["product_id"]
+        if pid in cached_products and not args.fresh:
+            for side_entry in item["images"]:
+                src_path = REPO_ROOT / side_entry["rel_path"]
+                if src_path.exists():
+                    seen_sha256.add(hashlib.sha256(src_path.read_bytes()).hexdigest())
+            p_res = cached_products[pid]
+            retake_flagged += int(p_res.get("retake_flagged_in_product", 0))
+            product_results.append(p_res)
+            continue
+
         img_records: List[ScanImageRecord] = []
         ocr_results = []
         prep_ms_item = 0.0
         ocr_ms_item = 0.0
+        retake_item = 0
 
-        # Evaluate using temporary in-memory/temp file preprocessing via storage_service safe temp scan dir
         from app.services import storage_service
-        eval_scan_id = f"EVALR1-{item['product_id']}"
+        eval_scan_id = f"EVALR1-{pid}"
         dirs = storage_service.get_scan_dirs(eval_scan_id)
 
         try:
@@ -74,10 +174,11 @@ def main() -> int:
                 src_path = REPO_ROOT / side_entry["rel_path"]
                 if not src_path.exists():
                     continue
-                all_images_evaluated += 1
                 raw_bytes = src_path.read_bytes()
+                img_sha = hashlib.sha256(raw_bytes).hexdigest()
+                seen_sha256.add(img_sha)
                 side = PackageSide(side_entry["side"])
-                image_id = f"EVL-{side.value.upper()}-{all_images_evaluated:02d}"
+                image_id = side_entry.get("image_id") or f"EVL-{side.value.upper()}-{len(seen_sha256):02d}"
 
                 t_p = time.perf_counter()
                 cropped_png, preprocessed_png, quality, geometry = preprocess_package_image(raw_bytes)
@@ -86,6 +187,7 @@ def main() -> int:
                 prep_ms_item += p_ms
                 if quality.retake_recommended:
                     retake_flagged += 1
+                    retake_item += 1
 
                 raw_rel = storage_service.save_bytes_confined(dirs["raw"] / f"{image_id}_{side.value}.jpg", raw_bytes)
                 crop_rel = storage_service.save_bytes_confined(dirs["cropped"] / f"{image_id}_{side.value}_crop.png", cropped_png)
@@ -97,7 +199,7 @@ def main() -> int:
                     original_filename=src_path.name,
                     mime_type="image/jpeg",
                     file_size_bytes=len(raw_bytes),
-                    sha256="eval",
+                    sha256=img_sha,
                     raw_rel_path=raw_rel,
                     cropped_rel_path=crop_rel,
                     preprocessed_rel_path=proc_rel,
@@ -106,7 +208,7 @@ def main() -> int:
                 )
                 img_records.append(rec)
 
-                ocr_res = extract_ocr_for_image(rec)
+                ocr_res = extract_ocr_for_image(rec, use_cache=(not args.fresh))
                 ocr_results.append(ocr_res)
                 ocr_ms_item += float(ocr_res.ocr_duration_ms or 0.0)
 
@@ -128,10 +230,6 @@ def main() -> int:
         finally:
             storage_service.delete_scan_storage(eval_scan_id)
 
-        total_preprocess_ms += prep_ms_item
-        total_ocr_ms += ocr_ms_item
-        total_rule_ms += rule_ms_item
-
         gt = item.get("ground_truth") or {}
         field_checks: Dict[str, Any] = {}
         for fk, expected_val in gt.items():
@@ -150,16 +248,17 @@ def main() -> int:
                 pred_val = (d_obj.normalized_value or d_obj.extracted_value or "") if d_obj else ""
 
             matched = _match_field(fk, str(expected_val), str(pred_val))
-            bucket = field_totals.setdefault(fk, {"evaluated": 0, "matched": 0})
-            bucket["evaluated"] += 1
-            if matched:
-                bucket["matched"] += 1
             field_checks[fk] = {"expected": expected_val, "predicted": pred_val or None, "matched": matched}
 
-        product_results.append({
-            "product_id": item["product_id"],
+        matched_prod = sum(1 for fc in field_checks.values() if fc["matched"])
+        eval_prod = len(field_checks)
+        p_res = {
+            "product_id": pid,
             "product_name": item["product_name"],
+            "dataset_tier": item.get("dataset_tier", "baseline_28"),
             "images_evaluated": len(img_records),
+            "image_paths": [im["rel_path"] for im in item["images"]],
+            "retake_flagged_in_product": retake_item,
             "mean_ocr_confidence": round(sum(o.mean_confidence for o in ocr_results) / max(1, len(ocr_results)), 2),
             "scripts_detected": sorted({o.script_summary.dominant_script for o in ocr_results if o.script_summary}),
             "timings_ms": {
@@ -168,8 +267,40 @@ def main() -> int:
                 "rule_engine_ms": round(rule_ms_item, 1),
                 "total_ms": round(prep_ms_item + ocr_ms_item + rule_ms_item, 1),
             },
+            "product_accuracy_pct": round((matched_prod / max(1, eval_prod)) * 100.0, 2),
+            "matched_of_evaluated": f"{matched_prod}/{eval_prod}",
             "field_checks": field_checks,
-        })
+        }
+        product_results.append(p_res)
+        with ckpt_path.open("a", encoding="utf-8") as fh:
+            fh.write(json.dumps({"run_sig": run_sig, "product_id": pid, "result": p_res}) + "\n")
+
+    field_totals: Dict[str, Dict[str, int]] = {}
+    failure_cases: List[Dict[str, Any]] = []
+    incorrect_extractions = 0
+    missed_extractions = 0
+    for p in product_results:
+        for fk, fc in p["field_checks"].items():
+            b = field_totals.setdefault(fk, {"evaluated": 0, "matched": 0, "incorrect": 0, "missed": 0})
+            b["evaluated"] += 1
+            if fc["matched"]:
+                b["matched"] += 1
+            else:
+                if fc["predicted"] is None:
+                    b["missed"] += 1
+                    missed_extractions += 1
+                else:
+                    b["incorrect"] += 1
+                    incorrect_extractions += 1
+                failure_cases.append({
+                    "product_id": p["product_id"],
+                    "product_name": p["product_name"],
+                    "field": fk,
+                    "expected": fc["expected"],
+                    "predicted": fc["predicted"],
+                    "outcome": "missed" if fc["predicted"] is None else "incorrect",
+                    "image_paths": p.get("image_paths", []),
+                })
 
     per_field_accuracy = {
         fk: {
@@ -180,29 +311,53 @@ def main() -> int:
     }
     total_evals = sum(c["evaluated"] for c in field_totals.values())
     total_hits = sum(c["matched"] for c in field_totals.values())
+    all_images_evaluated = len(seen_sha256)
 
-    baseline_products = product_results[:12]
+    baseline_products = [p for p in product_results if p.get("dataset_tier") == "baseline_28"]
     b_evals = sum(len(p["field_checks"]) for p in baseline_products)
     b_hits = sum(1 for p in baseline_products for fc in p["field_checks"].values() if fc["matched"])
 
+    total_prep_ms = sum(p["timings_ms"]["preprocess_ms"] for p in product_results)
+    total_ocr_ms = sum(p["timings_ms"]["ocr_ms"] for p in product_results)
+    total_rule_ms = sum(p["timings_ms"]["rule_engine_ms"] for p in product_results)
+    total_all_ms = sum(p["timings_ms"]["total_ms"] for p in product_results)
+    n_prods = max(1, len(product_results))
+    n_imgs = max(1, all_images_evaluated)
+    ml_probes = _evaluate_hindi_telugu_probes()
+
     report = {
+        "pipeline_cache_version": pipeline_ver,
         "dataset_target_photos": manifest.get("target_genuine_photos", 50),
         "available_genuine_photos": all_images_evaluated,
         "missing_genuine_photos": max(0, manifest.get("target_genuine_photos", 50) - all_images_evaluated),
         "fifty_photo_benchmark_status": "BLOCKED BY MISSING DATA (fewer than 50 genuine annotated product photos locally)" if all_images_evaluated < 50 else "COMPLETE",
         "products_evaluated": len(product_results),
+        "total_annotated_checks": total_evals,
+        "correct_extractions": total_hits,
+        "incorrect_extractions": incorrect_extractions,
+        "missed_extractions": missed_extractions,
         "baseline_28_photo_accuracy_pct": round((b_hits / max(1, b_evals)) * 100.0, 2),
         "baseline_28_matched_of_evaluated": f"{b_hits}/{b_evals}",
         "retake_flagged_images": retake_flagged,
         "overall_annotated_field_accuracy_pct": round((total_hits / max(1, total_evals)) * 100.0, 2),
+        "accuracy_threshold_pct": 85.0,
+        "accuracy_target_status": "PASS" if (total_hits / max(1, total_evals)) * 100.0 >= 85.0 else "FAIL",
         "per_field_accuracy": per_field_accuracy,
+        "hindi_and_telugu_ocr_probes": ml_probes,
         "ocr_engine_capabilities": capabilities,
+        "ocr_cache_metrics": get_ocr_cache_metrics(),
         "average_timings_ms_per_product": {
-            "preprocess_ms": round(total_preprocess_ms / max(1, len(product_results)), 1),
-            "ocr_ms": round(total_ocr_ms / max(1, len(product_results)), 1),
-            "rule_engine_ms": round(total_rule_ms / max(1, len(product_results)), 1),
-            "total_ms": round((total_preprocess_ms + total_ocr_ms + total_rule_ms) / max(1, len(product_results)), 1),
+            "preprocess_ms": round(total_prep_ms / n_prods, 1),
+            "ocr_ms": round(total_ocr_ms / n_prods, 1),
+            "rule_engine_ms": round(total_rule_ms / n_prods, 1),
+            "total_ms": round(total_all_ms / n_prods, 1),
         },
+        "average_timings_ms_per_image": {
+            "preprocess_ms": round(total_prep_ms / n_imgs, 1),
+            "ocr_ms": round(total_ocr_ms / n_imgs, 1),
+            "total_ms": round((total_prep_ms + total_ocr_ms) / n_imgs, 1),
+        },
+        "failure_cases": failure_cases,
         "products": product_results,
     }
     out_path = Path(__file__).parent / "r1_eval_report.json"

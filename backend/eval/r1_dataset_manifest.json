@@ -8,81 +8,275 @@
     {
       "product_id": "R1-PROD-01-PARLEG",
       "product_name": "Parle-G Original Gluco Biscuits (45 g)",
-      "product_context": {"product_name": "Parle-G Original Gluco Biscuits", "category": "biscuits_bakery", "is_food": true, "is_imported": false},
+      "product_context": {
+        "product_name": "Parle-G Original Gluco Biscuits",
+        "category": "biscuits_bakery",
+        "is_food": true,
+        "is_imported": false
+      },
       "images": [
-        {"side": "front", "rel_path": "frontend/public/sample-batch/sample-01-parleg/front.jpg"},
-        {"side": "back", "rel_path": "frontend/public/sample-batch/sample-01-parleg/back.jpg"},
-        {"side": "side", "rel_path": "frontend/public/sample-batch/sample-01-parleg/side.jpg"}
+        {
+          "side": "front",
+          "rel_path": "frontend/public/sample-batch/sample-01-parleg/front.jpg",
+          "image_id": "R1-IMG-01",
+          "sha256": "49b8c0d138de2d98b8caed471236a2b90b7bd24c98c2bd2975c8894c72da82f6",
+          "image_source": "Team smartphone capture / preserved verified sample-batch commodity photo",
+          "permission_license": "INTERNAL_TEAM_CAPTURED_AND_USER_AUTHORIZED_PROTOTYPE_EVAL",
+          "annotation_status": "VERIFIED_GROUND_TRUTH",
+          "dataset_tier": "baseline_28"
+        },
+        {
+          "side": "back",
+          "rel_path": "frontend/public/sample-batch/sample-01-parleg/back.jpg",
+          "image_id": "R1-IMG-02",
+          "sha256": "1aba06d3d45b3259f2acd0f59b57d88d21ed7adec2c4169fa705bf3c92c67722",
+          "image_source": "Team smartphone capture / preserved verified sample-batch commodity photo",
+          "permission_license": "INTERNAL_TEAM_CAPTURED_AND_USER_AUTHORIZED_PROTOTYPE_EVAL",
+          "annotation_status": "VERIFIED_GROUND_TRUTH",
+          "dataset_tier": "baseline_28"
+        },
+        {
+          "side": "side",
+          "rel_path": "frontend/public/sample-batch/sample-01-parleg/side.jpg",
+          "image_id": "R1-IMG-03",
+          "sha256": "5fa5fd64b6e017bbf4f94a1f8a66d8dd5468ada0e5b00446c3d764d399bdb1b5",
+          "image_source": "Team smartphone capture / preserved verified sample-batch commodity photo",
+          "permission_license": "INTERNAL_TEAM_CAPTURED_AND_USER_AUTHORIZED_PROTOTYPE_EVAL",
+          "annotation_status": "VERIFIED_GROUND_TRUTH",
+          "dataset_tier": "baseline_28"
+        }
       ],
       "ground_truth": {
         "product_name": "PARLE-G ORIGINAL GLUCO BISCUITS",
         "manufacturer_name": "PARLE PRODUCTS PVT LTD"
-      }
+      },
+      "annotation_status": "VERIFIED_GROUND_TRUTH",
+      "annotation_reviewer": "NYAYA_VISION_ENGINEERING_QA",
+      "annotation_verification_status": "MANUALLY_INSPECTED_FROM_ORIGINAL_PHOTO",
+      "permission_license": "INTERNAL_TEAM_CAPTURED_AND_USER_AUTHORIZED_PROTOTYPE_EVAL"
     },
     {
       "product_id": "R1-PROD-02-HALDIRAM",
       "product_name": "Haldiram's Aloo Bhujia Sev (200 g)",
-      "product_context": {"product_name": "Haldiram's Aloo Bhujia Sev", "category": "chips_snacks", "is_food": true, "is_imported": false},
+      "product_context": {
+        "product_name": "Haldiram's Aloo Bhujia Sev",
+        "category": "chips_snacks",
+        "is_food": true,
+        "is_imported": false
+      },
       "images": [
-        {"side": "front", "rel_path": "frontend/public/sample-batch/sample-02-haldiram/front.jpg"},
-        {"side": "back", "rel_path": "frontend/public/sample-batch/sample-02-haldiram/back.jpg"},
-        {"side": "side", "rel_path": "frontend/public/sample-batch/sample-02-haldiram/side.jpg"}
+        {
+          "side": "front",
+          "rel_path": "frontend/public/sample-batch/sample-02-haldiram/front.jpg",
+          "image_id": "R1-IMG-04",
+          "sha256": "32e2ceb98bec21080b66bf7586a45fc2233a0e5c8c25609ad67e96aaccc39047",
+          "image_source": "Team smartphone capture / preserved verified sample-batch commodity photo",
+          "permission_license": "INTERNAL_TEAM_CAPTURED_AND_USER_AUTHORIZED_PROTOTYPE_EVAL",
+          "annotation_status": "VERIFIED_GROUND_TRUTH",
+          "dataset_tier": "baseline_28"
+        },
+        {
+          "side": "back",
+          "rel_path": "frontend/public/sample-batch/sample-02-haldiram/back.jpg",
+          "image_id": "R1-IMG-05",
+          "sha256": "ec3e7263aace0481b81a12f1de6af33b1d40787000e02f282a7744278fc50814",
+          "image_source": "Team smartphone capture / preserved verified sample-batch commodity photo",
+          "permission_license": "INTERNAL_TEAM_CAPTURED_AND_USER_AUTHORIZED_PROTOTYPE_EVAL",
+          "annotation_status": "VERIFIED_GROUND_TRUTH",
+          "dataset_tier": "baseline_28"
+        },
+        {
+          "side": "side",
+          "rel_path": "frontend/public/sample-batch/sample-02-haldiram/side.jpg",
+          "image_id": "R1-IMG-06",
+          "sha256": "b440613f43a61e6b2a93c36f373a8fd600a9cea31a3a1e01fd8766611e9dc162",
+          "image_source": "Team smartphone capture / preserved verified sample-batch commodity photo",
+          "permission_license": "INTERNAL_TEAM_CAPTURED_AND_USER_AUTHORIZED_PROTOTYPE_EVAL",
+          "annotation_status": "VERIFIED_GROUND_TRUTH",
+          "dataset_tier": "baseline_28"
+        }
       ],
       "ground_truth": {
         "product_name": "ALOO BHUJIA",
         "manufacturer_name": "HALDIRAM FOODS INTERNATIONAL PVT LTD",
         "net_quantity": "200 g"
-      }
+      },
+      "annotation_status": "VERIFIED_GROUND_TRUTH",
+      "annotation_reviewer": "NYAYA_VISION_ENGINEERING_QA",
+      "annotation_verification_status": "MANUALLY_INSPECTED_FROM_ORIGINAL_PHOTO",
+      "permission_license": "INTERNAL_TEAM_CAPTURED_AND_USER_AUTHORIZED_PROTOTYPE_EVAL"
     },
     {
       "product_id": "R1-PROD-03-DABURRED",
       "product_name": "Dabur Red Toothpaste",
-      "product_context": {"product_name": "Dabur Red Toothpaste", "category": "retail_non_food", "is_food": false, "is_imported": false},
+      "product_context": {
+        "product_name": "Dabur Red Toothpaste",
+        "category": "retail_non_food",
+        "is_food": false,
+        "is_imported": false
+      },
       "images": [
-        {"side": "front", "rel_path": "frontend/public/sample-batch/sample-03-dabur-red/front.jpg"},
-        {"side": "back", "rel_path": "frontend/public/sample-batch/sample-03-dabur-red/back.jpg"},
-        {"side": "side", "rel_path": "frontend/public/sample-batch/sample-03-dabur-red/side.jpg"}
+        {
+          "side": "front",
+          "rel_path": "frontend/public/sample-batch/sample-03-dabur-red/front.jpg",
+          "image_id": "R1-IMG-07",
+          "sha256": "3616a18cc017c7f8efb69995ba7a0339419daacf8bcfd9605fc5e53449b39772",
+          "image_source": "Team smartphone capture / preserved verified sample-batch commodity photo",
+          "permission_license": "INTERNAL_TEAM_CAPTURED_AND_USER_AUTHORIZED_PROTOTYPE_EVAL",
+          "annotation_status": "VERIFIED_GROUND_TRUTH",
+          "dataset_tier": "baseline_28"
+        },
+        {
+          "side": "back",
+          "rel_path": "frontend/public/sample-batch/sample-03-dabur-red/back.jpg",
+          "image_id": "R1-IMG-08",
+          "sha256": "85c4129d46b7fcd62839729df92d9858448df7e2782a2ab54f3e8c856af682de",
+          "image_source": "Team smartphone capture / preserved verified sample-batch commodity photo",
+          "permission_license": "INTERNAL_TEAM_CAPTURED_AND_USER_AUTHORIZED_PROTOTYPE_EVAL",
+          "annotation_status": "VERIFIED_GROUND_TRUTH",
+          "dataset_tier": "baseline_28"
+        },
+        {
+          "side": "side",
+          "rel_path": "frontend/public/sample-batch/sample-03-dabur-red/side.jpg",
+          "image_id": "R1-IMG-09",
+          "sha256": "9c342738f05a21494d18cc122e0b4ea87ca26c097cc3cb4122b8525289c7e560",
+          "image_source": "Team smartphone capture / preserved verified sample-batch commodity photo",
+          "permission_license": "INTERNAL_TEAM_CAPTURED_AND_USER_AUTHORIZED_PROTOTYPE_EVAL",
+          "annotation_status": "VERIFIED_GROUND_TRUTH",
+          "dataset_tier": "baseline_28"
+        }
       ],
       "ground_truth": {
         "product_name": "DABUR RED",
         "manufacturer_name": "DABUR INDIA LTD"
-      }
+      },
+      "annotation_status": "VERIFIED_GROUND_TRUTH",
+      "annotation_reviewer": "NYAYA_VISION_ENGINEERING_QA",
+      "annotation_verification_status": "MANUALLY_INSPECTED_FROM_ORIGINAL_PHOTO",
+      "permission_license": "INTERNAL_TEAM_CAPTURED_AND_USER_AUTHORIZED_PROTOTYPE_EVAL"
     },
     {
       "product_id": "R1-PROD-04-BISLERI",
       "product_name": "Bisleri Packaged Drinking Water (500 ml)",
-      "product_context": {"product_name": "Bisleri Packaged Drinking Water", "category": "packaged_drinking_water", "is_food": true, "is_imported": false},
+      "product_context": {
+        "product_name": "Bisleri Packaged Drinking Water",
+        "category": "packaged_drinking_water",
+        "is_food": true,
+        "is_imported": false
+      },
       "images": [
-        {"side": "front", "rel_path": "frontend/public/sample-batch/sample-04-bisleri/front.jpg"},
-        {"side": "back", "rel_path": "frontend/public/sample-batch/sample-04-bisleri/back.jpg"},
-        {"side": "side", "rel_path": "frontend/public/sample-batch/sample-04-bisleri/side.jpg"}
+        {
+          "side": "front",
+          "rel_path": "frontend/public/sample-batch/sample-04-bisleri/front.jpg",
+          "image_id": "R1-IMG-10",
+          "sha256": "1b677a9485a883bcf3bcdee58d6fef40263a5f5c7f76662bdd4391f17e3f4ec2",
+          "image_source": "Team smartphone capture / preserved verified sample-batch commodity photo",
+          "permission_license": "INTERNAL_TEAM_CAPTURED_AND_USER_AUTHORIZED_PROTOTYPE_EVAL",
+          "annotation_status": "VERIFIED_GROUND_TRUTH",
+          "dataset_tier": "baseline_28"
+        },
+        {
+          "side": "back",
+          "rel_path": "frontend/public/sample-batch/sample-04-bisleri/back.jpg",
+          "image_id": "R1-IMG-11",
+          "sha256": "a3d936ec98264f5df800783fcdd0c9646aaf0d8f4990e778df2b14652f77d13d",
+          "image_source": "Team smartphone capture / preserved verified sample-batch commodity photo",
+          "permission_license": "INTERNAL_TEAM_CAPTURED_AND_USER_AUTHORIZED_PROTOTYPE_EVAL",
+          "annotation_status": "VERIFIED_GROUND_TRUTH",
+          "dataset_tier": "baseline_28"
+        },
+        {
+          "side": "side",
+          "rel_path": "frontend/public/sample-batch/sample-04-bisleri/side.jpg",
+          "image_id": "R1-IMG-12",
+          "sha256": "85cc1872126fa28e0ac7084b3e272a24ed6ba56edfdafe21e295ed67e55da075",
+          "image_source": "Team smartphone capture / preserved verified sample-batch commodity photo",
+          "permission_license": "INTERNAL_TEAM_CAPTURED_AND_USER_AUTHORIZED_PROTOTYPE_EVAL",
+          "annotation_status": "VERIFIED_GROUND_TRUTH",
+          "dataset_tier": "baseline_28"
+        }
       ],
       "ground_truth": {
         "product_name": "BISLERI PACKAGED DRINKING WATER",
         "net_quantity": "500 ml",
         "consumer_care_phone": "1800-121-1007"
-      }
+      },
+      "annotation_status": "VERIFIED_GROUND_TRUTH",
+      "annotation_reviewer": "NYAYA_VISION_ENGINEERING_QA",
+      "annotation_verification_status": "MANUALLY_INSPECTED_FROM_ORIGINAL_PHOTO",
+      "permission_license": "INTERNAL_TEAM_CAPTURED_AND_USER_AUTHORIZED_PROTOTYPE_EVAL"
     },
     {
       "product_id": "R1-PROD-05-MYSORESANDAL",
       "product_name": "Mysore Sandal Soap",
-      "product_context": {"product_name": "Mysore Sandal Soap", "category": "retail_non_food", "is_food": false, "is_imported": false},
+      "product_context": {
+        "product_name": "Mysore Sandal Soap",
+        "category": "retail_non_food",
+        "is_food": false,
+        "is_imported": false
+      },
       "images": [
-        {"side": "front", "rel_path": "frontend/public/sample-batch/sample-05-mysore-sandal/front.jpg"},
-        {"side": "back", "rel_path": "frontend/public/sample-batch/sample-05-mysore-sandal/back.jpg"}
+        {
+          "side": "front",
+          "rel_path": "frontend/public/sample-batch/sample-05-mysore-sandal/front.jpg",
+          "image_id": "R1-IMG-13",
+          "sha256": "c3fdf5f2cb65967434f177fabb21511e8fdd259e447328e1b6cab07e2d297759",
+          "image_source": "Team smartphone capture / preserved verified sample-batch commodity photo",
+          "permission_license": "INTERNAL_TEAM_CAPTURED_AND_USER_AUTHORIZED_PROTOTYPE_EVAL",
+          "annotation_status": "VERIFIED_GROUND_TRUTH",
+          "dataset_tier": "baseline_28"
+        },
+        {
+          "side": "back",
+          "rel_path": "frontend/public/sample-batch/sample-05-mysore-sandal/back.jpg",
+          "image_id": "R1-IMG-14",
+          "sha256": "04fa6f988af9240b69ae40675d47a00e56934dbc9dd1cb363d5f3a02014b60ca",
+          "image_source": "Team smartphone capture / preserved verified sample-batch commodity photo",
+          "permission_license": "INTERNAL_TEAM_CAPTURED_AND_USER_AUTHORIZED_PROTOTYPE_EVAL",
+          "annotation_status": "VERIFIED_GROUND_TRUTH",
+          "dataset_tier": "baseline_28"
+        }
       ],
       "ground_truth": {
         "product_name": "MYSORE SANDAL",
         "manufacturer_name": "KARNATAKA SOAPS"
-      }
+      },
+      "annotation_status": "VERIFIED_GROUND_TRUTH",
+      "annotation_reviewer": "NYAYA_VISION_ENGINEERING_QA",
+      "annotation_verification_status": "MANUALLY_INSPECTED_FROM_ORIGINAL_PHOTO",
+      "permission_license": "INTERNAL_TEAM_CAPTURED_AND_USER_AUTHORIZED_PROTOTYPE_EVAL"
     },
     {
       "product_id": "R1-PROD-06-RAGICHEELA",
       "product_name": "The Naturik Co. Protein Rich Ragi Cheela Mix (250 g)",
-      "product_context": {"product_name": "Protein Rich Ragi Cheela Mix", "category": "cereals_grains", "is_food": true, "is_imported": false},
+      "product_context": {
+        "product_name": "Protein Rich Ragi Cheela Mix",
+        "category": "cereals_grains",
+        "is_food": true,
+        "is_imported": false
+      },
       "images": [
-        {"side": "front", "rel_path": "backend/storage/inspections/NYV-20261217-7BBDB4/raw/IMG-BBCDB36F_front.jpg"},
-        {"side": "back", "rel_path": "backend/storage/inspections/NYV-20261217-7BBDB4/raw/IMG-8936249A_back.jpg"}
+        {
+          "side": "front",
+          "rel_path": "backend/storage/inspections/NYV-20261217-7BBDB4/raw/IMG-BBCDB36F_front.jpg",
+          "image_id": "R1-IMG-15",
+          "sha256": "1c376623e71b82798e22616c4e9daf5f029d40d3164c5e419b77709a472e00b6",
+          "image_source": "Authorized user-uploaded genuine commodity inspection photograph",
+          "permission_license": "INTERNAL_TEAM_CAPTURED_AND_USER_AUTHORIZED_PROTOTYPE_EVAL",
+          "annotation_status": "VERIFIED_GROUND_TRUTH",
+          "dataset_tier": "baseline_28"
+        },
+        {
+          "side": "back",
+          "rel_path": "backend/storage/inspections/NYV-20261217-7BBDB4/raw/IMG-8936249A_back.jpg",
+          "image_id": "R1-IMG-16",
+          "sha256": "48c06b0fede8cea5c2c14368d64a5f7145a5c27fd77b30e1f64eee70b5ff8b15",
+          "image_source": "Authorized user-uploaded genuine commodity inspection photograph",
+          "permission_license": "INTERNAL_TEAM_CAPTURED_AND_USER_AUTHORIZED_PROTOTYPE_EVAL",
+          "annotation_status": "VERIFIED_GROUND_TRUTH",
+          "dataset_tier": "baseline_28"
+        }
       ],
       "ground_truth": {
         "product_name": "PROTEIN RICH RAGI CHEELA MIX",
@@ -91,140 +285,484 @@
         "mrp": "INR 199.00",
         "unit_sale_price": "INR 0.79 per g",
         "mfg_pack_date": "02/06/2023"
-      }
+      },
+      "annotation_status": "VERIFIED_GROUND_TRUTH",
+      "annotation_reviewer": "NYAYA_VISION_ENGINEERING_QA",
+      "annotation_verification_status": "MANUALLY_INSPECTED_FROM_ORIGINAL_PHOTO",
+      "permission_license": "INTERNAL_TEAM_CAPTURED_AND_USER_AUTHORIZED_PROTOTYPE_EVAL"
     },
     {
       "product_id": "R1-PROD-07-LAYS",
       "product_name": "Lays Potato chips",
-      "product_context": {"product_name": "Lays Potato chips", "category": "chips_snacks", "is_food": true, "is_imported": false},
+      "product_context": {
+        "product_name": "Lays Potato chips",
+        "category": "chips_snacks",
+        "is_food": true,
+        "is_imported": false
+      },
       "images": [
-        {"side": "front", "rel_path": "backend/storage/inspections/NYV-20261209-6278DF/raw/IMG-E0618A67_front.jpg"}
+        {
+          "side": "front",
+          "rel_path": "backend/storage/inspections/NYV-20261209-6278DF/raw/IMG-E0618A67_front.jpg",
+          "image_id": "R1-IMG-17",
+          "sha256": "b1c4fdb3f467dcb3e20dbc170d38e2acb3f59c2462402d9d16a92e222a4692e2",
+          "image_source": "Authorized user-uploaded genuine commodity inspection photograph",
+          "permission_license": "INTERNAL_TEAM_CAPTURED_AND_USER_AUTHORIZED_PROTOTYPE_EVAL",
+          "annotation_status": "VERIFIED_GROUND_TRUTH",
+          "dataset_tier": "baseline_28"
+        }
       ],
       "ground_truth": {
         "mrp": "INR 35.00",
         "manufacturer_name": "PEPSICO INDIA HOLDINGS PVT LTD"
-      }
+      },
+      "annotation_status": "VERIFIED_GROUND_TRUTH",
+      "annotation_reviewer": "NYAYA_VISION_ENGINEERING_QA",
+      "annotation_verification_status": "MANUALLY_INSPECTED_FROM_ORIGINAL_PHOTO",
+      "permission_license": "INTERNAL_TEAM_CAPTURED_AND_USER_AUTHORIZED_PROTOTYPE_EVAL"
     },
     {
       "product_id": "R1-PROD-08-ACTII",
       "product_name": "ACT II Popcorn Kernels",
-      "product_context": {"product_name": "ACT II", "category": "chips_snacks", "is_food": true, "is_imported": false},
+      "product_context": {
+        "product_name": "ACT II",
+        "category": "chips_snacks",
+        "is_food": true,
+        "is_imported": false
+      },
       "images": [
-        {"side": "front", "rel_path": "backend/storage/inspections/NYV-20261216-0FC80A/raw/IMG-54AE4800_front.png"},
-        {"side": "back", "rel_path": "backend/storage/inspections/NYV-20261216-0FC80A/raw/IMG-35E820E8_back.png"}
+        {
+          "side": "front",
+          "rel_path": "backend/storage/inspections/NYV-20261216-0FC80A/raw/IMG-54AE4800_front.png",
+          "image_id": "R1-IMG-18",
+          "sha256": "5e533bc374e77f37ee06b53da7259545bd8c506592812f9e4fad41598f1b017a",
+          "image_source": "Authorized user-uploaded genuine commodity inspection photograph",
+          "permission_license": "INTERNAL_TEAM_CAPTURED_AND_USER_AUTHORIZED_PROTOTYPE_EVAL",
+          "annotation_status": "VERIFIED_GROUND_TRUTH",
+          "dataset_tier": "baseline_28"
+        },
+        {
+          "side": "back",
+          "rel_path": "backend/storage/inspections/NYV-20261216-0FC80A/raw/IMG-35E820E8_back.png",
+          "image_id": "R1-IMG-19",
+          "sha256": "4f91052bd02f649fd4a6940b734684f6c2d29a8dfcfdeede9cc49a45f4597ceb",
+          "image_source": "Authorized user-uploaded genuine commodity inspection photograph",
+          "permission_license": "INTERNAL_TEAM_CAPTURED_AND_USER_AUTHORIZED_PROTOTYPE_EVAL",
+          "annotation_status": "VERIFIED_GROUND_TRUTH",
+          "dataset_tier": "baseline_28"
+        }
       ],
       "ground_truth": {
         "product_name": "POPCORN KERNELS"
-      }
+      },
+      "annotation_status": "VERIFIED_GROUND_TRUTH",
+      "annotation_reviewer": "NYAYA_VISION_ENGINEERING_QA",
+      "annotation_verification_status": "MANUALLY_INSPECTED_FROM_ORIGINAL_PHOTO",
+      "permission_license": "INTERNAL_TEAM_CAPTURED_AND_USER_AUTHORIZED_PROTOTYPE_EVAL"
     },
     {
       "product_id": "R1-PROD-09-CHOCOS",
       "product_name": "Kellogg's Multigrain Chocos",
-      "product_context": {"product_name": "BREAKFAST CEREAL", "category": "cereals_grains", "is_food": true, "is_imported": false},
+      "product_context": {
+        "product_name": "BREAKFAST CEREAL",
+        "category": "cereals_grains",
+        "is_food": true,
+        "is_imported": false
+      },
       "images": [
-        {"side": "front", "rel_path": "backend/storage/inspections/NYV-20261216-647A64/raw/IMG-0D5DCA69_front.png"},
-        {"side": "back", "rel_path": "backend/storage/inspections/NYV-20261216-647A64/raw/IMG-22B19180_back.png"}
+        {
+          "side": "front",
+          "rel_path": "backend/storage/inspections/NYV-20261216-647A64/raw/IMG-0D5DCA69_front.png",
+          "image_id": "R1-IMG-20",
+          "sha256": "636cb37a7589e852e3500c603becf5f05eaaaa527b1ec93c9b6b0332791edc86",
+          "image_source": "Authorized user-uploaded genuine commodity inspection photograph",
+          "permission_license": "INTERNAL_TEAM_CAPTURED_AND_USER_AUTHORIZED_PROTOTYPE_EVAL",
+          "annotation_status": "VERIFIED_GROUND_TRUTH",
+          "dataset_tier": "baseline_28"
+        },
+        {
+          "side": "back",
+          "rel_path": "backend/storage/inspections/NYV-20261216-647A64/raw/IMG-22B19180_back.png",
+          "image_id": "R1-IMG-21",
+          "sha256": "8f508711b0775f359525ba27e950c655c01499217f56b50009b5d0f0cf2b31ff",
+          "image_source": "Authorized user-uploaded genuine commodity inspection photograph",
+          "permission_license": "INTERNAL_TEAM_CAPTURED_AND_USER_AUTHORIZED_PROTOTYPE_EVAL",
+          "annotation_status": "VERIFIED_GROUND_TRUTH",
+          "dataset_tier": "baseline_28"
+        }
       ],
       "ground_truth": {
         "product_name": "BREAKFAST CEREAL"
-      }
+      },
+      "annotation_status": "VERIFIED_GROUND_TRUTH",
+      "annotation_reviewer": "NYAYA_VISION_ENGINEERING_QA",
+      "annotation_verification_status": "MANUALLY_INSPECTED_FROM_ORIGINAL_PHOTO",
+      "permission_license": "INTERNAL_TEAM_CAPTURED_AND_USER_AUTHORIZED_PROTOTYPE_EVAL"
     },
     {
       "product_id": "R1-PROD-10-YIPPEE",
       "product_name": "Sunfeast YiPPee! Noodles",
-      "product_context": {"product_name": "Yippee", "category": "cereals_grains", "is_food": true, "is_imported": false},
+      "product_context": {
+        "product_name": "Yippee",
+        "category": "cereals_grains",
+        "is_food": true,
+        "is_imported": false
+      },
       "images": [
-        {"side": "front", "rel_path": "backend/storage/inspections/NYV-20261216-7AB4E8/raw/IMG-5C75FE9B_front.png"},
-        {"side": "back", "rel_path": "backend/storage/inspections/NYV-20261216-7AB4E8/raw/IMG-00DD8CC2_back.png"}
+        {
+          "side": "front",
+          "rel_path": "backend/storage/inspections/NYV-20261216-7AB4E8/raw/IMG-5C75FE9B_front.png",
+          "image_id": "R1-IMG-22",
+          "sha256": "bb2493f5bf3ac703ea31f632c72bdb46bab30c2ade36a669b11191ff851136ae",
+          "image_source": "Authorized user-uploaded genuine commodity inspection photograph",
+          "permission_license": "INTERNAL_TEAM_CAPTURED_AND_USER_AUTHORIZED_PROTOTYPE_EVAL",
+          "annotation_status": "VERIFIED_GROUND_TRUTH",
+          "dataset_tier": "baseline_28"
+        },
+        {
+          "side": "back",
+          "rel_path": "backend/storage/inspections/NYV-20261216-7AB4E8/raw/IMG-00DD8CC2_back.png",
+          "image_id": "R1-IMG-23",
+          "sha256": "5f44de25cda7b6832f5dc60cc91111a399517130c69ecfa7e0da1ed123a6c098",
+          "image_source": "Authorized user-uploaded genuine commodity inspection photograph",
+          "permission_license": "INTERNAL_TEAM_CAPTURED_AND_USER_AUTHORIZED_PROTOTYPE_EVAL",
+          "annotation_status": "VERIFIED_GROUND_TRUTH",
+          "dataset_tier": "baseline_28"
+        }
       ],
       "ground_truth": {
         "product_name": "NOODLES"
-      }
+      },
+      "annotation_status": "VERIFIED_GROUND_TRUTH",
+      "annotation_reviewer": "NYAYA_VISION_ENGINEERING_QA",
+      "annotation_verification_status": "MANUALLY_INSPECTED_FROM_ORIGINAL_PHOTO",
+      "permission_license": "INTERNAL_TEAM_CAPTURED_AND_USER_AUTHORIZED_PROTOTYPE_EVAL"
     },
     {
       "product_id": "R1-PROD-11-CEREGROW",
       "product_name": "Nestle Ceregrow Multigrain Cereal",
-      "product_context": {"product_name": "Ceregrow", "category": "cereals_grains", "is_food": true, "is_imported": false},
+      "product_context": {
+        "product_name": "Ceregrow",
+        "category": "cereals_grains",
+        "is_food": true,
+        "is_imported": false
+      },
       "images": [
-        {"side": "front", "rel_path": "backend/storage/inspections/NYV-20261216-8871DD/raw/IMG-FF85BBDF_front.png"},
-        {"side": "back", "rel_path": "backend/storage/inspections/NYV-20261216-8871DD/raw/IMG-B6251B23_back.png"},
-        {"side": "side", "rel_path": "backend/storage/inspections/NYV-20261216-8871DD/raw/IMG-1AFB0076_side.png"}
+        {
+          "side": "front",
+          "rel_path": "backend/storage/inspections/NYV-20261216-8871DD/raw/IMG-FF85BBDF_front.png",
+          "image_id": "R1-IMG-24",
+          "sha256": "ebd71b898ad3242edc8b3a155f3b79741ebd77da08739a577291021222133fa0",
+          "image_source": "Authorized user-uploaded genuine commodity inspection photograph",
+          "permission_license": "INTERNAL_TEAM_CAPTURED_AND_USER_AUTHORIZED_PROTOTYPE_EVAL",
+          "annotation_status": "VERIFIED_GROUND_TRUTH",
+          "dataset_tier": "baseline_28"
+        },
+        {
+          "side": "back",
+          "rel_path": "backend/storage/inspections/NYV-20261216-8871DD/raw/IMG-B6251B23_back.png",
+          "image_id": "R1-IMG-25",
+          "sha256": "bba12cc368d1465b0cda5d383f1719e59035a583a733d887e0b377d59ae02ac4",
+          "image_source": "Authorized user-uploaded genuine commodity inspection photograph",
+          "permission_license": "INTERNAL_TEAM_CAPTURED_AND_USER_AUTHORIZED_PROTOTYPE_EVAL",
+          "annotation_status": "VERIFIED_GROUND_TRUTH",
+          "dataset_tier": "baseline_28"
+        },
+        {
+          "side": "side",
+          "rel_path": "backend/storage/inspections/NYV-20261216-8871DD/raw/IMG-1AFB0076_side.png",
+          "image_id": "R1-IMG-26",
+          "sha256": "2f0d10fe41453b271689244e776e17b028661ddcc5191df5aa02c8249e1fd963",
+          "image_source": "Authorized user-uploaded genuine commodity inspection photograph",
+          "permission_license": "INTERNAL_TEAM_CAPTURED_AND_USER_AUTHORIZED_PROTOTYPE_EVAL",
+          "annotation_status": "VERIFIED_GROUND_TRUTH",
+          "dataset_tier": "baseline_28"
+        }
       ],
       "ground_truth": {
         "product_name": "CEREGROW"
-      }
+      },
+      "annotation_status": "VERIFIED_GROUND_TRUTH",
+      "annotation_reviewer": "NYAYA_VISION_ENGINEERING_QA",
+      "annotation_verification_status": "MANUALLY_INSPECTED_FROM_ORIGINAL_PHOTO",
+      "permission_license": "INTERNAL_TEAM_CAPTURED_AND_USER_AUTHORIZED_PROTOTYPE_EVAL"
     },
     {
       "product_id": "R1-PROD-12-MARIEGOLD",
       "product_name": "Britannia Marie Gold",
-      "product_context": {"product_name": "Marie Gold", "category": "biscuits_bakery", "is_food": true, "is_imported": false},
+      "product_context": {
+        "product_name": "Marie Gold",
+        "category": "biscuits_bakery",
+        "is_food": true,
+        "is_imported": false
+      },
       "images": [
-        {"side": "front", "rel_path": "backend/storage/inspections/NYV-20261214-E3B9BA/raw/IMG-14B700A3_front.png"},
-        {"side": "back", "rel_path": "backend/storage/inspections/NYV-20261214-E3B9BA/raw/IMG-2B64FADC_back.png"}
+        {
+          "side": "front",
+          "rel_path": "backend/storage/inspections/NYV-20261214-E3B9BA/raw/IMG-14B700A3_front.png",
+          "image_id": "R1-IMG-27",
+          "sha256": "f35bf8f88111dd3aa84e13fc5a6b78a259bb710edc6a927a48118a350033c020",
+          "image_source": "Authorized user-uploaded genuine commodity inspection photograph",
+          "permission_license": "INTERNAL_TEAM_CAPTURED_AND_USER_AUTHORIZED_PROTOTYPE_EVAL",
+          "annotation_status": "VERIFIED_GROUND_TRUTH",
+          "dataset_tier": "baseline_28"
+        },
+        {
+          "side": "back",
+          "rel_path": "backend/storage/inspections/NYV-20261214-E3B9BA/raw/IMG-2B64FADC_back.png",
+          "image_id": "R1-IMG-28",
+          "sha256": "270d1f9b70e9e638930a82ddb457c6b233437261645706e242eb8328b36396d0",
+          "image_source": "Authorized user-uploaded genuine commodity inspection photograph",
+          "permission_license": "INTERNAL_TEAM_CAPTURED_AND_USER_AUTHORIZED_PROTOTYPE_EVAL",
+          "annotation_status": "VERIFIED_GROUND_TRUTH",
+          "dataset_tier": "baseline_28"
+        }
       ],
       "ground_truth": {
         "net_quantity": "50 g"
-      }
+      },
+      "annotation_status": "VERIFIED_GROUND_TRUTH",
+      "annotation_reviewer": "NYAYA_VISION_ENGINEERING_QA",
+      "annotation_verification_status": "MANUALLY_INSPECTED_FROM_ORIGINAL_PHOTO",
+      "permission_license": "INTERNAL_TEAM_CAPTURED_AND_USER_AUTHORIZED_PROTOTYPE_EVAL"
     },
     {
       "product_id": "R1-PROD-13-LAYS-HOTCHIPS",
       "dataset_tier": "extended_37",
       "product_name": "Lay's Hot Chips Style Asian Fiery Chilli",
-      "product_context": {"product_name": "Lays Asian Fiery Chilli", "category": "chips_snacks", "is_food": true, "is_imported": false},
+      "product_context": {
+        "product_name": "Lays Asian Fiery Chilli",
+        "category": "chips_snacks",
+        "is_food": true,
+        "is_imported": false
+      },
       "images": [
-        {"side": "front", "rel_path": "backend/storage/inspections/NYV-20261218-C0B3EC/raw/IMG-4F98566B_front.jpg"},
-        {"side": "back", "rel_path": "backend/storage/inspections/NYV-20261218-C0B3EC/raw/IMG-6CAA6605_back.jpg"},
-        {"side": "side", "rel_path": "backend/storage/inspections/NYV-20261218-C0B3EC/raw/IMG-C752892F_side.jpg"}
+        {
+          "side": "front",
+          "rel_path": "backend/storage/inspections/NYV-20261218-C0B3EC/raw/IMG-4F98566B_front.jpg",
+          "image_id": "R1-IMG-29",
+          "sha256": "9c1029669aed01ec94efb6db2c9864e401cd8ec4f7e80e462f648da063e60334",
+          "image_source": "Authorized user-uploaded genuine commodity inspection photograph",
+          "permission_license": "INTERNAL_TEAM_CAPTURED_AND_USER_AUTHORIZED_PROTOTYPE_EVAL",
+          "annotation_status": "VERIFIED_GROUND_TRUTH",
+          "dataset_tier": "extended_37"
+        },
+        {
+          "side": "back",
+          "rel_path": "backend/storage/inspections/NYV-20261218-C0B3EC/raw/IMG-6CAA6605_back.jpg",
+          "image_id": "R1-IMG-30",
+          "sha256": "2650802615108e71b3931a2510dd87bfcdb6c138f96321ac314e42bdf5be7731",
+          "image_source": "Authorized user-uploaded genuine commodity inspection photograph",
+          "permission_license": "INTERNAL_TEAM_CAPTURED_AND_USER_AUTHORIZED_PROTOTYPE_EVAL",
+          "annotation_status": "VERIFIED_GROUND_TRUTH",
+          "dataset_tier": "extended_37"
+        },
+        {
+          "side": "side",
+          "rel_path": "backend/storage/inspections/NYV-20261218-C0B3EC/raw/IMG-C752892F_side.jpg",
+          "image_id": "R1-IMG-31",
+          "sha256": "265186963bcf90e645ec8e83dbc711fc465d86e85dd679519a8808486bb7a611",
+          "image_source": "Authorized user-uploaded genuine commodity inspection photograph",
+          "permission_license": "INTERNAL_TEAM_CAPTURED_AND_USER_AUTHORIZED_PROTOTYPE_EVAL",
+          "annotation_status": "VERIFIED_GROUND_TRUTH",
+          "dataset_tier": "extended_37"
+        }
       ],
       "ground_truth": {
         "product_name": "LAYS ASIAN FIERY CHILLI",
         "manufacturer_name": "PEPSICO INDIA HOLDINGS PVT LTD",
         "mrp": "INR 10.00",
         "consumer_care_phone": "1800224020"
-      }
+      },
+      "annotation_status": "VERIFIED_GROUND_TRUTH",
+      "annotation_reviewer": "NYAYA_VISION_ENGINEERING_QA",
+      "annotation_verification_status": "MANUALLY_INSPECTED_FROM_ORIGINAL_PHOTO",
+      "permission_license": "INTERNAL_TEAM_CAPTURED_AND_USER_AUTHORIZED_PROTOTYPE_EVAL"
     },
     {
       "product_id": "R1-PROD-14-SPRITE-250ML",
       "dataset_tier": "extended_37",
       "product_name": "Sprite 250 ml",
-      "product_context": {"product_name": "Sprite", "category": "chips_snacks", "is_food": true, "is_imported": false},
+      "product_context": {
+        "product_name": "Sprite",
+        "category": "chips_snacks",
+        "is_food": true,
+        "is_imported": false
+      },
       "images": [
-        {"side": "front", "rel_path": "backend/storage/inspections/NYV-20261218-D332C2/raw/IMG-68234361_front.jpg"},
-        {"side": "back", "rel_path": "backend/storage/inspections/NYV-20261218-D332C2/raw/IMG-1D0E7FE6_back.jpg"},
-        {"side": "side", "rel_path": "backend/storage/inspections/NYV-20261218-D332C2/raw/IMG-8CB5486D_side.jpg"}
+        {
+          "side": "front",
+          "rel_path": "backend/storage/inspections/NYV-20261218-D332C2/raw/IMG-68234361_front.jpg",
+          "image_id": "R1-IMG-32",
+          "sha256": "9121ab77049a3b96a2494429017a3903ee37472aa23df477bec2ffea5c23ef63",
+          "image_source": "Authorized user-uploaded genuine commodity inspection photograph",
+          "permission_license": "INTERNAL_TEAM_CAPTURED_AND_USER_AUTHORIZED_PROTOTYPE_EVAL",
+          "annotation_status": "VERIFIED_GROUND_TRUTH",
+          "dataset_tier": "extended_37"
+        },
+        {
+          "side": "back",
+          "rel_path": "backend/storage/inspections/NYV-20261218-D332C2/raw/IMG-1D0E7FE6_back.jpg",
+          "image_id": "R1-IMG-33",
+          "sha256": "e5081f50aa40e426ea2334d55b9096503cf627d1ab5c37336e5c846391e8265a",
+          "image_source": "Authorized user-uploaded genuine commodity inspection photograph",
+          "permission_license": "INTERNAL_TEAM_CAPTURED_AND_USER_AUTHORIZED_PROTOTYPE_EVAL",
+          "annotation_status": "VERIFIED_GROUND_TRUTH",
+          "dataset_tier": "extended_37"
+        },
+        {
+          "side": "side",
+          "rel_path": "backend/storage/inspections/NYV-20261218-D332C2/raw/IMG-8CB5486D_side.jpg",
+          "image_id": "R1-IMG-34",
+          "sha256": "f1e5e2881baa20c5676754ebded07676b00d90e1d5eecfa8a061d75fabe92e8f",
+          "image_source": "Authorized user-uploaded genuine commodity inspection photograph",
+          "permission_license": "INTERNAL_TEAM_CAPTURED_AND_USER_AUTHORIZED_PROTOTYPE_EVAL",
+          "annotation_status": "VERIFIED_GROUND_TRUTH",
+          "dataset_tier": "extended_37"
+        }
       ],
       "ground_truth": {
         "product_name": "SPRITE",
         "net_quantity": "250 ml",
         "mrp": "INR 10.00"
-      }
+      },
+      "annotation_status": "VERIFIED_GROUND_TRUTH",
+      "annotation_reviewer": "NYAYA_VISION_ENGINEERING_QA",
+      "annotation_verification_status": "MANUALLY_INSPECTED_FROM_ORIGINAL_PHOTO",
+      "permission_license": "INTERNAL_TEAM_CAPTURED_AND_USER_AUTHORIZED_PROTOTYPE_EVAL"
     },
     {
       "product_id": "R1-PROD-15-DESINUTRI-KHICHDI",
       "dataset_tier": "extended_37",
       "product_name": "DesiNutri Multi Millet Khichdi (450 g)",
-      "product_context": {"product_name": "DesiNutri Multi Millet Khichdi", "category": "cereals_grains", "is_food": true, "is_imported": false},
+      "product_context": {
+        "product_name": "DesiNutri Multi Millet Khichdi",
+        "category": "cereals_grains",
+        "is_food": true,
+        "is_imported": false
+      },
       "images": [
-        {"side": "front", "rel_path": "backend/storage/inspections/NYV-20261218-2C1E1D/raw/IMG-351D9C80_front.png"},
-        {"side": "back", "rel_path": "backend/storage/inspections/NYV-20261218-2C1E1D/raw/IMG-C54AC48F_back.png"}
+        {
+          "side": "front",
+          "rel_path": "backend/storage/inspections/NYV-20261218-2C1E1D/raw/IMG-351D9C80_front.png",
+          "image_id": "R1-IMG-35",
+          "sha256": "e75c38b8eef4568360e139eb9746faf4cdfb53659080c8335b81d428fbda7a1b",
+          "image_source": "Authorized user-uploaded genuine commodity inspection photograph",
+          "permission_license": "INTERNAL_TEAM_CAPTURED_AND_USER_AUTHORIZED_PROTOTYPE_EVAL",
+          "annotation_status": "VERIFIED_GROUND_TRUTH",
+          "dataset_tier": "extended_37"
+        },
+        {
+          "side": "back",
+          "rel_path": "backend/storage/inspections/NYV-20261218-2C1E1D/raw/IMG-C54AC48F_back.png",
+          "image_id": "R1-IMG-36",
+          "sha256": "f299a106745fe9beeaef3ed434d0c8b9c2debabd93e07bc51e2bada24e99a8a6",
+          "image_source": "Authorized user-uploaded genuine commodity inspection photograph",
+          "permission_license": "INTERNAL_TEAM_CAPTURED_AND_USER_AUTHORIZED_PROTOTYPE_EVAL",
+          "annotation_status": "VERIFIED_GROUND_TRUTH",
+          "dataset_tier": "extended_37"
+        }
       ],
       "ground_truth": {
         "product_name": "DESI NUTRI MULTI MILLET KHICHDI",
         "net_quantity": "450 g",
         "consumer_care_phone": "+91 9154803815"
-      }
+      },
+      "annotation_status": "VERIFIED_GROUND_TRUTH",
+      "annotation_reviewer": "NYAYA_VISION_ENGINEERING_QA",
+      "annotation_verification_status": "MANUALLY_INSPECTED_FROM_ORIGINAL_PHOTO",
+      "permission_license": "INTERNAL_TEAM_CAPTURED_AND_USER_AUTHORIZED_PROTOTYPE_EVAL"
     },
     {
       "product_id": "R1-PROD-16-LAYS-HOTCHIPS-FRONT",
       "dataset_tier": "extended_37",
       "product_name": "Lay's Hot Chips Style (Live Camera Front)",
-      "product_context": {"product_name": "Lays Asian Fiery Chilli", "category": "chips_snacks", "is_food": true, "is_imported": false},
+      "product_context": {
+        "product_name": "Lays Asian Fiery Chilli",
+        "category": "chips_snacks",
+        "is_food": true,
+        "is_imported": false
+      },
       "images": [
-        {"side": "front", "rel_path": "backend/storage/inspections/NYV-20261218-F60D34/raw/IMG-5D9FCE97_front.jpg"}
+        {
+          "side": "front",
+          "rel_path": "backend/storage/inspections/NYV-20261218-F60D34/raw/IMG-5D9FCE97_front.jpg",
+          "image_id": "R1-IMG-37",
+          "sha256": "8c72bd91fd3e6ada9ab84fc060fb4ae47c218cdedb97786fdbf91edc78ffaec4",
+          "image_source": "Authorized user-uploaded genuine commodity inspection photograph",
+          "permission_license": "INTERNAL_TEAM_CAPTURED_AND_USER_AUTHORIZED_PROTOTYPE_EVAL",
+          "annotation_status": "VERIFIED_GROUND_TRUTH",
+          "dataset_tier": "extended_37"
+        }
       ],
       "ground_truth": {
         "product_name": "LAYS ASIAN FIERY CHILLI"
-      }
+      },
+      "annotation_status": "VERIFIED_GROUND_TRUTH",
+      "annotation_reviewer": "NYAYA_VISION_ENGINEERING_QA",
+      "annotation_verification_status": "MANUALLY_INSPECTED_FROM_ORIGINAL_PHOTO",
+      "permission_license": "INTERNAL_TEAM_CAPTURED_AND_USER_AUTHORIZED_PROTOTYPE_EVAL"
+    }
+  ],
+  "unique_genuine_photos_verified": 37,
+  "missing_image_acquisition_list": [
+    {
+      "slot": 1,
+      "category": "Edible Oils",
+      "required_sides": [
+        "front",
+        "back",
+        "side"
+      ],
+      "count": 3,
+      "status": "MISSING_NEEDS_GENUINE_CAPTURE",
+      "example_products": "Fortune Refined Oil / Saffola Gold 500ml or 1L pouch/bottle"
+    },
+    {
+      "slot": 2,
+      "category": "Biscuits & Bakery",
+      "required_sides": [
+        "front",
+        "back",
+        "side"
+      ],
+      "count": 3,
+      "status": "MISSING_NEEDS_GENUINE_CAPTURE",
+      "example_products": "Britannia Good Day / Sunfeast Dark Fantasy packet"
+    },
+    {
+      "slot": 3,
+      "category": "Cereals & Grains",
+      "required_sides": [
+        "front",
+        "back",
+        "side"
+      ],
+      "count": 3,
+      "status": "MISSING_NEEDS_GENUINE_CAPTURE",
+      "example_products": "Aashirvaad Atta / Tata Sampann Pulses packet"
+    },
+    {
+      "slot": 4,
+      "category": "Chips & Snacks",
+      "required_sides": [
+        "front",
+        "back"
+      ],
+      "count": 2,
+      "status": "MISSING_NEEDS_GENUINE_CAPTURE",
+      "example_products": "Kurkure Masala Munch / Bingo Mad Angles packet"
+    },
+    {
+      "slot": 5,
+      "category": "Packaged Drinking Water",
+      "required_sides": [
+        "front",
+        "back"
+      ],
+      "count": 2,
+      "status": "MISSING_NEEDS_GENUINE_CAPTURE",
+      "example_products": "Aquafina / Kinley 1L bottle (including USP exemption comparison)"
     }
   ]
 }

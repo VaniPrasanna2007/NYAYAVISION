@@ -84,7 +84,7 @@ COMMODITY_DESCRIPTOR_RE = re.compile(
     re.I,
 )
 
-PIN_CODE_RE = re.compile(r"\b([1-9]\d{2}\s?\d{3})\b")
+PIN_CODE_RE = re.compile(r"(?<!\d)([1-9]\d{2}\s?\d{3})(?!\d)")
 
 MONTH_MAP = {
     "jan": "01", "january": "01",
@@ -136,17 +136,17 @@ def _split_company_and_address(val: str) -> Tuple[str, str]:
     cleaned = re.sub(r"\s+", " ", val).strip(" ,;:-")
     if not cleaned:
         return "", ""
-    # Prefer stopping right after legal corporate suffix if followed by comma/space/address
+    # Prefer stopping right after legal corporate suffix even when punctuation/city follows without spaces (e.g. PVT.LTD.MUMBAL)
     m_corp = re.search(
-        r"^(.{3,90}?(?:PVT\.?\s*LTD\.?|PRIVATE\s+LIMITED|LIMITED|LTD\.?|LLP|CORPORATION|UNDERTAKING))(?:\s*[,;\-]\s*|\s+)(.+)$",
+        r"^(.{3,90}?(?:PVT\.?\s*LTD\.?|PRIVATE\s+LIMITED|LIMITED|LTD\.?|LLP|CORPORATION|UNDERTAKING))(?:\s*[,;.\-]\s*|\s+)(.+)$",
         cleaned,
         re.I,
     )
     if m_corp:
         comp = m_corp.group(1).strip(" ,;:-")
-        addr_rest = m_corp.group(2).strip(" ,;:-")
+        addr_rest = m_corp.group(2).strip(" ,;.:-")
         comp = re.sub(r"^[A-Z]{1,3}\)\s*", "", comp).strip()
-        if len(re.sub(r"[^A-Za-z0-9]", "", addr_rest)) >= 8:
+        if len(re.sub(r"[^A-Za-z0-9]", "", addr_rest)) >= 5:
             return comp, addr_rest
         return comp, cleaned
     parts = [p.strip() for p in cleaned.split(",") if p.strip()]
@@ -192,6 +192,8 @@ def _space_legal_tokens(text: str) -> str:
         (r"(?i)\bCONSUMERCARECELL\b", "CONSUMER CARE CELL"),
         (r"(?i)\bMFGMKT\b", "MFG MKT"),
         (r"(?i)(?:-\s*|,\s*|\bHYDERABAD[\s\-]*)([S$])(\d{5})\b", r"- 5\2"),
+        (r"(?i)(PVT\.?\s*LTD\.?|PRIVATE\s+LIMITED|INDIALTD)(?=[A-Za-z])", r"\1 "),
+        (r"(?i)([A-Z]{3,}LTD\.?)(?=[A-Za-z])", r"\1 "),
         (r"(?<=[A-Za-z0-9])(?=(?:PVT\.?|PRIVATE|LIMITED|LTD\.?|LLP|HOLDINGS|FOODS|PRODUCTS|CONSUMER|INDIA|GURUGRAM|HYDERABAD|HARYANA|TELANGANA))", " "),
         (r"(?i)\b(PEPSICO|DESINUTRI|HOLDINGS|PRIVATE|FOODS)(?=[A-Z0-9])", r"\1 "),
     ]:
@@ -202,7 +204,7 @@ def _space_legal_tokens(text: str) -> str:
 
 
 _ENTITY_FALLBACK_RE = re.compile(
-    r"(?:PVT\.?\s*LTD\.?|PRIVATE\s+LIMITED|LIMITED\b|LTD\.|INDIALTD|PRODUCTSPVT\.?LTD|DETERGENTS\s*LTD|FOODS\s+INTERNATIONAL|HOLDINGS|PEPSICO)",
+    r"(?:PVT\.?\s*LTD\.?|PRIVATE\s+LIMITED|LIMITED\b|\bLTD\.?\b|INDIALTD|INDIA\s+LTD\.?|PRODUCTSPVT\.?LTD|DETERGENTS\s*LTD|FOODS\s+INTERNATIONAL|HOLDINGS|PEPSICO)",
     re.I,
 )
 
@@ -514,7 +516,7 @@ def _extract_candidates_from_image(
             and not is_mkt_party
             and not re.search(r"(?:nutrition(?:al)?|ingredients?|storage|directions?|crush\s*the|dispose)", txt, re.I)
             and not re.search(r"trade\s*mark\s*of", txt, re.I)
-            and (bool(_ENTITY_FALLBACK_RE.search(txt)) or bool(re.search(r"\bp\.?\s*o\.?\s*box\b", txt, re.I)))
+            and (bool(_ENTITY_FALLBACK_RE.search(_space_legal_tokens(txt))) or bool(re.search(r"\bp\.?\s*o\.?\s*box\b", txt, re.I)))
             and (
                 bool(PIN_CODE_RE.search(txt))
                 or any(PIN_CODE_RE.search(lines[idx + k].text) for k in range(1, min(4, len(lines) - idx)))
@@ -1113,9 +1115,21 @@ def _extract_candidates_from_image(
 
     # Standalone PDP / Side Net Quantity fallback if explicit 'Net Wt.' label was missing
     if not candidates["net_quantity"] and ocr_res.side.value in ("front", "side"):
+        in_nutrition_block = False
         for idx, line in enumerate(lines):
             txt = line.text.strip()
-            if re.search(r"(serving|serve\s*size|per\s*100|kcal|rda|vitamin|mineral|protein|fat|sugar|sodium|carbohydrate|fibre|pack\s*<|%)", txt, re.I):
+            if re.search(r"nutrition(?:al)?\s*(?:info|facts)", txt, re.I):
+                in_nutrition_block = True
+                continue
+            if re.search(r"(net\s*(?:wt|qty|quantity|weight)|unit\s*sale\s*price|mrp|best\s*before)", txt, re.I):
+                in_nutrition_block = False
+            if in_nutrition_block or re.search(r"(serving|serve\s*size|per\s*100|kcal|rda|vitamin|mineral|protein|fat|sugar|sodium|carbohydrate|fibre|pack\s*<|%)", txt, re.I):
+                continue
+            neighbor_txt = " ".join(
+                lines[j].text.strip()
+                for j in range(max(0, idx - 2), min(len(lines), idx + 3))
+            )
+            if re.search(r"(trans\s*fat|saturated\s*fat|total\s*fat|added\s*sugar|carbohydrate|protein|sodium|cholesterol)", neighbor_txt, re.I):
                 continue
             cand_txt = txt
             grp = [line]
@@ -1125,7 +1139,7 @@ def _extract_candidates_from_image(
             m_pdp_nq = re.search(r"(?:^|[\s(])(\d+(?:\.\d+)?)\s*(kg|g|gm|gms|ml|l|pcs|units?)(?:$|[\s)@/,])", cand_txt, re.I)
             if m_pdp_nq:
                 nq = _normalize_net_qty(f"{m_pdp_nq.group(1)} {m_pdp_nq.group(2)}")
-                if nq:
+                if nq and float(m_pdp_nq.group(1)) >= 1.0:
                     candidates["net_quantity"].append(
                         DeclarationOccurrence(
                             image_id=ocr_res.image_id,
