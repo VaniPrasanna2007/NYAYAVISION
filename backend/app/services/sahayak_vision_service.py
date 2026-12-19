@@ -207,6 +207,29 @@ def _build_localized_finding_explanation(
     return ev_msg or "Potential issue flagged during OCR check; verify visually on the physical packet."
 
 
+def compute_recommended_guidance(
+    findings: List[SahayakDeclarationFinding],
+    conflicts: List[str],
+    uploaded_sides: List[str],
+) -> str:
+    """Return conservative preliminary consumer guidance enum from OCR/rule evidence."""
+    if any(f.status == "Potential Issue" for f in findings) or conflicts:
+        return "POTENTIAL_LABEL_CONCERN"
+    detected_cnt = sum(1 for f in findings if f.detected_value)
+    back_present = "back" in {s.lower() for s in uploaded_sides}
+    important_unread = sum(
+        1
+        for f in findings
+        if f.field_key in {"mrp", "net_quantity", "manufacturer_details", "best_before_expiry", "consumer_care"}
+        and f.status in {"Not Detected", "Evidence Insufficient", "Unreadable"}
+    )
+    if detected_cnt < 2 or (not back_present and detected_cnt < 4):
+        return "INSUFFICIENT_EVIDENCE"
+    if important_unread >= 2:
+        return "CHECK_BEFORE_PURCHASING"
+    return "NO_OBVIOUS_LABEL_CONCERN"
+
+
 def _user_storage_dir(user_email: str, chat_id: str) -> Path:
     user_hash = hashlib.sha256(user_email.lower().strip().encode("utf-8")).hexdigest()[:16]
     base = (settings.STORAGE_ROOT / "sahayak_chats" / user_hash / chat_id).resolve()
@@ -585,6 +608,7 @@ async def process_and_analyze_chat_images(
         needs_more_images=needs_more,
         follow_up_image_prompt=follow_prompt,
         overall_summary=overall,
+        recommended_guidance=compute_recommended_guidance(findings, conflicts, uploaded_sides),
         quality_warnings=quality_warnings,
         conflicts=conflicts,
         findings=findings,

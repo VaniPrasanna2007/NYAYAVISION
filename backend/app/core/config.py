@@ -44,6 +44,16 @@ class Settings(BaseSettings):
     TESSERACT_CMD: str = ""
     OCR_LOW_CONFIDENCE_THRESHOLD: float = 85.0
 
+    # Generative AI Provider Configuration (Cloud LLM with deterministic local fallback)
+    LLM_PROVIDER: str = "none"  # "none" | "openai" | "gemini"
+    LLM_API_KEY: str = ""
+    OPENAI_API_KEY: str = ""
+    GEMINI_API_KEY: str = ""
+    LLM_MODEL: str = ""
+    LLM_BASE_URL: str = ""
+    LLM_TIMEOUT_SECONDS: float = 25.0
+    LLM_STREAMING_ENABLED: bool = True
+
     @model_validator(mode="after")
     def _validate_security_config(self) -> "Settings":
         env = self.APP_ENV.strip().lower()

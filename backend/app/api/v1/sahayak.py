@@ -188,28 +188,17 @@ async def stream_message(
             detail="Please enter a question or speak a message.",
         )
     pref_lang = _normalize_lang(payload.language, current_user)
-    user_msg, assistant_msg, detail = await sahayak_chat_service.run_chat_turn(
-        db=db,
-        chat_id=chat_id,
-        user_email=current_user.email,
-        message_text=payload.message,
-        preferred_language=pref_lang,
-        client_request_id=payload.client_request_id,
-    )
 
     async def _sse():
-        pieces = re.findall(r"\S+\s*", assistant_msg.content) or [assistant_msg.content]
-        chunk_size = 4
-        for idx in range(0, len(pieces), chunk_size):
-            part = "".join(pieces[idx : idx + chunk_size])
-            yield f"data: {json.dumps({'type': 'delta', 'text': part})}\n\n"
-        done_payload = {
-            "type": "done",
-            "user_message": user_msg.model_dump(mode="json"),
-            "assistant_message": assistant_msg.model_dump(mode="json"),
-            "conversation": detail.model_dump(mode="json"),
-        }
-        yield f"data: {json.dumps(done_payload)}\n\n"
+        async for evt in sahayak_chat_service.stream_chat_turn(
+            db=db,
+            chat_id=chat_id,
+            user_email=current_user.email,
+            message_text=payload.message,
+            preferred_language=pref_lang,
+            client_request_id=payload.client_request_id,
+        ):
+            yield f"data: {json.dumps(evt)}\n\n"
 
     return StreamingResponse(
         _sse(),

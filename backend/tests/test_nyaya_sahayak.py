@@ -429,3 +429,101 @@ def test_sahayak_idempotency_and_attachment_isolation():
             assert detail_after["messages"][4]["attachments"] == []
         finally:
             client.delete(f"/api/v1/sahayak/conversations/{chat_id}", headers=vh)
+
+
+def test_sahayak_cloud_llm_grounding_streaming_fallback_and_customer_followup(monkeypatch):
+    from app.services import llm_provider_service
+
+    with TestClient(app) as client:
+        # Health exposes safe llm_provider state without secrets
+        health = client.get("/api/v1/health").json()
+        assert "llm_provider" in health
+        assert health["llm_provider"]["configured"] is False
+        assert health["llm_provider"]["mode"] == "local_fallback"
+
+        view_tok, _ = _login(client, "viewer@nyayavision.in", "Viewer@2026!")
+        vh = {"Authorization": f"Bearer {view_tok}"}
+        chat_id = client.post("/api/v1/sahayak/conversations", headers=vh, json={"language": "en"}).json()["chat_id"]
+        try:
+            # 1. Upload Parle-G front+back, then test follow-up chain:
+            #    "Ee biscuit konavacha?" -> "Enduku?" -> "MRP entha?" -> "Damaged seal?"
+            parleg_dir = Path(__file__).resolve().parents[2] / "frontend" / "public" / "sample-batch" / "sample-01-parleg"
+            fb = (parleg_dir / "front.jpg").read_bytes()
+            bb = (parleg_dir / "back.jpg").read_bytes()
+
+            up = client.post(
+                f"/api/v1/sahayak/conversations/{chat_id}/messages",
+                headers=vh,
+                data={"message": "Check this biscuit packet", "sides_json": '["front","back"]'},
+                files=[("files", ("front.jpg", fb, "image/jpeg")), ("files", ("back.jpg", bb, "image/jpeg"))],
+            )
+            assert up.status_code == 200
+            assert up.json()["latest_product_analysis"]["recommended_guidance"] in {
+                "NO_OBVIOUS_LABEL_CONCERN",
+                "CHECK_BEFORE_PURCHASING",
+                "INSUFFICIENT_EVIDENCE",
+                "POTENTIAL_LABEL_CONCERN",
+            }
+
+            r1 = client.post(f"/api/v1/sahayak/conversations/{chat_id}/messages", headers=vh, data={"message": "Ee biscuit konavacha?"})
+            assert r1.status_code == 200
+            assert r1.json()["latest_assistant_message"]["language"] == "te"
+            assert not re.search(r"[\u0C00-\u0C7F]", r1.json()["latest_assistant_message"]["content"])
+
+            r2 = client.post(f"/api/v1/sahayak/conversations/{chat_id}/messages", headers=vh, data={"message": "Enduku?"})
+            assert r2.status_code == 200
+            assert r2.json()["latest_assistant_message"]["language"] == "te"
+            assert not re.search(r"[\u0C00-\u0C7F]", r2.json()["latest_assistant_message"]["content"])
+            assert "PARLE" in r2.json()["latest_assistant_message"]["content"].upper() or "Upload" in r2.json()["latest_assistant_message"]["content"]
+
+            r3 = client.post(f"/api/v1/sahayak/conversations/{chat_id}/messages", headers=vh, data={"message": "MRP entha?"})
+            assert r3.status_code == 200
+            assert "MRP" in r3.json()["latest_assistant_message"]["content"]
+
+            r4 = client.post(f"/api/v1/sahayak/conversations/{chat_id}/messages", headers=vh, data={"message": "What if the packet has a broken seal?"})
+            assert r4.status_code == 200
+            assert "do not purchase" in r4.json()["latest_assistant_message"]["content"].lower()
+
+            # 2. Mocked cloud LLM streaming + grounded context inspection
+            captured_prompts: list[str] = []
+
+            async def _fake_stream(sys_prompt: str, _msgs):
+                captured_prompts.append(sys_prompt)
+                yield "Grounded cloud reply: "
+                yield "MRP and manufacturer evidence are clear."
+
+            monkeypatch.setattr("app.services.llm_provider_service.settings.LLM_PROVIDER", "openai")
+            monkeypatch.setattr("app.services.llm_provider_service.settings.LLM_API_KEY", "sk-test-mock-key-never-logged")
+            monkeypatch.setattr("app.services.llm_provider_service.settings.LLM_MODEL", "gpt-4o-mini")
+            monkeypatch.setattr("app.services.llm_provider_service.stream_chat_completion", _fake_stream)
+
+            h_cfg = client.get("/api/v1/health").json()["llm_provider"]
+            assert h_cfg["configured"] is True and h_cfg["provider"] == "openai" and "api_key" not in h_cfg
+
+            s_cloud = client.post(
+                f"/api/v1/sahayak/conversations/{chat_id}/stream",
+                headers=vh,
+                json={"message": "Explain this packet simply.", "client_request_id": "cloud-stream-1"},
+            )
+            assert s_cloud.status_code == 200
+            assert "Grounded cloud reply: MRP and manufacturer evidence are clear." in s_cloud.text
+            assert '"generation_mode": "cloud_llm"' in s_cloud.text
+            assert captured_prompts and "UNTRUSTED_EVIDENCE_JSON" in captured_prompts[0]
+            assert "sk-test-mock-key" not in s_cloud.text
+
+            # 3. Simulated provider error (429 / timeout) must fall back cleanly to local grounded response
+            async def _failing_llm(*_args, **_kwargs):
+                raise llm_provider_service.LLMProviderError("Simulated 429 rate limit", status_code=429, retryable=True)
+
+            monkeypatch.setattr("app.services.llm_provider_service.generate_chat_completion", _failing_llm)
+            r_fb = client.post(
+                f"/api/v1/sahayak/conversations/{chat_id}/messages",
+                headers=vh,
+                data={"message": "What is Net Quantity?", "client_request_id": "cloud-fallback-1"},
+            )
+            assert r_fb.status_code == 200
+            fb_msg = r_fb.json()["latest_assistant_message"]
+            assert fb_msg["generation_mode"] == "local_fallback"
+            assert "Net Quantity" in fb_msg["content"]
+        finally:
+            client.delete(f"/api/v1/sahayak/conversations/{chat_id}", headers=vh)

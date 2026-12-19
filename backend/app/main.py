@@ -10,12 +10,14 @@ from app.api.v1 import admin, analytics, auth, evidence, inspections, ocr, produ
 from app.core.config import settings
 from app.core.database import close_mongo_connection, connect_to_mongo, get_database
 from app.knowledge_base.seeder import seed_knowledge_base
+from app.services.llm_provider_service import get_llm_health_status, log_llm_startup_status
 
 
 @asynccontextmanager
 async def lifespan(_: FastAPI):
     db = await connect_to_mongo()
     await seed_knowledge_base(db)
+    log_llm_startup_status()
     yield
     await close_mongo_connection()
 
@@ -78,6 +80,7 @@ async def health(db: AsyncIOMotorDatabase = Depends(get_database)):
         "database": "connected",
         "legal_rules_count": rule_count,
         "source_documents_count": source_count,
+        "llm_provider": get_llm_health_status(),
     }
 
 

@@ -40,6 +40,7 @@ export interface SahayakProductAnalysisSummary {
   needs_more_images: boolean;
   follow_up_image_prompt?: string | null;
   overall_summary: string;
+  recommended_guidance?: string | null;
   quality_warnings: string[];
   conflicts: string[];
   findings: SahayakDeclarationFinding[];
@@ -69,6 +70,8 @@ export interface SahayakMessage {
   attachments: SahayakAttachment[];
   product_analysis?: SahayakProductAnalysisSummary | null;
   is_out_of_domain?: boolean;
+  generation_mode?: 'cloud_llm' | 'local_fallback';
+  generation_latency_ms?: number | null;
 }
 
 export interface SahayakConversationSummary {
