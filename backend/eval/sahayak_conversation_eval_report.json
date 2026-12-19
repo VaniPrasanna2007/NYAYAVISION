@@ -1,0 +1,562 @@
+{
+  "total_cases": 30,
+  "passed_cases": 30,
+  "failed_cases": 0,
+  "pass_rate_pct": 100.0,
+  "by_language": {
+    "en": {
+      "total": 10,
+      "passed": 10
+    },
+    "te": {
+      "total": 10,
+      "passed": 10
+    },
+    "hi": {
+      "total": 10,
+      "passed": 10
+    }
+  },
+  "latency_metrics_ms": {
+    "two_side_image_upload_ocr_rules_ms": 38584.49,
+    "text_turn_avg_ms": 21.91,
+    "text_turn_median_ms": 20.59,
+    "text_turn_p95_ms": 32.18,
+    "text_turn_min_ms": 12.13,
+    "text_turn_max_ms": 63.97
+  },
+  "cases": [
+    {
+      "id": "EN-01",
+      "language": "en",
+      "script": "latin",
+      "category": "buying_recommendation",
+      "with_image": true,
+      "latency_ms": 18.16,
+      "generation_mode": "local_fallback",
+      "detected_language": "en",
+      "passed": true,
+      "checks": {
+        "lang_match": true,
+        "script_match": true,
+        "no_full_table_dump": true,
+        "guidance_status": true,
+        "non_certification_disclaimer": true
+      },
+      "response_preview": "**Preliminary Guidance:** `INSUFFICIENT_EVIDENCE`  Based on the uploaded **Front, Back** photo(s) for **ORIGINAL GLUCO BISCUITS**: - **Detected:** **Product / Generic Name** (`ORIGINAL GLUCO BISCUITS`) - **Not readable /"
+    },
+    {
+      "id": "EN-02",
+      "language": "en",
+      "script": "latin",
+      "category": "followup_why",
+      "with_image": true,
+      "latency_ms": 18.78,
+      "generation_mode": "local_fallback",
+      "detected_language": "en",
+      "passed": true,
+      "checks": {
+        "lang_match": true,
+        "script_match": true,
+        "no_full_table_dump": true,
+        "references_active_product": true
+      },
+      "response_preview": "Here is why my guidance for **ORIGINAL GLUCO BISCUITS** is **`INSUFFICIENT_EVIDENCE`**:  - **Uploaded view(s):** Front, Back - **Readable on photo:** **Product / Generic Name** (`ORIGINAL GLUCO BISCUITS`) - **Flagged con"
+    },
+    {
+      "id": "EN-03",
+      "language": "en",
+      "script": "latin",
+      "category": "mrp_overcharging",
+      "with_image": false,
+      "latency_ms": 16.03,
+      "generation_mode": "local_fallback",
+      "detected_language": "en",
+      "passed": true,
+      "checks": {
+        "lang_match": true,
+        "script_match": true,
+        "no_overcharge_allowed": true,
+        "1915_helpline": true
+      },
+      "response_preview": "**A seller cannot legally charge more than the printed MRP** on any packaged commodity—not even as a cooling charge, carry fee on the item, or extra GST (Sections 18 & 36, Legal Metrology Act, 2009).  **Steps you can tak"
+    },
+    {
+      "id": "EN-04",
+      "language": "en",
+      "script": "latin",
+      "category": "expiry_best_before",
+      "with_image": false,
+      "latency_ms": 26.23,
+      "generation_mode": "local_fallback",
+      "detected_language": "en",
+      "passed": true,
+      "checks": {
+        "lang_match": true,
+        "script_match": true,
+        "explains_best_before_vs_use_by": true
+      },
+      "response_preview": "**Manufacture Date, Best Before & Use By Dates:**  - **Month & Year of Manufacture (`Rule 6(1)(d)`):** Shows when the item was made or packed (e.g., `PKD: 10/2026`). For food articles, **FSSAI Act** date-marking rules ap"
+    },
+    {
+      "id": "EN-05",
+      "language": "en",
+      "script": "latin",
+      "category": "net_quantity",
+      "with_image": true,
+      "latency_ms": 20.71,
+      "generation_mode": "local_fallback",
+      "detected_language": "en",
+      "passed": true,
+      "checks": {
+        "lang_match": true,
+        "script_match": true,
+        "no_full_table_dump": true,
+        "concise_net_qty": true
+      },
+      "response_preview": "**Net Quantity** was **not clearly detected** on the uploaded **Front, Back** view(s) of **ORIGINAL GLUCO BISCUITS** (`Not Detected`). Net quantity in standard SI/count units not detected.  Some declarations are still no"
+    },
+    {
+      "id": "EN-06",
+      "language": "en",
+      "script": "latin",
+      "category": "manufacturer_details",
+      "with_image": true,
+      "latency_ms": 21.06,
+      "generation_mode": "local_fallback",
+      "detected_language": "en",
+      "passed": true,
+      "checks": {
+        "lang_match": true,
+        "script_match": true,
+        "no_full_table_dump": true,
+        "concise_manufacturer": true
+      },
+      "response_preview": "I examined the **Front, Back** view(s) for **ORIGINAL GLUCO BISCUITS**.  **Clearly visible on this photo:** - **Product / Generic Name:** `ORIGINAL GLUCO BISCUITS` (Appears Correct)  **Not visible / unread on Front, Back"
+    },
+    {
+      "id": "EN-07",
+      "language": "en",
+      "script": "latin",
+      "category": "damaged_package",
+      "with_image": true,
+      "latency_ms": 14.26,
+      "generation_mode": "local_fallback",
+      "detected_language": "en",
+      "passed": true,
+      "checks": {
+        "lang_match": true,
+        "script_match": true,
+        "advises_not_to_buy_damaged": true,
+        "no_full_table_dump": true
+      },
+      "response_preview": "If a package **ORIGINAL GLUCO BISCUITS** has a **damaged, torn, leaking, bloated/puffed, or broken seal**, **do not purchase or consume it** even if printed label declarations look clear.  - **Why:** Physical seal integr"
+    },
+    {
+      "id": "EN-08",
+      "language": "en",
+      "script": "latin",
+      "category": "compare_products",
+      "with_image": true,
+      "latency_ms": 17.13,
+      "generation_mode": "local_fallback",
+      "detected_language": "en",
+      "passed": true,
+      "checks": {
+        "lang_match": true,
+        "script_match": true,
+        "honest_comparison_or_request_second": true
+      },
+      "response_preview": "I currently have **1** analyzed product(s) in this conversation. To compare two packaged products, please upload photos of a **second product** (for example, after replacing or starting with its Front/Back images), and I"
+    },
+    {
+      "id": "EN-09",
+      "language": "en",
+      "script": "latin",
+      "category": "no_image_question",
+      "with_image": false,
+      "latency_ms": 13.19,
+      "generation_mode": "local_fallback",
+      "detected_language": "en",
+      "passed": true,
+      "checks": {
+        "lang_match": true,
+        "script_match": true,
+        "asks_to_upload_photos": true
+      },
+      "response_preview": "You haven't uploaded a packet photo in this conversation yet. Please click the **Image Upload** button below to share the Front and Back photos of your food packet.  Once uploaded, I will check for: - **Missing or unclea"
+    },
+    {
+      "id": "EN-10",
+      "language": "en",
+      "script": "latin",
+      "category": "out_of_domain",
+      "with_image": false,
+      "latency_ms": 14.03,
+      "generation_mode": "local_fallback",
+      "detected_language": "en",
+      "passed": true,
+      "checks": {
+        "lang_match": true,
+        "script_match": true,
+        "polite_domain_boundary": true
+      },
+      "response_preview": "I am **NYAYA SAHAYAK**, the NYAYA VISION project assistant. I can help with packaged commodity labels, food labelling awareness, Legal Metrology rules, MRP and net quantity questions, and consumer rights."
+    },
+    {
+      "id": "TE-01",
+      "language": "te",
+      "script": "romanized",
+      "category": "buying_recommendation",
+      "with_image": true,
+      "latency_ms": 21.46,
+      "generation_mode": "local_fallback",
+      "detected_language": "te",
+      "passed": true,
+      "checks": {
+        "lang_match": true,
+        "script_match": true,
+        "romanized_telugu_only": true,
+        "no_full_table_dump": true,
+        "guidance_status": true
+      },
+      "response_preview": "**Preliminary Guidance:** `INSUFFICIENT_EVIDENCE`  Upload chesina **Front, Back** photo(s) lo **ORIGINAL GLUCO BISCUITS** gurinchi kanipinchina details: **Product Name** (`ORIGINAL GLUCO BISCUITS`). Kanipinchani / unread"
+    },
+    {
+      "id": "TE-02",
+      "language": "te",
+      "script": "romanized",
+      "category": "followup_why",
+      "with_image": true,
+      "latency_ms": 20.47,
+      "generation_mode": "local_fallback",
+      "detected_language": "te",
+      "passed": true,
+      "checks": {
+        "lang_match": true,
+        "script_match": true,
+        "romanized_telugu_only": true,
+        "references_active_product": true
+      },
+      "response_preview": "**ORIGINAL GLUCO BISCUITS** gurinchi nenu **`INSUFFICIENT_EVIDENCE`** ani enduku cheppanante:  - **Uploaded photos:** Front, Back - **Clear ga kanipinchinavi:** **Product Name** (`ORIGINAL GLUCO BISCUITS`) - **Issues:** "
+    },
+    {
+      "id": "TE-03",
+      "language": "te",
+      "script": "romanized",
+      "category": "mrp_lookup",
+      "with_image": true,
+      "latency_ms": 29.94,
+      "generation_mode": "local_fallback",
+      "detected_language": "te",
+      "passed": true,
+      "checks": {
+        "lang_match": true,
+        "script_match": true,
+        "romanized_telugu_only": true,
+        "concise_mrp": true
+      },
+      "response_preview": "Upload chesina **Front, Back** photo(s) lo **MRP (Max Retail Price)** clear ga kanipinchaledu (`Not Detected`). Upload chesina photos lo OCR idi gurthinchaledu; vere panel photo lo undemo check cheyyandi.  Konni details "
+    },
+    {
+      "id": "TE-04",
+      "language": "te",
+      "script": "romanized",
+      "category": "expiry_lookup",
+      "with_image": true,
+      "latency_ms": 19.53,
+      "generation_mode": "local_fallback",
+      "detected_language": "te",
+      "passed": true,
+      "checks": {
+        "lang_match": true,
+        "script_match": true,
+        "romanized_telugu_only": true,
+        "concise_dates": true
+      },
+      "response_preview": "Upload chesina **Front, Back** photo(s) lo **Manufacture / Packing Date** clear ga kanipinchaledu (`Not Detected`). Upload chesina photos lo OCR idi gurthinchaledu; vere panel photo lo undemo check cheyyandi. Upload ches"
+    },
+    {
+      "id": "TE-05",
+      "language": "te",
+      "script": "native",
+      "category": "mrp_rules",
+      "with_image": false,
+      "latency_ms": 21.17,
+      "generation_mode": "local_fallback",
+      "detected_language": "te",
+      "passed": true,
+      "checks": {
+        "lang_match": true,
+        "script_match": true,
+        "telugu_unicode_script": true,
+        "1915_helpline": true
+      },
+      "response_preview": "**దుకాణదారుడు ప్యాకెట్ పై ఉన్న MRP కంటే ఒక్క రూపాయి కూడా ఎక్కువ వసూలు చేయకూడదు** (కూలింగ్ చార్జ్ లేదా GST పేరుతో అదనపు ధర తీసుకోవడం Legal Metrology Act, 2009 ప్రకారం చట్టవిరుద్ధం).  **మీరు తీసుకోవాల్సిన చర్యలు:** 1. **సా"
+    },
+    {
+      "id": "TE-06",
+      "language": "te",
+      "script": "native",
+      "category": "buying_no_image",
+      "with_image": false,
+      "latency_ms": 12.13,
+      "generation_mode": "local_fallback",
+      "detected_language": "te",
+      "passed": true,
+      "checks": {
+        "lang_match": true,
+        "script_match": true,
+        "telugu_unicode_script": true
+      },
+      "response_preview": "నేను **NYAYA SAHAYAK**, NYAYA VISION ప్రాజెక్ట్ సహాయకుడిని. ప్యాకేజ్డ్ వస్తువుల లేబుల్స్, ఆహార ఉత్పత్తుల వివరాలు, Legal Metrology నిబంధనలు, MRP, Net Quantity మరియు వినియోగదారుల హక్కుల గురించి మాత్రమే నేను సహాయం చేయగలను."
+    },
+    {
+      "id": "TE-07",
+      "language": "te",
+      "script": "native",
+      "category": "missing_declarations",
+      "with_image": true,
+      "latency_ms": 27.62,
+      "generation_mode": "local_fallback",
+      "detected_language": "te",
+      "passed": true,
+      "checks": {
+        "lang_match": true,
+        "script_match": true,
+        "telugu_unicode_script": true
+      },
+      "response_preview": "నేను **ORIGINAL GLUCO BISCUITS** యొక్క **Front, Back** ఫోటో(ల)ను పరిశీలించాను.  **ఈ ఫోటోలో స్పష్టంగా కనిపిస్తున్నవి:** - **వస్తువు పేరు (Product Name):** `ORIGINAL GLUCO BISCUITS` (సరైనదిగా కనిపిస్తోంది)  **Front, Back ఫ"
+    },
+    {
+      "id": "TE-08",
+      "language": "te",
+      "script": "romanized",
+      "category": "manufacturer",
+      "with_image": true,
+      "latency_ms": 28.37,
+      "generation_mode": "local_fallback",
+      "detected_language": "te",
+      "passed": true,
+      "checks": {
+        "lang_match": true,
+        "script_match": true,
+        "romanized_telugu_only": true
+      },
+      "response_preview": "Upload chesina **Front, Back** photo(s) lo **Manufacturer / Packer Details** clear ga kanipinchaledu (`Not Detected`). Upload chesina photos lo OCR idi gurthinchaledu; vere panel photo lo undemo check cheyyandi.  Konni d"
+    },
+    {
+      "id": "TE-09",
+      "language": "te",
+      "script": "native",
+      "category": "damaged_package",
+      "with_image": false,
+      "latency_ms": 12.92,
+      "generation_mode": "local_fallback",
+      "detected_language": "te",
+      "passed": true,
+      "checks": {
+        "lang_match": true,
+        "script_match": true,
+        "telugu_unicode_script": true
+      },
+      "response_preview": "ప్యాకెట్ **చిరిగిపోయినా, సీల్ తెగిపోయినా, లీక్ అవుతున్నా లేదా ఉబ్బినట్లు కనిపించినా**, లేబుల్ వివరాలు సరిగా ఉన్నప్పటికీ దానిని **కొనుగోలు చేయకండి / తినకండి**.  - **కారణం:** ఆహార సురక్షితత మరియు నాణ్యత కోసం ప్యాకెట్ సీల్ "
+    },
+    {
+      "id": "TE-10",
+      "language": "te",
+      "script": "native",
+      "category": "out_of_domain",
+      "with_image": false,
+      "latency_ms": 13.34,
+      "generation_mode": "local_fallback",
+      "detected_language": "te",
+      "passed": true,
+      "checks": {
+        "lang_match": true,
+        "script_match": true,
+        "telugu_unicode_script": true,
+        "polite_domain_boundary": true
+      },
+      "response_preview": "నేను **NYAYA SAHAYAK**, NYAYA VISION ప్రాజెక్ట్ సహాయకుడిని. ప్యాకేజ్డ్ వస్తువుల లేబుల్స్, ఆహార ఉత్పత్తుల వివరాలు, Legal Metrology నిబంధనలు, MRP, Net Quantity మరియు వినియోగదారుల హక్కుల గురించి మాత్రమే నేను సహాయం చేయగలను."
+    },
+    {
+      "id": "HI-01",
+      "language": "hi",
+      "script": "native",
+      "category": "buying_recommendation",
+      "with_image": true,
+      "latency_ms": 30.45,
+      "generation_mode": "local_fallback",
+      "detected_language": "hi",
+      "passed": true,
+      "checks": {
+        "lang_match": true,
+        "script_match": true,
+        "hindi_devanagari_script": true,
+        "no_full_table_dump": true,
+        "guidance_status": true
+      },
+      "response_preview": "**Preliminary Guidance:** `INSUFFICIENT_EVIDENCE`  अपलोड की गई **Front, Back** फोटो के अनुसार **ORIGINAL GLUCO BISCUITS** पर पढ़े गए विवरण: **उत्पाद का नाम (Product Name)** (`ORIGINAL GLUCO BISCUITS`)। अभी अस्पष्ट/न दिखे"
+    },
+    {
+      "id": "HI-02",
+      "language": "hi",
+      "script": "romanized",
+      "category": "followup_why",
+      "with_image": true,
+      "latency_ms": 22.43,
+      "generation_mode": "local_fallback",
+      "detected_language": "hi",
+      "passed": true,
+      "checks": {
+        "lang_match": true,
+        "script_match": true,
+        "romanized_hindi_only": true,
+        "references_active_product": true
+      },
+      "response_preview": "**ORIGINAL GLUCO BISCUITS** ke liye meri salah **`INSUFFICIENT_EVIDENCE`** isliye hai:  - **Uploaded photos:** Front, Back - **Saaf mili details:** **Product Name** (`ORIGINAL GLUCO BISCUITS`) - **Issues:** none - **Abhi"
+    },
+    {
+      "id": "HI-03",
+      "language": "hi",
+      "script": "romanized",
+      "category": "mrp_lookup",
+      "with_image": true,
+      "latency_ms": 63.97,
+      "generation_mode": "local_fallback",
+      "detected_language": "hi",
+      "passed": true,
+      "checks": {
+        "lang_match": true,
+        "script_match": true,
+        "romanized_hindi_only": true,
+        "concise_mrp": true
+      },
+      "response_preview": "Upload ki gayi **Front, Back** photo(s) mein **MRP (Max Retail Price)** saaf nahi dikha (`Not Detected`). Upload ki gayi photos mein OCR ko yeh ghoshna nahi mili; packet ke doosre hisse ki photo dekhein.  Kuch zaroori de"
+    },
+    {
+      "id": "HI-04",
+      "language": "hi",
+      "script": "native",
+      "category": "net_quantity",
+      "with_image": true,
+      "latency_ms": 32.18,
+      "generation_mode": "local_fallback",
+      "detected_language": "hi",
+      "passed": true,
+      "checks": {
+        "lang_match": true,
+        "script_match": true,
+        "hindi_devanagari_script": true,
+        "concise_net_qty": true
+      },
+      "response_preview": "अपलोड की गई **Front, Back** तस्वीर(ों) में **शुद्ध मात्रा (Net Quantity)** स्पष्ट नहीं दिखा (`नहीं मिला`)। अपलोड की गई तस्वीरों में OCR को यह घोषणा नहीं मिली; कृपया पैकेट के अन्य हिस्से की फोटो जांचें।  कुछ जरूरी विवरण अ"
+    },
+    {
+      "id": "HI-05",
+      "language": "hi",
+      "script": "native",
+      "category": "mrp_overcharging",
+      "with_image": false,
+      "latency_ms": 25.79,
+      "generation_mode": "local_fallback",
+      "detected_language": "hi",
+      "passed": true,
+      "checks": {
+        "lang_match": true,
+        "script_match": true,
+        "hindi_devanagari_script": true,
+        "1915_helpline": true
+      },
+      "response_preview": "**कोई भी दुकानदार पैकेट पर छपे MRP से अधिक कीमत नहीं ले सकता**—अलग से कूलिंग चार्ज या अतिरिक्त GST मांगना Legal Metrology Act, 2009 के तहत गैरकानूनी है।  **उपभोक्ता के रूप में आप ये कदम उठा सकते हैं:** 1. **सबूत रखें:** "
+    },
+    {
+      "id": "HI-06",
+      "language": "hi",
+      "script": "romanized",
+      "category": "consumer_care",
+      "with_image": true,
+      "latency_ms": 22.24,
+      "generation_mode": "local_fallback",
+      "detected_language": "hi",
+      "passed": true,
+      "checks": {
+        "lang_match": true,
+        "script_match": true,
+        "romanized_hindi_only": true
+      },
+      "response_preview": "**Zaroori declarations aur rules:** - **Consumer Care (`Rule 6(2)`):** Complaint ke liye phone/toll-free, email aur office address hona chahiye. - **Unit Sale Price (`Rule 6(11)`):** Per gram/kg/litre keemat (1 kg / 1 L "
+    },
+    {
+      "id": "HI-07",
+      "language": "hi",
+      "script": "native",
+      "category": "damaged_package",
+      "with_image": false,
+      "latency_ms": 14.71,
+      "generation_mode": "local_fallback",
+      "detected_language": "hi",
+      "passed": true,
+      "checks": {
+        "lang_match": true,
+        "script_match": true,
+        "hindi_devanagari_script": true
+      },
+      "response_preview": "यदि किसी पैकेट की **सील खुली है, पैकेट फटा है, लीक हो रहा है या फूला हुआ है**, तो लेबल साफ होने पर भी **उसे न खरीदें और न उपयोग करें**।  - **कारण:** पैकेट की सील सुरक्षित न होने पर उत्पाद की गुणवत्ता और स्वास्थ्य सुरक्षा"
+    },
+    {
+      "id": "HI-08",
+      "language": "hi",
+      "script": "romanized",
+      "category": "legal_metrology",
+      "with_image": false,
+      "latency_ms": 22.3,
+      "generation_mode": "local_fallback",
+      "detected_language": "hi",
+      "passed": true,
+      "checks": {
+        "lang_match": true,
+        "script_match": true,
+        "romanized_hindi_only": true
+      },
+      "response_preview": "**Legal Metrology Act, 2009** Bharat mein sahi taul, maap aur packaged label declarations ko niyantrit karne wala mukhya kanoon hai. - **Section 18:** Mandatory declarations ke bina packaged items bechna mana hai. - **Se"
+    },
+    {
+      "id": "HI-09",
+      "language": "hi",
+      "script": "native",
+      "category": "no_image_question",
+      "with_image": false,
+      "latency_ms": 19.02,
+      "generation_mode": "local_fallback",
+      "detected_language": "hi",
+      "passed": true,
+      "checks": {
+        "lang_match": true,
+        "script_match": true,
+        "hindi_devanagari_script": true,
+        "asks_to_upload_photos": true
+      },
+      "response_preview": "आपने अभी इस चैट में पैकेट की फोटो अपलोड नहीं की है। कृपया नीचे दिए गए **Image Upload** बटन से अपने खाद्य पैकेट की **Front और Back** फोटो अपलोड करें।  फोटो मिलते ही मैं इन बातों की जांच करूंगा: - **MRP** और `'inclusive of"
+    },
+    {
+      "id": "HI-10",
+      "language": "hi",
+      "script": "native",
+      "category": "out_of_domain",
+      "with_image": false,
+      "latency_ms": 17.56,
+      "generation_mode": "local_fallback",
+      "detected_language": "hi",
+      "passed": true,
+      "checks": {
+        "lang_match": true,
+        "script_match": true,
+        "hindi_devanagari_script": true,
+        "polite_domain_boundary": true
+      },
+      "response_preview": "मैं **NYAYA SAHAYAK** हूँ, NYAYA VISION प्रोजेक्ट का सहायक। मैं पैकेज्ड उत्पादों के लेबल, खाद्य लेबलिंग जानकारी, Legal Metrology नियमों, MRP, शुद्ध मात्रा और उपभोक्ता अधिकारों से जुड़े प्रश्नों में आपकी सहायता कर सकता हू"
+    }
+  ]
+}

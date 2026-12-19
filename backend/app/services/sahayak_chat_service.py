@@ -176,8 +176,9 @@ _WHY_FOLLOWUP_RE = re.compile(
 )
 
 _COMPARE_PRODUCTS_RE = re.compile(
-    r"(?:\b(?:compare|comparison|difference\s+between|better\s+(?:one|product|packet)|which\s+one)\b|"
-    r"పోల్చు|రెండూ|तुलना|अंतर|कौन\s*सा\s*बेहतर)",
+    r"(?:\b(?:compare|comparison)\b|\bdifference\s+between\s+(?:these\s+|the\s+|two\s+)?(?:packaged\s+)?(?:products?|packages?|packets?|items?|brands?)\b|"
+    r"\bwhich\s+(?:one|product|packet)\s+is\s+better\b|"
+    r"పోల్చు|తెడా\s+ఏంటి|तुलना|कौन\s*सा\s*बेहतर)",
     re.I,
 )
 
@@ -318,10 +319,11 @@ def _detect_message_lang_and_script(
     if hi_strong >= 1 or hi_hits >= 2:
         return "hi", "romanized"
 
-    # Genuinely ambiguous ultra-short follow-up ("point 2?", "why?", "more details", "2", "ok") -> keep context
+    # Genuinely ambiguous ultra-short follow-up ("point 2?", "why?", "Expiry date?", "2", "ok") -> keep context
     if len(tokens) <= 3 and (
         re.match(r"^(?:point|no|number|#)?\s*\d+(?:st|nd|rd|th)?[?.!]*$", low)
         or token_set.issubset({"yes", "no", "ok", "okay", "why", "how", "more", "details", "example", "examples", "second", "first", "third", "last", "same", "that", "it", "point"})
+        or (len(tokens) <= 2 and token_set.issubset({"expiry", "date", "mrp", "price", "net", "quantity", "weight", "manufacturer", "customer", "care"}))
     ):
         return prev_lang, prev_script_mode
 

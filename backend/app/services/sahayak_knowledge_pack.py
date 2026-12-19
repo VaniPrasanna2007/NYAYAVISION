@@ -948,7 +948,7 @@ TOPICS: List[KnowledgeTopic] = [
                 "- **Section 36:** Label violations leda MRP kante ekkuva charge cheste penalty padutundi."
             ),
             "roman_hi": (
-                "**Legal Metrology Act, 2009** Bharat mein sahi tौल, maap aur packaged label declarations ko niyantrit karne wala mukhya kanoon hai.\n"
+                "**Legal Metrology Act, 2009** Bharat mein sahi taul, maap aur packaged label declarations ko niyantrit karne wala mukhya kanoon hai.\n"
                 "- **Section 18:** Mandatory declarations ke bina packaged items bechna mana hai.\n"
                 "- **Section 36:** Label violation ya MRP se zyada charge par jurmana lagta hai."
             ),
