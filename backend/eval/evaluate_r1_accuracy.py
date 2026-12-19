@@ -286,6 +286,10 @@ def main() -> int:
                 json.dumps({k:v.model_dump(mode="json") for k,v in declarations.items()})
                 done = time.perf_counter()
                 timing.update(engine=ocr_res.ocr_engine, cache_hits=get_ocr_cache_metrics()["hits"]-before_hits,
+                              retries=ocr_res.retry_variants_used,
+                              refinement_ms=ocr_res.ocr_engine_capabilities.get("refinement_ms"),
+                              rotation_ms=ocr_res.ocr_engine_capabilities.get("rotation_ms"),
+                              script_ms=ocr_res.ocr_engine_capabilities.get("script_ms"),
                               detection_ms=ocr_res.ocr_engine_capabilities.get("detection_ms"),
                               recognition_ms=ocr_res.ocr_engine_capabilities.get("recognition_ms"),
                               ocr_wall_ms=round((extraction-before_ocr)*1000,1),

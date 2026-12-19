@@ -51,15 +51,18 @@ def predict(path, languages):
         for i, r in enumerate(english):
             rows.append([coords[i], r["rec_text"], float(r["rec_score"])])
         # Try script readers only on uncertain rows or when explicitly requested.
+        script_start = time.perf_counter()
+        uncertain = [i for i,r in enumerate(english) if r["rec_score"] < .55
+                     and len(r["rec_text"]) >= 4 and not r["rec_text"].strip().isdecimal()]
         for lang, lo, hi in [("hi",0x900,0x97f), ("te",0xc00,0xc7f)]:
-            ids = [i for i,r in enumerate(english) if lang in languages or (r["rec_score"] < .55 and len(r["rec_text"]) >= 4)]
+            ids = list(range(len(english))) if lang in languages else uncertain
             if not ids:
                 continue
             for i, r in zip(ids, recognize([crops[i] for i in ids], lang)):
                 text = r["rec_text"]
                 if sum(lo <= ord(c) <= hi for c in text) >= 3 and r["rec_score"] >= .70 and r["rec_score"] > rows[i][2]:
                     rows[i] = [coords[i], text, float(r["rec_score"])]
-    return dict(rows=rows, detection_ms=round(det,1), recognition_ms=round((time.perf_counter()-t)*1000,1))
+    return dict(rows=rows, script_ms=round((time.perf_counter()-script_start)*1000,1) if crops else 0, detection_ms=round(det,1), recognition_ms=round((time.perf_counter()-t)*1000,1))
 
 
 if "--prepare" in sys.argv:

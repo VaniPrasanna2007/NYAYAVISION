@@ -1,0 +1,127 @@
+{
+  "pipeline": "1e3f3b969168fa51",
+  "cases": [
+    {
+      "product": "R1-PROD-03-DABURRED",
+      "checks": {
+        "product_name": {
+          "predicted": "RED DABUR",
+          "matched": true
+        },
+        "manufacturer_name": {
+          "predicted": "DABUR INDIA LTD",
+          "matched": true
+        },
+        "net_quantity": {
+          "predicted": "100 g",
+          "matched": true
+        },
+        "mrp": {
+          "predicted": "INR 75.00",
+          "matched": true
+        },
+        "unit_sale_price": {
+          "predicted": "INR 0.75 per g",
+          "matched": true
+        },
+        "mfg_pack_date": {
+          "predicted": "2026-08",
+          "matched": true
+        },
+        "consumer_care_phone": {
+          "predicted": "1800-103-1644",
+          "matched": true
+        }
+      },
+      "uncached_ms": {
+        "R1-IMG-07": 27249.6,
+        "R1-IMG-08": 59174.4,
+        "R1-IMG-09": 12987.3
+      }
+    },
+    {
+      "product": "R1-PROD-06-RAGICHEELA",
+      "checks": {
+        "product_name": {
+          "predicted": "ATURIK PROTEIN RICH RAGI CHEELA RAGI MIX",
+          "matched": false
+        },
+        "manufacturer_name": {
+          "predicted": "SAMASTA FOODS PVT.LTD.",
+          "matched": true
+        },
+        "net_quantity": {
+          "predicted": "250 g",
+          "matched": true
+        },
+        "mrp": {
+          "predicted": "INR 199.00",
+          "matched": true
+        },
+        "unit_sale_price": {
+          "predicted": "INR 0.79 per g",
+          "matched": true
+        },
+        "mfg_pack_date": {
+          "predicted": "02/06/2023",
+          "matched": true
+        }
+      },
+      "uncached_ms": {
+        "R1-IMG-15": 18175.9,
+        "R1-IMG-16": 76464.1
+      }
+    },
+    {
+      "product": "R1-PROD-13-LAYS-HOTCHIPS",
+      "checks": {
+        "product_name": {
+          "predicted": "LAYS ASIAN FIERY CHILLI",
+          "matched": true
+        },
+        "manufacturer_name": {
+          "predicted": "PEPSICO INDIA HOLDINGS PVT LTD.",
+          "matched": true
+        },
+        "mrp": {
+          "predicted": "INR 10.00",
+          "matched": true
+        },
+        "consumer_care_phone": {
+          "predicted": "1800224020",
+          "matched": true
+        }
+      },
+      "uncached_ms": {
+        "R1-IMG-29": 15216.9,
+        "R1-IMG-30": 15492.2,
+        "R1-IMG-31": 26478.2
+      }
+    },
+    {
+      "product": "R1-PROD-15-DESINUTRI-KHICHDI",
+      "checks": {
+        "product_name": {
+          "predicted": "DESI NUTRI MULTI MILLET KHICHDI",
+          "matched": true
+        },
+        "net_quantity": {
+          "predicted": "450 g",
+          "matched": true
+        },
+        "consumer_care_phone": {
+          "predicted": "+91 9154803815",
+          "matched": true
+        },
+        "manufacturer_name": {
+          "predicted": null,
+          "matched": false
+        }
+      },
+      "uncached_ms": {
+        "R1-IMG-35": 8369.3,
+        "R1-IMG-36": 16757.5
+      }
+    }
+  ]
+}

@@ -1387,6 +1387,7 @@ def _initial_ocr(image_rec: ScanImageRecord, use_cache: bool = True) -> ImageOCR
             and vert_count_0 >= max(2, int(horiz_count_0 * 0.45))
         )
     )
+    rotation_start = time.perf_counter()
     if need_orient_probe:
         bh0, bw0 = bgr.shape[:2]
         probe_scale = min(1.0, 960.0 / float(max(bh0, bw0)))
@@ -1427,6 +1428,8 @@ def _initial_ocr(image_rec: ScanImageRecord, use_cache: bool = True) -> ImageOCR
             _, raw_text, lines, mean_conf, word_count = _run_ocr_engine(best_img, image_rec.image_id, image_rec.side)
 
     elapsed_ms = (time.perf_counter() - t_start) * 1000.0
+    capabilities["rotation_ms"] = round((time.perf_counter()-rotation_start)*1000,1)
+    capabilities["script_ms"] = native.get("script_ms") if native else None
     res_a = _finalize_image_ocr_result(
         image_rec=image_rec,
         best_img=best_img,
@@ -1644,17 +1647,9 @@ def _refine(
             and image_rec.cropped_rel_path
         ):
             try:
-                crop_path = storage_service.resolve_stored_path(image_rec.cropped_rel_path)
-                crop_bgr = cv2.imread(str(crop_path)) if crop_path.exists() else None
+                # Reuse the full-resolution, orientation-aligned crop loaded for contact rescue.
+                crop_bgr = unenhanced_bgr
                 if crop_bgr is not None:
-                    if crop_bgr.shape[:2] != bgr.shape[:2]:
-                        crop_bgr = cv2.resize(crop_bgr, (bgr.shape[1], bgr.shape[0]), interpolation=cv2.INTER_AREA)
-                    if best_rot == 90:
-                        crop_bgr = cv2.rotate(crop_bgr, cv2.ROTATE_90_CLOCKWISE)
-                    elif best_rot == 180:
-                        crop_bgr = cv2.rotate(crop_bgr, cv2.ROTATE_180)
-                    elif best_rot == 270:
-                        crop_bgr = cv2.rotate(crop_bgr, cv2.ROTATE_90_COUNTERCLOCKWISE)
                     _, _, c_lines, _, _ = _run_ocr_engine(
                         crop_bgr, image_rec.image_id, image_rec.side, box_thresh=0.32, unclip_ratio=1.75, use_cls=False
                     )
@@ -1678,6 +1673,7 @@ def _refine(
         merged_ortho=merged_ortho,
         ocr_duration_ms=total_ms,
     )
+    res_b.ocr_engine_capabilities["refinement_ms"] = round(stage_b_ms,1)
     res_b.native_text = stage_a_res.native_text
     if settings.R1_GEMINI_ENABLED and not image_rec.image_id.startswith(("R1-", "PROBE-")):
         review_start = time.perf_counter()

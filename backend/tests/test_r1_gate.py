@@ -226,3 +226,18 @@ def test_preprocessing_reuse_without_mutable_leaks(monkeypatch):
 def test_non_matching_dates_cannot_share_a_month():
     assert not _match_field("mfg_pack_date","02/06/2023","03/06/2023")
     assert _match_field("mfg_pack_date","02/06/2023","2023-06-02")
+
+@pytest.mark.parametrize("rows,expected", [
+    ([("Bisleri",99,[68,887,563,1121]),("PACKAGED DRINKING WATER",99,[548,873,593,1287])],
+     "BISLERI PACKAGED DRINKING WATER"),
+    ([("Parle-G",94,[898,1073,1644,1311]),("Original Gluco Biscuits",99,[1006,1243,1579,1365])],
+     "PARLE-G ORIGINAL GLUCO BISCUITS"),
+])
+def test_adjacent_brand_title(rows,expected):
+    from app.services.declaration_service import consolidate_declarations_across_sides
+    from app.schemas.inspection import PackageSide
+    from tests.test_production_quality_upgrade import _make_img, _make_ocr
+    side = PackageSide.FRONT
+    label = _make_ocr("front",side,rows)
+    result = consolidate_declarations_across_sides([label],[_make_img("front",side)])
+    assert result["product_name"].normalized_value == expected

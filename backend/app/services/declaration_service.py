@@ -540,6 +540,14 @@ def _extract_candidates_from_image(
                 or bool(re.search(r"\b(mumbai|mumbal|bengaluru|bangalore|delhi|kolkata|chennai|pune|hyderabad|gurugram|gurgaon|assam|uttarakhand|maharashtra|karnataka|tamil\s*nadu|haryana|telangana|jaipur|rajasthan|mohali|punjab)\b", txt, re.I))
             )
         )
+        # A complete, expressly labelled company outranks incidental web addresses.
+        if is_mfg_and_mkt:
+            company = re.fullmatch(r".*?\bby\s*[:.-]*\s*([A-Za-z& .]+(?:PVT\.?\s*LTD|PRIVATE\s*LIMITED)\.?)",txt,re.I)
+            if company:
+                candidates["manufacturer_name"].append(DeclarationOccurrence(
+                    image_id=ocr_res.image_id, side=ocr_res.side, bbox=line.bbox,
+                    raw_text=line.text, normalized_value=_space_legal_tokens(company[1]).strip(" ."),
+                    confidence=line.confidence, line_ids=[line.line_id]))
         if is_mfg_direct or is_mkt_party or is_entity_pin_cue:
             grp, joined = _collect_multiline_after_anchor(
                 lines, idx, max_extra_lines=7, stop_on_pin=False, canvas_width=canvas_w
@@ -1149,6 +1157,29 @@ def _extract_candidates_from_image(
             if len(variants) == 1 and focal.confidence >= 80 and focal.bbox[3] < variants[0].bbox[1] and focal.bbox[0] < center < focal.bbox[2]:
                 reordered = [focal, variants[0]]
                 break
+        # Adjacent brand and generic title can have different orientations.
+        for title in lines:
+            if not re.fullmatch(r"[A-Za-z]+(?: [A-Za-z]+){2,5}", title.text.strip()) or title.confidence < 85:
+                continue
+            x,y,r,b = title.bbox
+            for brand in lines:
+                if brand.confidence < 85 or not re.fullmatch(r"[A-Z][a-z]{2,}(?:-[A-Z])?", brand.text.strip()):
+                    continue
+                left,top,right,bottom = brand.bbox
+                vertical = b-y > 3*(r-x) and abs(right-x) < (right-left)*.15 and y <= bottom <= b
+                stacked = "-" in brand.text and left <= (x+r)/2 <= right and abs(bottom-y) <= b-y
+                if (vertical or stacked) and right-left > 2*min(r-x,b-y):
+                    candidates["product_name"] = [
+                        occ for occ in candidates["product_name"]
+                        if occ.line_ids != [title.line_id] or occ.raw_text.strip() != title.text.strip()
+                    ]
+                    reordered = [brand, title]
+                    break
+        # Exclude small claim badges under an otherwise complete headline.
+        if any(re.fullmatch(r"(?:ready to|source of)", row.text.strip(), re.I) for row in lines):
+            reordered = [row for row in reordered if not (
+                row.bbox[1] >= focal.bbox[3] and row.bbox[3]-row.bbox[1] < .4*focal_h
+                and re.fullmatch(r"cook|protein|high|fiber|fibre",row.text.strip(),re.I))]
         joined_name = re.sub(r"\s+", " ", " ".join(l.text.strip() for l in reordered)).strip()
         if len(joined_name) >= 3:
             if back_header_lines:
@@ -1470,7 +1501,7 @@ def infer_product_context_from_ocr(
 
 def _retry_contact_number(result: ImageOCRResult, record: ScanImageRecord) -> ImageOCRResult:
     """Re-read compressed digits at the end of a wide contact row, preserving raw OCR."""
-    if result.applied_rotation_deg or re.search(r"1800[ -]?\d{2,3}[ -]?\d{4}(?!\d)", result.raw_full_text):
+    if "contact_row" in result.retry_variants_used or result.applied_rotation_deg or re.search(r"1800[ -]?\d{2,3}[ -]?\d{4}(?!\d)", result.raw_full_text):
         return result
     for index, line in enumerate(result.lines):
         if not line.original_bbox or not re.search(r"(?:customer|consumer)\s*care|call\s*us\s*(?:at|on)", line.text, re.I):
@@ -1583,6 +1614,8 @@ def consolidate_declarations_across_sides(
         occs_sorted = sorted(
             occs,
             key=lambda o: (
+                int(field_key == "manufacturer_name" and bool(re.search(
+                    r"mfg.*mkt.*by.*(?:ltd|limited)\.?$", o.raw_text, re.I))),
                 1 if (field_key == "manufacturer_address" and PIN_CODE_RE.search(o.normalized_value)) else 0,
                 (
                     2
