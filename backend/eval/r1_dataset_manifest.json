@@ -3,7 +3,7 @@
   "target_genuine_photos": 50,
   "available_genuine_photos": 37,
   "missing_genuine_photos": 13,
-  "coverage_note": "Preserves all 28 original baseline photos (12 products) and adds all 9 remaining unique genuine user-captured product photos on disk (16 products, 37 unique SHA-256 photos total). The remaining 13 genuine photos needed for the 50-photo target remain BLOCKED BY MISSING DATA and are never fabricated.",
+  "coverage_note": "37 distinct image hashes across 16 product records. Internal evaluation only. Source links are review candidates. Verify original captures, roles, exact transcription and publication rights independently.",
   "products": [
     {
       "product_id": "R1-PROD-01-PARLEG",
@@ -53,7 +53,19 @@
       "annotation_status": "VERIFIED_GROUND_TRUTH",
       "annotation_reviewer": "NYAYA_VISION_ENGINEERING_QA",
       "annotation_verification_status": "MANUALLY_INSPECTED_FROM_ORIGINAL_PHOTO",
-      "permission_license": "INTERNAL_TEAM_CAPTURED_AND_USER_AUTHORIZED_PROTOTYPE_EVAL"
+      "permission_license": "INTERNAL_TEAM_CAPTURED_AND_USER_AUTHORIZED_PROTOTYPE_EVAL",
+      "scripts_present": [
+        "latin"
+      ],
+      "annotation_sources_for_review": {
+        "product_name": [
+          "R1-IMG-01"
+        ],
+        "manufacturer_name": [
+          "R1-IMG-02"
+        ]
+      },
+      "independent_review": "NOT VERIFIED"
     },
     {
       "product_id": "R1-PROD-02-HALDIRAM",
@@ -99,12 +111,42 @@
       "ground_truth": {
         "product_name": "ALOO BHUJIA",
         "manufacturer_name": "HALDIRAM FOODS INTERNATIONAL PVT LTD",
-        "net_quantity": "200 g"
+        "net_quantity": "200 g",
+        "consumer_care_phone": "+91-9209109999"
       },
       "annotation_status": "VERIFIED_GROUND_TRUTH",
       "annotation_reviewer": "NYAYA_VISION_ENGINEERING_QA",
       "annotation_verification_status": "MANUALLY_INSPECTED_FROM_ORIGINAL_PHOTO",
-      "permission_license": "INTERNAL_TEAM_CAPTURED_AND_USER_AUTHORIZED_PROTOTYPE_EVAL"
+      "permission_license": "INTERNAL_TEAM_CAPTURED_AND_USER_AUTHORIZED_PROTOTYPE_EVAL",
+      "ground_truth_sources": {
+        "product_name": "front",
+        "manufacturer_name": "back",
+        "net_quantity": "side",
+        "consumer_care_phone": "back"
+      },
+      "unreadable_or_missing_declarations": [
+        "mrp (not visible in captured angles)",
+        "mfg_pack_date (not visible in captured angles)"
+      ],
+      "scripts_present": [
+        "latin",
+        "devanagari_edge_fragment_only"
+      ],
+      "annotation_sources_for_review": {
+        "product_name": [
+          "R1-IMG-04"
+        ],
+        "manufacturer_name": [
+          "R1-IMG-05"
+        ],
+        "net_quantity": [
+          "R1-IMG-06"
+        ],
+        "consumer_care_phone": [
+          "R1-IMG-05"
+        ]
+      },
+      "independent_review": "NOT VERIFIED"
     },
     {
       "product_id": "R1-PROD-03-DABURRED",
@@ -149,12 +191,54 @@
       ],
       "ground_truth": {
         "product_name": "DABUR RED",
-        "manufacturer_name": "DABUR INDIA LTD"
+        "manufacturer_name": "DABUR INDIA LTD",
+        "net_quantity": "100 g",
+        "mrp": "INR 75.00",
+        "unit_sale_price": "INR 0.75 per g",
+        "mfg_pack_date": "08/2026",
+        "consumer_care_phone": "1800-103-1644"
       },
       "annotation_status": "VERIFIED_GROUND_TRUTH",
       "annotation_reviewer": "NYAYA_VISION_ENGINEERING_QA",
       "annotation_verification_status": "MANUALLY_INSPECTED_FROM_ORIGINAL_PHOTO",
-      "permission_license": "INTERNAL_TEAM_CAPTURED_AND_USER_AUTHORIZED_PROTOTYPE_EVAL"
+      "permission_license": "INTERNAL_TEAM_CAPTURED_AND_USER_AUTHORIZED_PROTOTYPE_EVAL",
+      "ground_truth_sources": {
+        "product_name": "front/back",
+        "manufacturer_name": "back",
+        "net_quantity": "back",
+        "mrp": "back",
+        "unit_sale_price": "back",
+        "mfg_pack_date": "back",
+        "consumer_care_phone": "back"
+      },
+      "unreadable_or_missing_declarations": [],
+      "scripts_present": [
+        "latin"
+      ],
+      "annotation_sources_for_review": {
+        "product_name": [
+          "R1-IMG-07"
+        ],
+        "manufacturer_name": [
+          "R1-IMG-08"
+        ],
+        "net_quantity": [
+          "R1-IMG-08"
+        ],
+        "mrp": [
+          "R1-IMG-08"
+        ],
+        "unit_sale_price": [
+          "R1-IMG-08"
+        ],
+        "mfg_pack_date": [
+          "R1-IMG-08"
+        ],
+        "consumer_care_phone": [
+          "R1-IMG-08"
+        ]
+      },
+      "independent_review": "NOT VERIFIED"
     },
     {
       "product_id": "R1-PROD-04-BISLERI",
@@ -205,7 +289,32 @@
       "annotation_status": "VERIFIED_GROUND_TRUTH",
       "annotation_reviewer": "NYAYA_VISION_ENGINEERING_QA",
       "annotation_verification_status": "MANUALLY_INSPECTED_FROM_ORIGINAL_PHOTO",
-      "permission_license": "INTERNAL_TEAM_CAPTURED_AND_USER_AUTHORIZED_PROTOTYPE_EVAL"
+      "permission_license": "INTERNAL_TEAM_CAPTURED_AND_USER_AUTHORIZED_PROTOTYPE_EVAL",
+      "ground_truth_sources": {
+        "product_name": "front/back",
+        "net_quantity": "front/side",
+        "consumer_care_phone": "back"
+      },
+      "unreadable_or_missing_declarations": [
+        "mrp ('SEE BOTTLE' neck stamp not visible)",
+        "mfg_pack_date ('SEE BOTTLE' neck stamp not visible)"
+      ],
+      "scripts_present": [
+        "latin"
+      ],
+      "annotation_sources_for_review": {
+        "product_name": [
+          "R1-IMG-10",
+          "R1-IMG-11"
+        ],
+        "net_quantity": [
+          "R1-IMG-12"
+        ],
+        "consumer_care_phone": [
+          "R1-IMG-11"
+        ]
+      },
+      "independent_review": "NOT VERIFIED"
     },
     {
       "product_id": "R1-PROD-05-MYSORESANDAL",
@@ -240,12 +349,57 @@
       ],
       "ground_truth": {
         "product_name": "MYSORE SANDAL",
-        "manufacturer_name": "KARNATAKA SOAPS"
+        "manufacturer_name": "KARNATAKA SOAPS",
+        "net_quantity": "75 g",
+        "mrp": "INR 42.00",
+        "unit_sale_price": "INR 0.56 per g",
+        "mfg_pack_date": "February 2025",
+        "consumer_care_phone": "1800 425 1103"
       },
       "annotation_status": "VERIFIED_GROUND_TRUTH",
       "annotation_reviewer": "NYAYA_VISION_ENGINEERING_QA",
       "annotation_verification_status": "MANUALLY_INSPECTED_FROM_ORIGINAL_PHOTO",
-      "permission_license": "INTERNAL_TEAM_CAPTURED_AND_USER_AUTHORIZED_PROTOTYPE_EVAL"
+      "permission_license": "INTERNAL_TEAM_CAPTURED_AND_USER_AUTHORIZED_PROTOTYPE_EVAL",
+      "ground_truth_sources": {
+        "product_name": "front",
+        "manufacturer_name": "back",
+        "net_quantity": "back",
+        "mrp": "back",
+        "unit_sale_price": "back",
+        "mfg_pack_date": "back",
+        "consumer_care_phone": "back"
+      },
+      "unreadable_or_missing_declarations": [
+        "kannada_product_title_on_back_not_scored_in_hindi_telugu_gate"
+      ],
+      "scripts_present": [
+        "latin",
+        "kannada"
+      ],
+      "annotation_sources_for_review": {
+        "product_name": [
+          "R1-IMG-13"
+        ],
+        "manufacturer_name": [
+          "R1-IMG-14"
+        ],
+        "net_quantity": [
+          "R1-IMG-14"
+        ],
+        "mrp": [
+          "R1-IMG-14"
+        ],
+        "unit_sale_price": [
+          "R1-IMG-14"
+        ],
+        "mfg_pack_date": [
+          "R1-IMG-14"
+        ],
+        "consumer_care_phone": [
+          "R1-IMG-14"
+        ]
+      },
+      "independent_review": "NOT VERIFIED"
     },
     {
       "product_id": "R1-PROD-06-RAGICHEELA",
@@ -289,7 +443,31 @@
       "annotation_status": "VERIFIED_GROUND_TRUTH",
       "annotation_reviewer": "NYAYA_VISION_ENGINEERING_QA",
       "annotation_verification_status": "MANUALLY_INSPECTED_FROM_ORIGINAL_PHOTO",
-      "permission_license": "INTERNAL_TEAM_CAPTURED_AND_USER_AUTHORIZED_PROTOTYPE_EVAL"
+      "permission_license": "INTERNAL_TEAM_CAPTURED_AND_USER_AUTHORIZED_PROTOTYPE_EVAL",
+      "scripts_present": [
+        "latin"
+      ],
+      "annotation_sources_for_review": {
+        "product_name": [
+          "R1-IMG-15"
+        ],
+        "manufacturer_name": [
+          "R1-IMG-16"
+        ],
+        "net_quantity": [
+          "R1-IMG-16"
+        ],
+        "mrp": [
+          "R1-IMG-16"
+        ],
+        "unit_sale_price": [
+          "R1-IMG-16"
+        ],
+        "mfg_pack_date": [
+          "R1-IMG-16"
+        ]
+      },
+      "independent_review": "NOT VERIFIED"
     },
     {
       "product_id": "R1-PROD-07-LAYS",
@@ -319,7 +497,19 @@
       "annotation_status": "VERIFIED_GROUND_TRUTH",
       "annotation_reviewer": "NYAYA_VISION_ENGINEERING_QA",
       "annotation_verification_status": "MANUALLY_INSPECTED_FROM_ORIGINAL_PHOTO",
-      "permission_license": "INTERNAL_TEAM_CAPTURED_AND_USER_AUTHORIZED_PROTOTYPE_EVAL"
+      "permission_license": "INTERNAL_TEAM_CAPTURED_AND_USER_AUTHORIZED_PROTOTYPE_EVAL",
+      "scripts_present": [
+        "latin"
+      ],
+      "annotation_sources_for_review": {
+        "mrp": [
+          "R1-IMG-17"
+        ],
+        "manufacturer_name": [
+          "R1-IMG-17"
+        ]
+      },
+      "independent_review": "NOT VERIFIED"
     },
     {
       "product_id": "R1-PROD-08-ACTII",
@@ -358,7 +548,24 @@
       "annotation_status": "VERIFIED_GROUND_TRUTH",
       "annotation_reviewer": "NYAYA_VISION_ENGINEERING_QA",
       "annotation_verification_status": "MANUALLY_INSPECTED_FROM_ORIGINAL_PHOTO",
-      "permission_license": "INTERNAL_TEAM_CAPTURED_AND_USER_AUTHORIZED_PROTOTYPE_EVAL"
+      "permission_license": "INTERNAL_TEAM_CAPTURED_AND_USER_AUTHORIZED_PROTOTYPE_EVAL",
+      "ground_truth_sources": {
+        "product_name": "front"
+      },
+      "unreadable_or_missing_declarations": [
+        "mrp ('See side for MRP' not visible)",
+        "net_quantity ('See side' not visible)",
+        "manufacturer_name & consumer_care_phone (unreadable on 457px compressed thumbnail)"
+      ],
+      "scripts_present": [
+        "latin"
+      ],
+      "annotation_sources_for_review": {
+        "product_name": [
+          "R1-IMG-18"
+        ]
+      },
+      "independent_review": "NOT VERIFIED"
     },
     {
       "product_id": "R1-PROD-09-CHOCOS",
@@ -392,12 +599,40 @@
         }
       ],
       "ground_truth": {
-        "product_name": "BREAKFAST CEREAL"
+        "product_name": "BREAKFAST CEREAL",
+        "net_quantity": "1.05 kg",
+        "consumer_care_phone": "1800-22-3500"
       },
       "annotation_status": "VERIFIED_GROUND_TRUTH",
       "annotation_reviewer": "NYAYA_VISION_ENGINEERING_QA",
       "annotation_verification_status": "MANUALLY_INSPECTED_FROM_ORIGINAL_PHOTO",
-      "permission_license": "INTERNAL_TEAM_CAPTURED_AND_USER_AUTHORIZED_PROTOTYPE_EVAL"
+      "permission_license": "INTERNAL_TEAM_CAPTURED_AND_USER_AUTHORIZED_PROTOTYPE_EVAL",
+      "ground_truth_sources": {
+        "product_name": "back",
+        "net_quantity": "back",
+        "consumer_care_phone": "back"
+      },
+      "unreadable_or_missing_declarations": [
+        "mrp (blank packshot field)",
+        "mfg_pack_date (blank packshot field)",
+        "manufacturer_name (unreadable on compressed packshot thumbnail)"
+      ],
+      "scripts_present": [
+        "latin"
+      ],
+      "annotation_sources_for_review": {
+        "product_name": [
+          "R1-IMG-20",
+          "R1-IMG-21"
+        ],
+        "net_quantity": [
+          "R1-IMG-21"
+        ],
+        "consumer_care_phone": [
+          "R1-IMG-21"
+        ]
+      },
+      "independent_review": "NOT VERIFIED"
     },
     {
       "product_id": "R1-PROD-10-YIPPEE",
@@ -431,12 +666,43 @@
         }
       ],
       "ground_truth": {
-        "product_name": "NOODLES"
+        "product_name": "NOODLES",
+        "manufacturer_name": "ITC LIMITED",
+        "net_quantity": "350 g",
+        "mrp": "INR 75.00"
       },
       "annotation_status": "VERIFIED_GROUND_TRUTH",
       "annotation_reviewer": "NYAYA_VISION_ENGINEERING_QA",
       "annotation_verification_status": "MANUALLY_INSPECTED_FROM_ORIGINAL_PHOTO",
-      "permission_license": "INTERNAL_TEAM_CAPTURED_AND_USER_AUTHORIZED_PROTOTYPE_EVAL"
+      "permission_license": "INTERNAL_TEAM_CAPTURED_AND_USER_AUTHORIZED_PROTOTYPE_EVAL",
+      "ground_truth_sources": {
+        "product_name": "front",
+        "manufacturer_name": "back",
+        "net_quantity": "back",
+        "mrp": "back"
+      },
+      "unreadable_or_missing_declarations": [
+        "mfg_pack_date (blank crimp field)",
+        "consumer_care_phone (QR locator redirect on packshot)"
+      ],
+      "scripts_present": [
+        "latin"
+      ],
+      "annotation_sources_for_review": {
+        "product_name": [
+          "R1-IMG-22"
+        ],
+        "manufacturer_name": [
+          "R1-IMG-23"
+        ],
+        "net_quantity": [
+          "R1-IMG-23"
+        ],
+        "mrp": [
+          "R1-IMG-23"
+        ]
+      },
+      "independent_review": "NOT VERIFIED"
     },
     {
       "product_id": "R1-PROD-11-CEREGROW",
@@ -480,12 +746,42 @@
         }
       ],
       "ground_truth": {
-        "product_name": "CEREGROW"
+        "product_name": "CEREGROW",
+        "manufacturer_name": "NESTLE INDIA LIMITED",
+        "net_quantity": "300 g",
+        "consumer_care_phone": "1800 103 1947"
       },
       "annotation_status": "VERIFIED_GROUND_TRUTH",
       "annotation_reviewer": "NYAYA_VISION_ENGINEERING_QA",
       "annotation_verification_status": "MANUALLY_INSPECTED_FROM_ORIGINAL_PHOTO",
-      "permission_license": "INTERNAL_TEAM_CAPTURED_AND_USER_AUTHORIZED_PROTOTYPE_EVAL"
+      "permission_license": "INTERNAL_TEAM_CAPTURED_AND_USER_AUTHORIZED_PROTOTYPE_EVAL",
+      "ground_truth_sources": {
+        "product_name": "front",
+        "manufacturer_name": "back",
+        "net_quantity": "back",
+        "consumer_care_phone": "back"
+      },
+      "unreadable_or_missing_declarations": [
+        "mrp & mfg_pack_date ('SEE TOP FLAP' not legible on rear flap)"
+      ],
+      "scripts_present": [
+        "latin"
+      ],
+      "annotation_sources_for_review": {
+        "product_name": [
+          "R1-IMG-24"
+        ],
+        "manufacturer_name": [
+          "R1-IMG-25"
+        ],
+        "net_quantity": [
+          "R1-IMG-25"
+        ],
+        "consumer_care_phone": [
+          "R1-IMG-25"
+        ]
+      },
+      "independent_review": "NOT VERIFIED"
     },
     {
       "product_id": "R1-PROD-12-MARIEGOLD",
@@ -519,12 +815,33 @@
         }
       ],
       "ground_truth": {
-        "net_quantity": "50 g"
+        "net_quantity": "50 g",
+        "product_name": "MARIE GOLD"
       },
       "annotation_status": "VERIFIED_GROUND_TRUTH",
       "annotation_reviewer": "NYAYA_VISION_ENGINEERING_QA",
       "annotation_verification_status": "MANUALLY_INSPECTED_FROM_ORIGINAL_PHOTO",
-      "permission_license": "INTERNAL_TEAM_CAPTURED_AND_USER_AUTHORIZED_PROTOTYPE_EVAL"
+      "permission_license": "INTERNAL_TEAM_CAPTURED_AND_USER_AUTHORIZED_PROTOTYPE_EVAL",
+      "ground_truth_sources": {
+        "product_name": "front",
+        "net_quantity": "front"
+      },
+      "unreadable_or_missing_declarations": [
+        "mrp & mfg_pack_date (not visible)",
+        "manufacturer_name (multi-unit grid illegible on compressed packshot)"
+      ],
+      "scripts_present": [
+        "latin"
+      ],
+      "annotation_sources_for_review": {
+        "net_quantity": [
+          "R1-IMG-27"
+        ],
+        "product_name": [
+          "R1-IMG-27"
+        ]
+      },
+      "independent_review": "NOT VERIFIED"
     },
     {
       "product_id": "R1-PROD-13-LAYS-HOTCHIPS",
@@ -577,7 +894,25 @@
       "annotation_status": "VERIFIED_GROUND_TRUTH",
       "annotation_reviewer": "NYAYA_VISION_ENGINEERING_QA",
       "annotation_verification_status": "MANUALLY_INSPECTED_FROM_ORIGINAL_PHOTO",
-      "permission_license": "INTERNAL_TEAM_CAPTURED_AND_USER_AUTHORIZED_PROTOTYPE_EVAL"
+      "permission_license": "INTERNAL_TEAM_CAPTURED_AND_USER_AUTHORIZED_PROTOTYPE_EVAL",
+      "scripts_present": [
+        "latin"
+      ],
+      "annotation_sources_for_review": {
+        "product_name": [
+          "R1-IMG-29"
+        ],
+        "manufacturer_name": [
+          "R1-IMG-30"
+        ],
+        "mrp": [
+          "R1-IMG-31"
+        ],
+        "consumer_care_phone": [
+          "R1-IMG-31"
+        ]
+      },
+      "independent_review": "NOT VERIFIED"
     },
     {
       "product_id": "R1-PROD-14-SPRITE-250ML",
@@ -629,7 +964,22 @@
       "annotation_status": "VERIFIED_GROUND_TRUTH",
       "annotation_reviewer": "NYAYA_VISION_ENGINEERING_QA",
       "annotation_verification_status": "MANUALLY_INSPECTED_FROM_ORIGINAL_PHOTO",
-      "permission_license": "INTERNAL_TEAM_CAPTURED_AND_USER_AUTHORIZED_PROTOTYPE_EVAL"
+      "permission_license": "INTERNAL_TEAM_CAPTURED_AND_USER_AUTHORIZED_PROTOTYPE_EVAL",
+      "scripts_present": [
+        "latin"
+      ],
+      "annotation_sources_for_review": {
+        "product_name": [
+          "R1-IMG-32"
+        ],
+        "net_quantity": [
+          "R1-IMG-32"
+        ],
+        "mrp": [
+          "R1-IMG-32"
+        ]
+      },
+      "independent_review": "NOT VERIFIED"
     },
     {
       "product_id": "R1-PROD-15-DESINUTRI-KHICHDI",
@@ -666,12 +1016,40 @@
       "ground_truth": {
         "product_name": "DESI NUTRI MULTI MILLET KHICHDI",
         "net_quantity": "450 g",
-        "consumer_care_phone": "+91 9154803815"
+        "consumer_care_phone": "+91 9154803815",
+        "manufacturer_name": "DESINUTRI FOODS PRIVATE LIMITED"
       },
       "annotation_status": "VERIFIED_GROUND_TRUTH",
       "annotation_reviewer": "NYAYA_VISION_ENGINEERING_QA",
       "annotation_verification_status": "MANUALLY_INSPECTED_FROM_ORIGINAL_PHOTO",
-      "permission_license": "INTERNAL_TEAM_CAPTURED_AND_USER_AUTHORIZED_PROTOTYPE_EVAL"
+      "permission_license": "INTERNAL_TEAM_CAPTURED_AND_USER_AUTHORIZED_PROTOTYPE_EVAL",
+      "ground_truth_sources": {
+        "product_name": "front",
+        "manufacturer_name": "back",
+        "net_quantity": "back",
+        "consumer_care_phone": "back"
+      },
+      "unreadable_or_missing_declarations": [
+        "mrp & mfg_pack_date (blank white sticker box on packshot)"
+      ],
+      "scripts_present": [
+        "latin"
+      ],
+      "annotation_sources_for_review": {
+        "product_name": [
+          "R1-IMG-35"
+        ],
+        "net_quantity": [
+          "R1-IMG-35"
+        ],
+        "consumer_care_phone": [
+          "R1-IMG-36"
+        ],
+        "manufacturer_name": [
+          "R1-IMG-36"
+        ]
+      },
+      "independent_review": "NOT VERIFIED"
     },
     {
       "product_id": "R1-PROD-16-LAYS-HOTCHIPS-FRONT",
@@ -701,7 +1079,16 @@
       "annotation_status": "VERIFIED_GROUND_TRUTH",
       "annotation_reviewer": "NYAYA_VISION_ENGINEERING_QA",
       "annotation_verification_status": "MANUALLY_INSPECTED_FROM_ORIGINAL_PHOTO",
-      "permission_license": "INTERNAL_TEAM_CAPTURED_AND_USER_AUTHORIZED_PROTOTYPE_EVAL"
+      "permission_license": "INTERNAL_TEAM_CAPTURED_AND_USER_AUTHORIZED_PROTOTYPE_EVAL",
+      "scripts_present": [
+        "latin"
+      ],
+      "annotation_sources_for_review": {
+        "product_name": [
+          "R1-IMG-37"
+        ]
+      },
+      "independent_review": "NOT VERIFIED"
     }
   ],
   "unique_genuine_photos_verified": 37,
@@ -716,11 +1103,12 @@
       ],
       "count": 3,
       "status": "MISSING_NEEDS_GENUINE_CAPTURE",
+      "language_script_focus": "English + Hindi Devanagari bilingual label preferred",
       "example_products": "Fortune Refined Oil / Saffola Gold 500ml or 1L pouch/bottle"
     },
     {
       "slot": 2,
-      "category": "Biscuits & Bakery",
+      "category": "Biscuits & Bakery (Hindi Physical Label)",
       "required_sides": [
         "front",
         "back",
@@ -728,11 +1116,12 @@
       ],
       "count": 3,
       "status": "MISSING_NEEDS_GENUINE_CAPTURE",
-      "example_products": "Britannia Good Day / Sunfeast Dark Fantasy packet"
+      "language_script_focus": "Physical Hindi Devanagari product & statutory panel",
+      "example_products": "Parle / Britannia bilingual Hindi-English biscuit pack showing net weight & MRP in Devanagari"
     },
     {
       "slot": 3,
-      "category": "Cereals & Grains",
+      "category": "Cereals & Grains (Telugu Physical Label)",
       "required_sides": [
         "front",
         "back",
@@ -740,7 +1129,8 @@
       ],
       "count": 3,
       "status": "MISSING_NEEDS_GENUINE_CAPTURE",
-      "example_products": "Aashirvaad Atta / Tata Sampann Pulses packet"
+      "language_script_focus": "Physical Telugu + English regional packaged label",
+      "example_products": "Aashirvaad Atta / Tata Sampann / regional rice or dal packet with Telugu declarations"
     },
     {
       "slot": 4,
@@ -751,6 +1141,7 @@
       ],
       "count": 2,
       "status": "MISSING_NEEDS_GENUINE_CAPTURE",
+      "language_script_focus": "English / bilingual snack pouch with visible crimp date, MRP, USP, and toll-free",
       "example_products": "Kurkure Masala Munch / Bingo Mad Angles packet"
     },
     {
@@ -762,7 +1153,17 @@
       ],
       "count": 2,
       "status": "MISSING_NEEDS_GENUINE_CAPTURE",
-      "example_products": "Aquafina / Kinley 1L bottle (including USP exemption comparison)"
+      "language_script_focus": "1L bottle neck/label capture verifying USP exemption (1L => RSP == USP)",
+      "example_products": "Aquafina / Kinley 1L bottle"
     }
-  ]
+  ],
+  "total_annotated_checks_manifest": 57,
+  "hindi_telugu_physical_status": "NOT VERIFIED ON GENUINE PHYSICAL PACKAGING: None of the 37 local unique genuine product images contain readable Hindi Devanagari or Telugu label declarations (only Latin + Kannada on Mysore Sandal + 1 cropped edge letter on Haldiram). Hindi and Telugu slots are explicitly requested in missing_image_acquisition_list.",
+  "publication_permission": "NOT VERIFIED",
+  "review_flags": {
+    "R1-IMG-06": "Check 200 g plus 20 g extra and total quantity",
+    "R1-IMG-23": "Confirm marketer vs manufacturer",
+    "R1-IMG-25": "Confirm marketer vs manufacturer",
+    "R1-IMG-36": "Confirm marketer vs manufacturer"
+  }
 }

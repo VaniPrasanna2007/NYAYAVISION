@@ -1,66 +1,80 @@
 {
-  "pipeline_cache_version": "b7d44e8ce3afc514",
+  "pipeline_cache_version": "add167f36cd3d803",
+  "run_signature": "8e10d69aea8ae1b6|add167f36cd3d803|5afb82e876f1c958aaf4f6e1f2510e27d404f220799df2383c6a272c4e19e934",
+  "dependencies": {
+    "rapidocr-onnxruntime": "1.2.3",
+    "onnxruntime": "1.32.0",
+    "easyocr": "1.7.2",
+    "rapidfuzz": "3.14.7"
+  },
+  "legacy_matches": 55,
+  "independent_50_photo_accuracy": "BLOCKED",
+  "physical_language_accuracy": {
+    "English": "NOT VERIFIED",
+    "Hindi": "NOT VERIFIED",
+    "Telugu": "NOT VERIFIED"
+  },
   "dataset_target_photos": 50,
   "available_genuine_photos": 37,
   "missing_genuine_photos": 13,
-  "fifty_photo_benchmark_status": "BLOCKED BY MISSING DATA (fewer than 50 genuine annotated product photos locally)",
+  "fifty_photo_benchmark_status": "BLOCKED",
   "products_evaluated": 16,
-  "total_annotated_checks": 36,
-  "correct_extractions": 31,
-  "incorrect_extractions": 4,
-  "missed_extractions": 1,
-  "baseline_28_photo_accuracy_pct": 92.0,
-  "baseline_28_matched_of_evaluated": "23/25",
+  "total_annotated_checks": 57,
+  "correct_extractions": 45,
+  "incorrect_extractions": 12,
+  "missed_extractions": 0,
+  "baseline_28_photo_accuracy_pct": 82.22,
+  "baseline_28_matched_of_evaluated": "37/45",
   "retake_flagged_images": 2,
-  "overall_annotated_field_accuracy_pct": 86.11,
+  "overall_annotated_field_accuracy_pct": 78.95,
   "accuracy_threshold_pct": 85.0,
-  "accuracy_target_status": "PASS",
+  "accuracy_target_status": "FAIL",
   "per_field_accuracy": {
     "product_name": {
-      "evaluated": 14,
-      "matched": 11,
-      "incorrect": 3,
+      "evaluated": 15,
+      "matched": 6,
+      "incorrect": 9,
       "missed": 0,
-      "accuracy_pct": 78.57
+      "accuracy_pct": 40.0
     },
     "manufacturer_name": {
+      "evaluated": 10,
+      "matched": 8,
+      "incorrect": 2,
+      "missed": 0,
+      "accuracy_pct": 80.0
+    },
+    "net_quantity": {
+      "evaluated": 11,
+      "matched": 11,
+      "incorrect": 0,
+      "missed": 0,
+      "accuracy_pct": 100.0
+    },
+    "consumer_care_phone": {
+      "evaluated": 8,
+      "matched": 7,
+      "incorrect": 1,
+      "missed": 0,
+      "accuracy_pct": 87.5
+    },
+    "mrp": {
       "evaluated": 7,
       "matched": 7,
       "incorrect": 0,
       "missed": 0,
       "accuracy_pct": 100.0
     },
-    "net_quantity": {
-      "evaluated": 6,
-      "matched": 6,
-      "incorrect": 0,
-      "missed": 0,
-      "accuracy_pct": 100.0
-    },
-    "consumer_care_phone": {
-      "evaluated": 3,
-      "matched": 1,
-      "incorrect": 1,
-      "missed": 1,
-      "accuracy_pct": 33.33
-    },
-    "mrp": {
-      "evaluated": 4,
-      "matched": 4,
-      "incorrect": 0,
-      "missed": 0,
-      "accuracy_pct": 100.0
-    },
     "unit_sale_price": {
-      "evaluated": 1,
-      "matched": 1,
+      "evaluated": 3,
+      "matched": 3,
       "incorrect": 0,
       "missed": 0,
       "accuracy_pct": 100.0
     },
     "mfg_pack_date": {
-      "evaluated": 1,
-      "matched": 1,
+      "evaluated": 3,
+      "matched": 3,
       "incorrect": 0,
       "missed": 0,
       "accuracy_pct": 100.0
@@ -77,7 +91,7 @@
       "mrp_matched": true,
       "net_quantity_matched": true,
       "fields_matched": "2/2",
-      "duration_ms": 29556.6
+      "duration_ms": 17.7
     },
     "telugu": {
       "probe_type": "controlled_rendered_script_label",
@@ -90,7 +104,7 @@
       "mrp_matched": true,
       "net_quantity_matched": true,
       "fields_matched": "2/2",
-      "duration_ms": 10794.9
+      "duration_ms": 23.8
     }
   },
   "ocr_engine_capabilities": {
@@ -114,41 +128,54 @@
     "limitations_note": "Local OCR supports English/Latin (RapidOCR PP-OCRv4 ONNX) and regional Hindi Devanagari / Telugu (EasyOCR (hi+en, te+en))."
   },
   "ocr_cache_metrics": {
-    "hits": 6,
-    "misses": 72
+    "hits": 76,
+    "misses": 0
   },
   "average_timings_ms_per_product": {
-    "preprocess_ms": 3347.5,
-    "ocr_ms": 53225.1,
-    "rule_engine_ms": 3.9,
-    "total_ms": 56576.5
+    "preprocess_ms": 6229.2,
+    "ocr_ms": 60.7,
+    "rule_engine_ms": 2.1,
+    "total_ms": 6292.0
   },
   "average_timings_ms_per_image": {
-    "preprocess_ms": 1447.6,
-    "ocr_ms": 23016.3,
-    "total_ms": 24463.8
+    "preprocess_ms": 2693.7,
+    "ocr_ms": 26.3,
+    "total_ms": 2720.0
   },
   "failure_cases": [
     {
-      "product_id": "R1-PROD-02-HALDIRAM",
-      "product_name": "Haldiram's Aloo Bhujia Sev (200 g)",
+      "product_id": "R1-PROD-01-PARLEG",
+      "product_name": "Parle-G Original Gluco Biscuits (45 g)",
       "field": "product_name",
-      "expected": "ALOO BHUJIA",
-      "predicted": "ALOBHUIA SEY HALDIRAM'S",
+      "expected": "PARLE-G ORIGINAL GLUCO BISCUITS",
+      "predicted": "ORIGINAL GLUCO BISCUITS",
       "outcome": "incorrect",
       "image_paths": [
-        "frontend/public/sample-batch/sample-02-haldiram/front.jpg",
-        "frontend/public/sample-batch/sample-02-haldiram/back.jpg",
-        "frontend/public/sample-batch/sample-02-haldiram/side.jpg"
+        "frontend/public/sample-batch/sample-01-parleg/front.jpg",
+        "frontend/public/sample-batch/sample-01-parleg/back.jpg",
+        "frontend/public/sample-batch/sample-01-parleg/side.jpg"
+      ]
+    },
+    {
+      "product_id": "R1-PROD-01-PARLEG",
+      "product_name": "Parle-G Original Gluco Biscuits (45 g)",
+      "field": "manufacturer_name",
+      "expected": "PARLE PRODUCTS PVT LTD",
+      "predicted": "ARLE PRODUCTS PVT.LTD.",
+      "outcome": "incorrect",
+      "image_paths": [
+        "frontend/public/sample-batch/sample-01-parleg/front.jpg",
+        "frontend/public/sample-batch/sample-01-parleg/back.jpg",
+        "frontend/public/sample-batch/sample-01-parleg/side.jpg"
       ]
     },
     {
       "product_id": "R1-PROD-04-BISLERI",
       "product_name": "Bisleri Packaged Drinking Water (500 ml)",
-      "field": "consumer_care_phone",
-      "expected": "1800-121-1007",
-      "predicted": null,
-      "outcome": "missed",
+      "field": "product_name",
+      "expected": "BISLERI PACKAGED DRINKING WATER",
+      "predicted": "PACKAGED DRINKING WATER OZONISED",
+      "outcome": "incorrect",
       "image_paths": [
         "frontend/public/sample-batch/sample-04-bisleri/front.jpg",
         "frontend/public/sample-batch/sample-04-bisleri/back.jpg",
@@ -156,11 +183,72 @@
       ]
     },
     {
+      "product_id": "R1-PROD-05-MYSORESANDAL",
+      "product_name": "Mysore Sandal Soap",
+      "field": "product_name",
+      "expected": "MYSORE SANDAL",
+      "predicted": "MYSORE SANDAL SOOP",
+      "outcome": "incorrect",
+      "image_paths": [
+        "frontend/public/sample-batch/sample-05-mysore-sandal/front.jpg",
+        "frontend/public/sample-batch/sample-05-mysore-sandal/back.jpg"
+      ]
+    },
+    {
+      "product_id": "R1-PROD-05-MYSORESANDAL",
+      "product_name": "Mysore Sandal Soap",
+      "field": "manufacturer_name",
+      "expected": "KARNATAKA SOAPS",
+      "predicted": "KARNATAKA SOAPS &DETERGENTS LTD.",
+      "outcome": "incorrect",
+      "image_paths": [
+        "frontend/public/sample-batch/sample-05-mysore-sandal/front.jpg",
+        "frontend/public/sample-batch/sample-05-mysore-sandal/back.jpg"
+      ]
+    },
+    {
+      "product_id": "R1-PROD-06-RAGICHEELA",
+      "product_name": "The Naturik Co. Protein Rich Ragi Cheela Mix (250 g)",
+      "field": "product_name",
+      "expected": "PROTEIN RICH RAGI CHEELA MIX",
+      "predicted": "ATURIK PROTEIN RICH RAGI CHEELA RAGI MIX",
+      "outcome": "incorrect",
+      "image_paths": [
+        "backend/storage/inspections/NYV-20261217-7BBDB4/raw/IMG-BBCDB36F_front.jpg",
+        "backend/storage/inspections/NYV-20261217-7BBDB4/raw/IMG-8936249A_back.jpg"
+      ]
+    },
+    {
+      "product_id": "R1-PROD-11-CEREGROW",
+      "product_name": "Nestle Ceregrow Multigrain Cereal",
+      "field": "product_name",
+      "expected": "CEREGROW",
+      "predicted": "CEREGROW MULTIGRAIN CEREAL",
+      "outcome": "incorrect",
+      "image_paths": [
+        "backend/storage/inspections/NYV-20261216-8871DD/raw/IMG-FF85BBDF_front.png",
+        "backend/storage/inspections/NYV-20261216-8871DD/raw/IMG-B6251B23_back.png",
+        "backend/storage/inspections/NYV-20261216-8871DD/raw/IMG-1AFB0076_side.png"
+      ]
+    },
+    {
+      "product_id": "R1-PROD-12-MARIEGOLD",
+      "product_name": "Britannia Marie Gold",
+      "field": "product_name",
+      "expected": "MARIE GOLD",
+      "predicted": "BRITANNIA MARIE GOLD",
+      "outcome": "incorrect",
+      "image_paths": [
+        "backend/storage/inspections/NYV-20261214-E3B9BA/raw/IMG-14B700A3_front.png",
+        "backend/storage/inspections/NYV-20261214-E3B9BA/raw/IMG-2B64FADC_back.png"
+      ]
+    },
+    {
       "product_id": "R1-PROD-13-LAYS-HOTCHIPS",
       "product_name": "Lay's Hot Chips Style Asian Fiery Chilli",
       "field": "product_name",
       "expected": "LAYS ASIAN FIERY CHILLI",
-      "predicted": "LAYS ASIANFERY CHILL",
+      "predicted": "STYLE ASIANFERY CHILLI",
       "outcome": "incorrect",
       "image_paths": [
         "backend/storage/inspections/NYV-20261218-C0B3EC/raw/IMG-4F98566B_front.jpg",
@@ -182,11 +270,23 @@
       ]
     },
     {
+      "product_id": "R1-PROD-15-DESINUTRI-KHICHDI",
+      "product_name": "DesiNutri Multi Millet Khichdi (450 g)",
+      "field": "product_name",
+      "expected": "DESI NUTRI MULTI MILLET KHICHDI",
+      "predicted": "DESI NUTRI MILLETS MULTI KHICHDI MILLET GOODNESS,HOMESTYLE COMFORT READY TO SOURCEOF COOK PROTEIN",
+      "outcome": "incorrect",
+      "image_paths": [
+        "backend/storage/inspections/NYV-20261218-2C1E1D/raw/IMG-351D9C80_front.png",
+        "backend/storage/inspections/NYV-20261218-2C1E1D/raw/IMG-C54AC48F_back.png"
+      ]
+    },
+    {
       "product_id": "R1-PROD-16-LAYS-HOTCHIPS-FRONT",
       "product_name": "Lay's Hot Chips Style (Live Camera Front)",
       "field": "product_name",
       "expected": "LAYS ASIAN FIERY CHILLI",
-      "predicted": "LAYS HOT CHPSY",
+      "predicted": "AYS HOT ASIAN FIERYCHE",
       "outcome": "incorrect",
       "image_paths": [
         "backend/storage/inspections/NYV-20261218-F60D34/raw/IMG-5D9FCE97_front.jpg"
@@ -205,28 +305,30 @@
         "frontend/public/sample-batch/sample-01-parleg/side.jpg"
       ],
       "retake_flagged_in_product": 0,
-      "mean_ocr_confidence": 82.54,
+      "mean_ocr_confidence": 70.59,
       "scripts_detected": [
         "latin"
       ],
       "timings_ms": {
-        "preprocess_ms": 7879.6,
-        "ocr_ms": 93624.3,
-        "rule_engine_ms": 1.5,
-        "total_ms": 101505.4
+        "preprocess_ms": 11469.3,
+        "ocr_ms": 558.2,
+        "rule_engine_ms": 3.0,
+        "total_ms": 12030.5
       },
-      "product_accuracy_pct": 100.0,
-      "matched_of_evaluated": "2/2",
+      "product_accuracy_pct": 0.0,
+      "matched_of_evaluated": "0/2",
       "field_checks": {
         "product_name": {
           "expected": "PARLE-G ORIGINAL GLUCO BISCUITS",
           "predicted": "ORIGINAL GLUCO BISCUITS",
-          "matched": true
+          "matched": false,
+          "legacy_match": true
         },
         "manufacturer_name": {
           "expected": "PARLE PRODUCTS PVT LTD",
           "predicted": "ARLE PRODUCTS PVT.LTD.",
-          "matched": true
+          "matched": false,
+          "legacy_match": true
         }
       }
     },
@@ -241,33 +343,42 @@
         "frontend/public/sample-batch/sample-02-haldiram/side.jpg"
       ],
       "retake_flagged_in_product": 0,
-      "mean_ocr_confidence": 82.94,
+      "mean_ocr_confidence": 84.17,
       "scripts_detected": [
         "latin"
       ],
       "timings_ms": {
-        "preprocess_ms": 5594.5,
-        "ocr_ms": 67901.4,
+        "preprocess_ms": 9698.0,
+        "ocr_ms": 80.5,
         "rule_engine_ms": 1.9,
-        "total_ms": 73497.8
+        "total_ms": 9780.4
       },
-      "product_accuracy_pct": 66.67,
-      "matched_of_evaluated": "2/3",
+      "product_accuracy_pct": 100.0,
+      "matched_of_evaluated": "4/4",
       "field_checks": {
         "product_name": {
           "expected": "ALOO BHUJIA",
-          "predicted": "ALOBHUIA SEY HALDIRAM'S",
-          "matched": false
+          "predicted": "BHUJIA ALOO",
+          "matched": true,
+          "legacy_match": true
         },
         "manufacturer_name": {
           "expected": "HALDIRAM FOODS INTERNATIONAL PVT LTD",
           "predicted": "HALDIRAM FOODS INTERNATIONAL PVT.LTD.",
-          "matched": true
+          "matched": true,
+          "legacy_match": true
         },
         "net_quantity": {
           "expected": "200 g",
           "predicted": "200 g",
-          "matched": true
+          "matched": true,
+          "legacy_match": true
+        },
+        "consumer_care_phone": {
+          "expected": "+91-9209109999",
+          "predicted": "+91-9209109999",
+          "matched": true,
+          "legacy_match": true
         }
       }
     },
@@ -282,28 +393,60 @@
         "frontend/public/sample-batch/sample-03-dabur-red/side.jpg"
       ],
       "retake_flagged_in_product": 1,
-      "mean_ocr_confidence": 84.64,
+      "mean_ocr_confidence": 85.08,
       "scripts_detected": [
         "latin"
       ],
       "timings_ms": {
-        "preprocess_ms": 4954.9,
-        "ocr_ms": 67328.3,
-        "rule_engine_ms": 1.6,
-        "total_ms": 72284.8
+        "preprocess_ms": 6194.6,
+        "ocr_ms": 22.5,
+        "rule_engine_ms": 1.9,
+        "total_ms": 6219.0
       },
       "product_accuracy_pct": 100.0,
-      "matched_of_evaluated": "2/2",
+      "matched_of_evaluated": "7/7",
       "field_checks": {
         "product_name": {
           "expected": "DABUR RED",
-          "predicted": "DABUR SYURVEDIC",
-          "matched": true
+          "predicted": "RED DABUR",
+          "matched": true,
+          "legacy_match": true
         },
         "manufacturer_name": {
           "expected": "DABUR INDIA LTD",
           "predicted": "DABUR INDIA LTD",
-          "matched": true
+          "matched": true,
+          "legacy_match": true
+        },
+        "net_quantity": {
+          "expected": "100 g",
+          "predicted": "100 g",
+          "matched": true,
+          "legacy_match": true
+        },
+        "mrp": {
+          "expected": "INR 75.00",
+          "predicted": "INR 75.00",
+          "matched": true,
+          "legacy_match": true
+        },
+        "unit_sale_price": {
+          "expected": "INR 0.75 per g",
+          "predicted": "INR 0.75 per g",
+          "matched": true,
+          "legacy_match": true
+        },
+        "mfg_pack_date": {
+          "expected": "08/2026",
+          "predicted": "2026-08",
+          "matched": true,
+          "legacy_match": true
+        },
+        "consumer_care_phone": {
+          "expected": "1800-103-1644",
+          "predicted": "1800-103-1644",
+          "matched": true,
+          "legacy_match": true
         }
       }
     },
@@ -318,15 +461,15 @@
         "frontend/public/sample-batch/sample-04-bisleri/side.jpg"
       ],
       "retake_flagged_in_product": 1,
-      "mean_ocr_confidence": 82.85,
+      "mean_ocr_confidence": 80.52,
       "scripts_detected": [
         "latin"
       ],
       "timings_ms": {
-        "preprocess_ms": 5934.9,
-        "ocr_ms": 57353.3,
-        "rule_engine_ms": 12.2,
-        "total_ms": 63300.4
+        "preprocess_ms": 15449.0,
+        "ocr_ms": 23.8,
+        "rule_engine_ms": 1.5,
+        "total_ms": 15474.3
       },
       "product_accuracy_pct": 66.67,
       "matched_of_evaluated": "2/3",
@@ -334,17 +477,20 @@
         "product_name": {
           "expected": "BISLERI PACKAGED DRINKING WATER",
           "predicted": "PACKAGED DRINKING WATER OZONISED",
-          "matched": true
+          "matched": false,
+          "legacy_match": true
         },
         "net_quantity": {
           "expected": "500 ml",
           "predicted": "500 ml",
-          "matched": true
+          "matched": true,
+          "legacy_match": true
         },
         "consumer_care_phone": {
           "expected": "1800-121-1007",
-          "predicted": null,
-          "matched": false
+          "predicted": "1800-121-1007",
+          "matched": true,
+          "legacy_match": true
         }
       }
     },
@@ -358,28 +504,60 @@
         "frontend/public/sample-batch/sample-05-mysore-sandal/back.jpg"
       ],
       "retake_flagged_in_product": 0,
-      "mean_ocr_confidence": 85.7,
+      "mean_ocr_confidence": 83.72,
       "scripts_detected": [
         "latin"
       ],
       "timings_ms": {
-        "preprocess_ms": 4290.9,
-        "ocr_ms": 30936.8,
-        "rule_engine_ms": 1.6,
-        "total_ms": 35229.3
+        "preprocess_ms": 11018.6,
+        "ocr_ms": 16.9,
+        "rule_engine_ms": 1.5,
+        "total_ms": 11037.0
       },
-      "product_accuracy_pct": 100.0,
-      "matched_of_evaluated": "2/2",
+      "product_accuracy_pct": 71.43,
+      "matched_of_evaluated": "5/7",
       "field_checks": {
         "product_name": {
           "expected": "MYSORE SANDAL",
-          "predicted": "MYSORE SANDAL SOAP",
-          "matched": true
+          "predicted": "MYSORE SANDAL SOOP",
+          "matched": false,
+          "legacy_match": true
         },
         "manufacturer_name": {
           "expected": "KARNATAKA SOAPS",
           "predicted": "KARNATAKA SOAPS &DETERGENTS LTD.",
-          "matched": true
+          "matched": false,
+          "legacy_match": true
+        },
+        "net_quantity": {
+          "expected": "75 g",
+          "predicted": "75 g",
+          "matched": true,
+          "legacy_match": true
+        },
+        "mrp": {
+          "expected": "INR 42.00",
+          "predicted": "INR 42.00",
+          "matched": true,
+          "legacy_match": true
+        },
+        "unit_sale_price": {
+          "expected": "INR 0.56 per g",
+          "predicted": "INR 0.56 per g",
+          "matched": true,
+          "legacy_match": true
+        },
+        "mfg_pack_date": {
+          "expected": "February 2025",
+          "predicted": "2025-02",
+          "matched": true,
+          "legacy_match": true
+        },
+        "consumer_care_phone": {
+          "expected": "1800 425 1103",
+          "predicted": "18004251103",
+          "matched": true,
+          "legacy_match": true
         }
       }
     },
@@ -393,48 +571,54 @@
         "backend/storage/inspections/NYV-20261217-7BBDB4/raw/IMG-8936249A_back.jpg"
       ],
       "retake_flagged_in_product": 0,
-      "mean_ocr_confidence": 83.83,
+      "mean_ocr_confidence": 84.38,
       "scripts_detected": [
         "latin"
       ],
       "timings_ms": {
-        "preprocess_ms": 4341.9,
-        "ocr_ms": 84900.7,
-        "rule_engine_ms": 1.9,
-        "total_ms": 89244.5
+        "preprocess_ms": 14981.1,
+        "ocr_ms": 101.2,
+        "rule_engine_ms": 3.3,
+        "total_ms": 15085.6
       },
-      "product_accuracy_pct": 100.0,
-      "matched_of_evaluated": "6/6",
+      "product_accuracy_pct": 83.33,
+      "matched_of_evaluated": "5/6",
       "field_checks": {
         "product_name": {
           "expected": "PROTEIN RICH RAGI CHEELA MIX",
-          "predicted": "PROTEIN RICH RAGI CHEELA MIX",
-          "matched": true
+          "predicted": "ATURIK PROTEIN RICH RAGI CHEELA RAGI MIX",
+          "matched": false,
+          "legacy_match": true
         },
         "manufacturer_name": {
           "expected": "SAMASTA FOODS PVT LTD",
           "predicted": "SAMASTA FOODS PVT.LTD.",
-          "matched": true
+          "matched": true,
+          "legacy_match": true
         },
         "net_quantity": {
           "expected": "250 g",
           "predicted": "250 g",
-          "matched": true
+          "matched": true,
+          "legacy_match": true
         },
         "mrp": {
           "expected": "INR 199.00",
           "predicted": "INR 199.00",
-          "matched": true
+          "matched": true,
+          "legacy_match": true
         },
         "unit_sale_price": {
           "expected": "INR 0.79 per g",
           "predicted": "INR 0.79 per g",
-          "matched": true
+          "matched": true,
+          "legacy_match": true
         },
         "mfg_pack_date": {
           "expected": "02/06/2023",
           "predicted": "02/06/2023",
-          "matched": true
+          "matched": true,
+          "legacy_match": true
         }
       }
     },
@@ -447,15 +631,15 @@
         "backend/storage/inspections/NYV-20261209-6278DF/raw/IMG-E0618A67_front.jpg"
       ],
       "retake_flagged_in_product": 0,
-      "mean_ocr_confidence": 89.56,
+      "mean_ocr_confidence": 86.78,
       "scripts_detected": [
         "latin"
       ],
       "timings_ms": {
-        "preprocess_ms": 1368.1,
-        "ocr_ms": 19341.5,
-        "rule_engine_ms": 1.2,
-        "total_ms": 20710.8
+        "preprocess_ms": 7474.9,
+        "ocr_ms": 7.7,
+        "rule_engine_ms": 2.2,
+        "total_ms": 7484.8
       },
       "product_accuracy_pct": 100.0,
       "matched_of_evaluated": "2/2",
@@ -463,12 +647,14 @@
         "mrp": {
           "expected": "INR 35.00",
           "predicted": "INR 35.00",
-          "matched": true
+          "matched": true,
+          "legacy_match": true
         },
         "manufacturer_name": {
           "expected": "PEPSICO INDIA HOLDINGS PVT LTD",
           "predicted": "PEPSICO INDIA HOLDINGS PVT.LTD.",
-          "matched": true
+          "matched": true,
+          "legacy_match": true
         }
       }
     },
@@ -482,15 +668,15 @@
         "backend/storage/inspections/NYV-20261216-0FC80A/raw/IMG-35E820E8_back.png"
       ],
       "retake_flagged_in_product": 0,
-      "mean_ocr_confidence": 75.43,
+      "mean_ocr_confidence": 73.65,
       "scripts_detected": [
         "latin"
       ],
       "timings_ms": {
-        "preprocess_ms": 1082.5,
-        "ocr_ms": 26933.5,
+        "preprocess_ms": 1438.6,
+        "ocr_ms": 6.1,
         "rule_engine_ms": 1.5,
-        "total_ms": 28017.5
+        "total_ms": 1446.2
       },
       "product_accuracy_pct": 100.0,
       "matched_of_evaluated": "1/1",
@@ -498,7 +684,8 @@
         "product_name": {
           "expected": "POPCORN KERNELS",
           "predicted": "POPCORN KERNELS",
-          "matched": true
+          "matched": true,
+          "legacy_match": true
         }
       }
     },
@@ -512,23 +699,36 @@
         "backend/storage/inspections/NYV-20261216-647A64/raw/IMG-22B19180_back.png"
       ],
       "retake_flagged_in_product": 0,
-      "mean_ocr_confidence": 72.8,
+      "mean_ocr_confidence": 69.87,
       "scripts_detected": [
         "latin"
       ],
       "timings_ms": {
-        "preprocess_ms": 1109.6,
-        "ocr_ms": 65163.8,
-        "rule_engine_ms": 3.3,
-        "total_ms": 66276.7
+        "preprocess_ms": 2892.2,
+        "ocr_ms": 8.2,
+        "rule_engine_ms": 1.4,
+        "total_ms": 2901.8
       },
       "product_accuracy_pct": 100.0,
-      "matched_of_evaluated": "1/1",
+      "matched_of_evaluated": "3/3",
       "field_checks": {
         "product_name": {
           "expected": "BREAKFAST CEREAL",
           "predicted": "BREAKFAST CEREAL",
-          "matched": true
+          "matched": true,
+          "legacy_match": true
+        },
+        "net_quantity": {
+          "expected": "1.05 kg",
+          "predicted": "1.05 kg",
+          "matched": true,
+          "legacy_match": true
+        },
+        "consumer_care_phone": {
+          "expected": "1800-22-3500",
+          "predicted": "1800-22-3500",
+          "matched": true,
+          "legacy_match": true
         }
       }
     },
@@ -542,23 +742,42 @@
         "backend/storage/inspections/NYV-20261216-7AB4E8/raw/IMG-00DD8CC2_back.png"
       ],
       "retake_flagged_in_product": 0,
-      "mean_ocr_confidence": 82.25,
+      "mean_ocr_confidence": 76.23,
       "scripts_detected": [
         "latin"
       ],
       "timings_ms": {
-        "preprocess_ms": 1403.4,
-        "ocr_ms": 59700.9,
-        "rule_engine_ms": 6.3,
-        "total_ms": 61110.6
+        "preprocess_ms": 2312.0,
+        "ocr_ms": 6.7,
+        "rule_engine_ms": 1.3,
+        "total_ms": 2320.0
       },
       "product_accuracy_pct": 100.0,
-      "matched_of_evaluated": "1/1",
+      "matched_of_evaluated": "4/4",
       "field_checks": {
         "product_name": {
           "expected": "NOODLES",
-          "predicted": "INSTANTNOODLES(FRIED)WITHSEASONING",
-          "matched": true
+          "predicted": "NOODLES",
+          "matched": true,
+          "legacy_match": true
+        },
+        "manufacturer_name": {
+          "expected": "ITC LIMITED",
+          "predicted": "ITC LIMITED",
+          "matched": true,
+          "legacy_match": true
+        },
+        "net_quantity": {
+          "expected": "350 g",
+          "predicted": "350 g",
+          "matched": true,
+          "legacy_match": true
+        },
+        "mrp": {
+          "expected": "INR 75.00",
+          "predicted": "INR 75.00",
+          "matched": true,
+          "legacy_match": true
         }
       }
     },
@@ -573,23 +792,42 @@
         "backend/storage/inspections/NYV-20261216-8871DD/raw/IMG-1AFB0076_side.png"
       ],
       "retake_flagged_in_product": 0,
-      "mean_ocr_confidence": 76.6,
+      "mean_ocr_confidence": 75.79,
       "scripts_detected": [
         "latin"
       ],
       "timings_ms": {
-        "preprocess_ms": 1887.3,
-        "ocr_ms": 86264.1,
-        "rule_engine_ms": 2.0,
-        "total_ms": 88153.4
+        "preprocess_ms": 1564.7,
+        "ocr_ms": 16.9,
+        "rule_engine_ms": 1.8,
+        "total_ms": 1583.4
       },
-      "product_accuracy_pct": 100.0,
-      "matched_of_evaluated": "1/1",
+      "product_accuracy_pct": 75.0,
+      "matched_of_evaluated": "3/4",
       "field_checks": {
         "product_name": {
           "expected": "CEREGROW",
           "predicted": "CEREGROW MULTIGRAIN CEREAL",
-          "matched": true
+          "matched": false,
+          "legacy_match": true
+        },
+        "manufacturer_name": {
+          "expected": "NESTLE INDIA LIMITED",
+          "predicted": "NESTLE INDIA LIMITED",
+          "matched": true,
+          "legacy_match": true
+        },
+        "net_quantity": {
+          "expected": "300 g",
+          "predicted": "300 g",
+          "matched": true,
+          "legacy_match": true
+        },
+        "consumer_care_phone": {
+          "expected": "1800 103 1947",
+          "predicted": "18001031947",
+          "matched": true,
+          "legacy_match": true
         }
       }
     },
@@ -603,23 +841,30 @@
         "backend/storage/inspections/NYV-20261214-E3B9BA/raw/IMG-2B64FADC_back.png"
       ],
       "retake_flagged_in_product": 0,
-      "mean_ocr_confidence": 73.6,
+      "mean_ocr_confidence": 75.22,
       "scripts_detected": [
         "latin"
       ],
       "timings_ms": {
-        "preprocess_ms": 1063.1,
-        "ocr_ms": 41129.9,
-        "rule_engine_ms": 1.2,
-        "total_ms": 42194.2
+        "preprocess_ms": 868.4,
+        "ocr_ms": 16.3,
+        "rule_engine_ms": 4.9,
+        "total_ms": 889.6
       },
-      "product_accuracy_pct": 100.0,
-      "matched_of_evaluated": "1/1",
+      "product_accuracy_pct": 50.0,
+      "matched_of_evaluated": "1/2",
       "field_checks": {
         "net_quantity": {
           "expected": "50 g",
           "predicted": "50 g",
-          "matched": true
+          "matched": true,
+          "legacy_match": true
+        },
+        "product_name": {
+          "expected": "MARIE GOLD",
+          "predicted": "BRITANNIA MARIE GOLD",
+          "matched": false,
+          "legacy_match": true
         }
       }
     },
@@ -634,38 +879,42 @@
         "backend/storage/inspections/NYV-20261218-C0B3EC/raw/IMG-C752892F_side.jpg"
       ],
       "retake_flagged_in_product": 0,
-      "mean_ocr_confidence": 76.07,
+      "mean_ocr_confidence": 76.75,
       "scripts_detected": [
         "latin"
       ],
       "timings_ms": {
-        "preprocess_ms": 3482.2,
-        "ocr_ms": 88.9,
-        "rule_engine_ms": 1.5,
-        "total_ms": 3572.6
+        "preprocess_ms": 4847.5,
+        "ocr_ms": 39.8,
+        "rule_engine_ms": 2.6,
+        "total_ms": 4889.9
       },
       "product_accuracy_pct": 50.0,
       "matched_of_evaluated": "2/4",
       "field_checks": {
         "product_name": {
           "expected": "LAYS ASIAN FIERY CHILLI",
-          "predicted": "LAYS ASIANFERY CHILL",
-          "matched": false
+          "predicted": "STYLE ASIANFERY CHILLI",
+          "matched": false,
+          "legacy_match": true
         },
         "manufacturer_name": {
           "expected": "PEPSICO INDIA HOLDINGS PVT LTD",
           "predicted": "PEPSICO INDIA HOLDINGS PVT LTD.",
-          "matched": true
+          "matched": true,
+          "legacy_match": true
         },
         "mrp": {
           "expected": "INR 10.00",
           "predicted": "INR 10.00",
-          "matched": true
+          "matched": true,
+          "legacy_match": true
         },
         "consumer_care_phone": {
           "expected": "1800224020",
           "predicted": "1800224024",
-          "matched": false
+          "matched": false,
+          "legacy_match": false
         }
       }
     },
@@ -685,10 +934,10 @@
         "latin"
       ],
       "timings_ms": {
-        "preprocess_ms": 5583.8,
-        "ocr_ms": 82318.5,
-        "rule_engine_ms": 15.1,
-        "total_ms": 87917.4
+        "preprocess_ms": 6646.5,
+        "ocr_ms": 38.9,
+        "rule_engine_ms": 1.8,
+        "total_ms": 6687.2
       },
       "product_accuracy_pct": 100.0,
       "matched_of_evaluated": "3/3",
@@ -696,17 +945,20 @@
         "product_name": {
           "expected": "SPRITE",
           "predicted": "SPRITE",
-          "matched": true
+          "matched": true,
+          "legacy_match": true
         },
         "net_quantity": {
           "expected": "250 ml",
           "predicted": "250 ml",
-          "matched": true
+          "matched": true,
+          "legacy_match": true
         },
         "mrp": {
           "expected": "INR 10.00",
           "predicted": "INR 10.00",
-          "matched": true
+          "matched": true,
+          "legacy_match": true
         }
       }
     },
@@ -720,33 +972,42 @@
         "backend/storage/inspections/NYV-20261218-2C1E1D/raw/IMG-C54AC48F_back.png"
       ],
       "retake_flagged_in_product": 0,
-      "mean_ocr_confidence": 81.08,
+      "mean_ocr_confidence": 83.03,
       "scripts_detected": [
         "latin"
       ],
       "timings_ms": {
-        "preprocess_ms": 2187.7,
-        "ocr_ms": 45545.6,
-        "rule_engine_ms": 1.2,
-        "total_ms": 47734.5
+        "preprocess_ms": 997.5,
+        "ocr_ms": 14.8,
+        "rule_engine_ms": 1.4,
+        "total_ms": 1013.7
       },
-      "product_accuracy_pct": 100.0,
-      "matched_of_evaluated": "3/3",
+      "product_accuracy_pct": 75.0,
+      "matched_of_evaluated": "3/4",
       "field_checks": {
         "product_name": {
           "expected": "DESI NUTRI MULTI MILLET KHICHDI",
-          "predicted": "DES! NUTRI MULTIMILLET KHICHDI MILLET GOODNESS,HOMESTYLE COMFORT READY TO",
-          "matched": true
+          "predicted": "DESI NUTRI MILLETS MULTI KHICHDI MILLET GOODNESS,HOMESTYLE COMFORT READY TO SOURCEOF COOK PROTEIN",
+          "matched": false,
+          "legacy_match": true
         },
         "net_quantity": {
           "expected": "450 g",
           "predicted": "450 g",
-          "matched": true
+          "matched": true,
+          "legacy_match": true
         },
         "consumer_care_phone": {
           "expected": "+91 9154803815",
           "predicted": "+919154803815",
-          "matched": true
+          "matched": true,
+          "legacy_match": true
+        },
+        "manufacturer_name": {
+          "expected": "DESINUTRI FOODS PRIVATE LIMITED",
+          "predicted": "DESINUTRI FOODS PRIVATE LIMITED",
+          "matched": true,
+          "legacy_match": true
         }
       }
     },
@@ -759,23 +1020,24 @@
         "backend/storage/inspections/NYV-20261218-F60D34/raw/IMG-5D9FCE97_front.jpg"
       ],
       "retake_flagged_in_product": 0,
-      "mean_ocr_confidence": 70.16,
+      "mean_ocr_confidence": 56.26,
       "scripts_detected": [
         "latin"
       ],
       "timings_ms": {
-        "preprocess_ms": 1396.3,
-        "ocr_ms": 23070.2,
-        "rule_engine_ms": 7.6,
-        "total_ms": 24474.1
+        "preprocess_ms": 1813.7,
+        "ocr_ms": 13.2,
+        "rule_engine_ms": 1.1,
+        "total_ms": 1828.0
       },
       "product_accuracy_pct": 0.0,
       "matched_of_evaluated": "0/1",
       "field_checks": {
         "product_name": {
           "expected": "LAYS ASIAN FIERY CHILLI",
-          "predicted": "LAYS HOT CHPSY",
-          "matched": false
+          "predicted": "AYS HOT ASIAN FIERYCHE",
+          "matched": false,
+          "legacy_match": false
         }
       }
     }

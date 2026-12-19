@@ -37,3 +37,4 @@ backend/storage/
 .env
 .env.*
 !.env.example
+backend/eval/r1_eval_checkpoint.jsonl

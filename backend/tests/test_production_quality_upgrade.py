@@ -478,3 +478,78 @@ def test_mrp_ocr_variants_and_generic_category_product_name_priority():
     assert "CEREGROW" in (cereal_decls["product_name"].normalized_value or "").upper()
     assert "MULTIGRAIN CEREAL" != (cereal_decls["product_name"].normalized_value or "").upper()
     assert variants_ocr.image_id and variants_img.image_id
+
+
+def test_vertical_statutory_pairs_stamped_typos_and_phone_normalization():
+    """Verify vertical column pairing, stamped date/USP typos, PACK suppression, and phone letter-to-digit fix."""
+    vert_ocr = _make_ocr(
+        "IMG-VERT",
+        PackageSide.BACK,
+        [
+            ("MRP.RS.incl", 80.6, [605, 686, 634, 789]),
+            ("NET WEIGHT:", 84.2, [686, 687, 715, 794]),
+            ("Marketed by: ITC Limited.", 92.5, [174, 770, 314, 792]),
+            ("75", 60.3, [598, 801, 617, 826]),
+            ("350g", 78.2, [683, 801, 712, 851]),
+        ],
+    )
+    vert_decls = consolidate_declarations_across_sides([vert_ocr], [_make_img("IMG-VERT", PackageSide.BACK)])
+    assert vert_decls["mrp"].normalized_value == "INR 75.00"
+    assert vert_decls["net_quantity"].normalized_value == "350 g"
+    assert vert_decls["manufacturer_name"].normalized_value.rstrip(".") == "ITC LIMITED"
+
+    dabur_stamp = _make_ocr(
+        "IMG-STMP",
+        PackageSide.BACK,
+        [
+            ("0812026(A6)", 75.6, [38, 1044, 103, 1239]),
+            ("(R6.0.75/9", 65.5, [99, 1043, 173, 1232]),
+            ("Ra75.00", 65.3, [142, 1045, 197, 1197]),
+            ("Batch No. Mio", 71.3, [319, 1187, 460, 1222]),
+            ("MRPRS", 81.8, [383, 1241, 453, 1265]),
+        ],
+    )
+    stamp_decls = consolidate_declarations_across_sides([dabur_stamp], [_make_img("IMG-STMP", PackageSide.BACK)])
+    assert stamp_decls["mrp"].normalized_value == "INR 75.00"
+    assert stamp_decls["unit_sale_price"].normalized_value == "INR 0.75 per g"
+    assert stamp_decls["mfg_pack_date"].normalized_value == "2026-08"
+
+    cc_ocr = _make_ocr(
+        "IMG-CC-FIX",
+        PackageSide.BACK,
+        [
+            ("CUSTOMER CARE Executive", 58.3, [100, 920, 460, 960]),
+            ("1800-121-I007", 45.0, [480, 920, 680, 960]),
+            ("Mariketed By: DESINUTRI FOOOS PRIMATE LIMITED", 86.0, [100, 480, 480, 505]),
+        ],
+    )
+    cc_decls = consolidate_declarations_across_sides([cc_ocr], [_make_img("IMG-CC-FIX", PackageSide.BACK)])
+    assert cc_decls["consumer_care"].meta.get("phone") == "1800-121-1007"
+    assert cc_decls["manufacturer_name"].normalized_value == "DESINUTRI FOODS PRIVATE LIMITED"
+
+    marie_ocr = _make_ocr(
+        "IMG-MARIE",
+        PackageSide.FRONT,
+        [
+            ("FAMILYPACK", 80.0, [108, 73, 677, 130]),
+            ("PACK", 75.5, [427, 56, 697, 144]),
+            ("marie", 79.3, [159, 298, 382, 351]),
+            ("GOLD", 69.5, [164, 354, 334, 400]),
+        ],
+    )
+    marie_decls = consolidate_declarations_across_sides([marie_ocr], [_make_img("IMG-MARIE", PackageSide.FRONT)])
+    assert marie_decls["product_name"].normalized_value == "MARIE GOLD"
+
+
+def test_bisleri_wide_customer_row(monkeypatch):
+    from pathlib import Path
+    from app.services import storage_service
+
+    photo = Path(__file__).resolve().parents[2] / "frontend/public/sample-batch/sample-04-bisleri/back.jpg"
+    monkeypatch.setattr(storage_service, "resolve_stored_path", lambda _: photo)
+    row = "SNAGCUSTOMERCAREXECOINECIO-2"
+    result = _make_ocr("R1-IMG-11", PackageSide.BACK, [(row, 56.94, [66, 903, 1704, 1169])])
+    result.lines[0].original_bbox = [66, 903, 1704, 1169]
+    fields = consolidate_declarations_across_sides([result], [_make_img("R1-IMG-11", PackageSide.BACK)])
+    assert fields["consumer_care"].meta["phone"] == "1800-121-1007"
+    assert result.lines[0].text == row

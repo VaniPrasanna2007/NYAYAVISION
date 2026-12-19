@@ -61,7 +61,7 @@ NON_PRODUCT_HEADER_RE = re.compile(
     r"(nutrition(?:al)?\s*info(?:rmation)?|nutrition\s*facts|ingredients|"
     r"allergen|serving\s*size|servings\s*per\s*pack|energy\s*\(?kcal|"
     r"macronutrients|storage\s*instructions|directions?\s*for\s*use|"
-    r"family\s*pack|super\s*saver|save\s*pack|ziplock|new\b|since\s*\d+|"
+    r"family\s*pack|super\s*saver|save\s*pack|ziplock|\bpack\b|new\b|since\s*\d+|"
     r"extra\b|dispose|litter|crush\s*the|recyclable|toll\s*free|"
     r"for\s*(?:any\s*)?questions|foranyquestions|commentsorcomplaints|complaints?|"
     r"customer\s*care|customercare|consumer\s*care|consumercare|pleasecall|writetous|cavities|"
@@ -191,6 +191,8 @@ def _space_legal_tokens(text: str) -> str:
         (r"(?i)\bMAILUSAT\b", "MAIL US AT "),
         (r"(?i)\bCONSUMERCARECELL\b", "CONSUMER CARE CELL"),
         (r"(?i)\bMFGMKT\b", "MFG MKT"),
+        (r"(?i)\bFOOOS\b", "FOODS"),
+        (r"(?i)\bPRIMATE\b(?=\s+LIMITED\b)", "PRIVATE"),
         (r"(?i)(?:-\s*|,\s*|\bHYDERABAD[\s\-]*)([S$])(\d{5})\b", r"- 5\2"),
         (r"(?i)(PVT\.?\s*LTD\.?|PRIVATE\s+LIMITED|INDIALTD)(?=[A-Za-z])", r"\1 "),
         (r"(?i)([A-Z]{3,}LTD\.?)(?=[A-Za-z])", r"\1 "),
@@ -337,6 +339,10 @@ def _normalize_date_value(raw: str) -> Optional[Tuple[str, Optional[str], bool]]
     if m_my:
         iso_ym = f"{int(m_my.group(2)):04d}-{int(m_my.group(1)):02d}"
         return iso_ym, iso_ym, False
+    m_my_slash1 = re.search(r"\b(0[1-9]|1[0-2])1(20[2-4]\d)(?=$|\D)", raw)
+    if m_my_slash1:
+        iso_ym = f"{int(m_my_slash1.group(2)):04d}-{int(m_my_slash1.group(1)):02d}"
+        return iso_ym, iso_ym, True
     m_ym = re.search(r"\b(20\d{2})\s*[/\-]\s*(0?[1-9]|1[0-2])\b", raw)
     if m_ym:
         iso_ym = f"{int(m_ym.group(1)):04d}-{int(m_ym.group(2)):02d}"
@@ -398,6 +404,13 @@ def _normalize_country(raw: str) -> Optional[str]:
 def _is_in_panel_band(anchor: OCRLineBlock, cand: OCRLineBlock, canvas_width: int, max_dy_up: int = 25, max_dy_down: int = 70) -> bool:
     ax1, ay1, ax2, ay2 = anchor.bbox
     cx1, cy1, cx2, cy2 = cand.bbox
+    # Column-aligned vertical statutory labels (e.g. rotated box 'NET WEIGHT:' above '350g', or 'MRP' above '75')
+    if (ay2 - ay1) > max(20, ax2 - ax1):
+        axc = 0.5 * (ax1 + ax2)
+        cxc = 0.5 * (cx1 + cx2)
+        x_overlap = min(ax2, cx2) - max(ax1, cx1)
+        if (x_overlap >= -12 or abs(axc - cxc) <= max(45, ax2 - ax1)) and -25 <= (cy1 - ay2) <= max_dy_down:
+            return True
     ayc = 0.5 * (ay1 + ay2)
     cyc = 0.5 * (cy1 + cy2)
     if cyc < ayc - max_dy_up or cyc > ayc + max_dy_down:
@@ -506,7 +519,7 @@ def _extract_candidates_from_image(
         )
         is_mkt_party = is_mfg_and_mkt or bool(
             re.search(
-                r"\b(mktd?\.?\s*by|mkd\.?\s*by|marketed\s*by|n[ik]t\s*[yb]?|m[kf]t\.?\s*by)\b|"
+                r"\b(mktd?\.?\s*by|mkd\.?\s*by|mar[il]?keted\s*by|n[ik]t\s*[yb]?|m[kf]t\.?\s*by)\b|"
                 r"(?:विपणनकर्ता|మార్కెటింగ్)",
                 txt,
                 re.I,
@@ -533,7 +546,7 @@ def _extract_candidates_from_image(
                 r"\bmfgmkt\.?\s*by",
                 r"manufactured\s*by", r"mfgd\.?\s*by", r"mfd\.?\s*by", r"mfg\.?\s*by",
                 r"manufacturer", r"regd\.?\s*off(?:ice)?",
-                r"mktd?\.?\s*by", r"mkd\.?\s*by", r"marketed\s*by", r"n[ik]t\s*(?:b?y)?", r"m[kf]t\.?\s*by",
+                r"mktd?\.?\s*by", r"mkd\.?\s*by", r"mar[il]?keted\s*by", r"n[ik]t\s*(?:b?y)?", r"m[kf]t\.?\s*by",
                 r"निर्माता", r"द्वारा\s*निर्मित", r"विपणनकर्ता", r"తయారీదారు", r"మార్కెటింగ్",
             ]
             # Join clean address lines after corporate header; stop cleanly at PIN OR non-address statutory/trademark boundary
@@ -715,7 +728,7 @@ def _extract_candidates_from_image(
             joined_nq = txt
             nq = _normalize_net_qty(txt)
             if not nq:
-                for cand_ln in lines[max(0, idx - 2): min(len(lines), idx + 4)]:
+                for cand_ln in lines[max(0, idx - 2): min(len(lines), idx + 8)]:
                     if cand_ln.line_id == line.line_id:
                         continue
                     if not _is_in_panel_band(line, cand_ln, canvas_w, max_dy_up=22, max_dy_down=36):
@@ -761,6 +774,7 @@ def _extract_candidates_from_image(
             or "रु" in txt
             or "రూ" in txt
             or bool(re.search(r"\bR[ae]?\s*[0-9]{1,5}(?:\.[0-9]{1,2})?\s*/\s*-", _normalize_regional_digits(txt)))
+            or bool(re.search(r"\bR[ae]\s*[0-9]{1,4}\.[0-9]{2}\b", _normalize_regional_digits(txt)))
             or bool(re.search(r"\b(?:rs\.?|inr)\s*[0-9]+", _normalize_regional_digits(txt), re.I))
             or bool(re.search(r"(?:^|[\s@:])[1-9]\d{0,4}(?:\.[0-9]{1,2})?\s*/\s*-(?:\s|$|[,.])", _normalize_regional_digits(txt)))
         )
@@ -768,7 +782,8 @@ def _extract_candidates_from_image(
             is_mrp_anchor or not re.search(r"(?:unit\s*sale\s*price|unitsaleprice|\bper\s*(?:g|kg|ml|l|unit|pc)\b|/\s*(?:g|kg|ml|l)\b)", txt, re.I)
         ):
             grp, joined = _collect_multiline_after_anchor(lines, idx, max_extra_lines=1, stop_on_pin=False, canvas_width=canvas_w)
-            mrp_res = _normalize_mrp(txt) or _normalize_mrp(joined)
+            allow_r5_line = bool(re.search(r"\bR[ae]\s*[0-9]{1,4}\.[0-9]{2}\b", txt))
+            mrp_res = _normalize_mrp(txt, allow_ocr_r5=allow_r5_line) or _normalize_mrp(joined)
             if not mrp_res and is_mrp_anchor:
                 for cand_ln in lines[max(0, idx - 5): min(len(lines), idx + 6)]:
                     if cand_ln.line_id == line.line_id:
@@ -779,6 +794,8 @@ def _extract_candidates_from_image(
                     if re.search(r"/\s*(?:g|kg|ml|l|pc|unit)\b|per\s*(?:g|kg|ml|l)\b", ctxt, re.I) and not re.search(r"(?:rs\.?|r5\.?|inr|₹)\s*\d+", ctxt, re.I):
                         continue
                     cand_mrp = _normalize_mrp(ctxt, allow_ocr_r5=True)
+                    if not cand_mrp and re.fullmatch(r"[1-9]\d{0,4}(?:\.\d{1,2})?", ctxt):
+                        cand_mrp = _normalize_mrp(f"MRP {ctxt}", allow_ocr_r5=True)
                     if cand_mrp:
                         mrp_res = cand_mrp
                         grp = [line, cand_ln]
@@ -809,6 +826,9 @@ def _extract_candidates_from_image(
             re.I,
         )
         m_usp = usp_pat.search(txt)
+        if not m_usp and re.search(r"\bR[s56]\.\s*[0-9]+\.[0-9]{2}\s*/\s*9\b", txt, re.I):
+            fixed_usp = re.sub(r"/\s*9\b", "/g", re.sub(r"\bR[s56]\.", "Rs.", txt, flags=re.I))
+            m_usp = usp_pat.search(fixed_usp)
         usp_grp = [line]
         usp_raw = txt
         if not m_usp and is_usp_anchor:
@@ -840,9 +860,10 @@ def _extract_candidates_from_image(
         # 9. Mfg / Pack Date (exclude party-by lines and exclude 'Best before ... from MFD')
         is_best_before_line = bool(re.search(r"\b(best\s*before|use\s*by|exp(?:iry)?)\b|\bfrom\s*(?:mfd|manufacture|packing|pkd)\b", txt, re.I))
         is_party_by_line = bool(re.search(r"\b(mfd|pkd|mfgd|manufactured|packed)\.?\s*by\b", txt, re.I))
+        is_batch_mfd_combo = bool(re.search(r"\bbatch\s*no\.?.*(?:mfd|mio|exp)", txt, re.I))
         if (
             not is_best_before_line
-            and re.search(r"\b(mfd|pkd|mfg\.?\s*date|date\s*of\s*mfg|manufactured\s*on|packed\s*on)\b", txt, re.I)
+            and (re.search(r"\b(mfd|pkd|mfg\.?\s*date|date\s*of\s*mfg|manufactured\s*on|packed\s*on)\b", txt, re.I) or is_batch_mfd_combo)
             and (not is_party_by_line or _normalize_date_value(txt) is not None)
         ):
             parsed_d = _normalize_date_value(txt)
@@ -866,6 +887,18 @@ def _extract_candidates_from_image(
                     parsed_d = nxt_p
                     grp = [line, lines[idx + 1]]
                     raw_d = f"{txt} {lines[idx + 1].text.strip()}"
+            if not parsed_d:
+                for cand_ln in lines:
+                    if cand_ln.line_id == line.line_id:
+                        continue
+                    ch, cw_c = cand_ln.bbox[3] - cand_ln.bbox[1], cand_ln.bbox[2] - cand_ln.bbox[0]
+                    if ch > 1.4 * max(1, cw_c) and abs(0.5 * (cand_ln.bbox[1] + cand_ln.bbox[3]) - 0.5 * (line.bbox[1] + line.bbox[3])) <= 220:
+                        nxt_p = _normalize_date_value(cand_ln.text.strip())
+                        if nxt_p:
+                            parsed_d = nxt_p
+                            grp = [line, cand_ln]
+                            raw_d = f"{txt} {cand_ln.text.strip()}"
+                            break
             if parsed_d:
                 d_norm, d_iso, is_uncertain_punct = parsed_d
                 if d_iso:
@@ -1047,7 +1080,8 @@ def _extract_candidates_from_image(
 
     # Front PDP fallback for Product Name ONLY when no explicit product declaration was extracted on this image
     if not has_explicit_product_on_image and front_fallback_lines:
-        focal = max(front_fallback_lines, key=lambda ln: (ln.bbox[3] - ln.bbox[1], ln.confidence))
+        clean_front_pool = [l for l in front_fallback_lines if l.confidence >= 40.0] or front_fallback_lines
+        focal = max(clean_front_pool, key=lambda ln: (ln.bbox[3] - ln.bbox[1], ln.confidence))
         focal_h = max(16, focal.bbox[3] - focal.bbox[1])
         focal_w = max(40, focal.bbox[2] - focal.bbox[0])
         focal_xc = 0.5 * (focal.bbox[0] + focal.bbox[2])
@@ -1058,7 +1092,7 @@ def _extract_candidates_from_image(
             changed = False
             stack_y1 = min(l.bbox[1] for l in headline_stack)
             stack_y2 = max(l.bbox[3] for l in headline_stack)
-            for cand_ln in front_fallback_lines:
+            for cand_ln in clean_front_pool:
                 if cand_ln in headline_stack:
                     continue
                 cx1, cy1, cx2, cy2 = cand_ln.bbox
@@ -1066,8 +1100,8 @@ def _extract_candidates_from_image(
                 cxc = 0.5 * (cx1 + cx2)
                 aligned_x = abs(cxc - focal_xc) <= max(165, int(focal_w * 0.48))
                 vert_near = (cy2 >= stack_y1 - max(60, int(focal_h * 0.7)) and cy1 <= stack_y2 + max(28, int(focal_h * 0.35)))
-                not_lower_callout = cy1 <= focal.bbox[3] + 15
-                is_large_or_modifier = ch >= int(focal_h * 0.42) or (len(cand_ln.text.strip()) <= 8 and cx1 >= focal_xc and cy1 >= stack_y1)
+                not_lower_callout = cy1 <= focal.bbox[3] + max(45, int(focal_h * 0.65))
+                is_large_or_modifier = ch >= int(focal_h * 0.35) or (len(cand_ln.text.strip()) <= 8 and cx1 >= focal_xc and cy1 >= stack_y1)
                 if aligned_x and vert_near and not_lower_callout and is_large_or_modifier:
                     headline_stack.append(cand_ln)
                     changed = True
@@ -1175,6 +1209,11 @@ def _extract_candidates_from_image(
         joined_cc = " ".join(l.text.strip() for l in clean_cc_lines)
         cleaned_cc = re.sub(r"(?i)\bmob\s*[:.\-]?\s*-91(\d{5})(\d{5})", r"Mob: +91 \1 \2", joined_cc)
         cleaned_cc = re.sub(r"(?i)\bmob\s*[:.\-]?\s*\+?91(\d{5})(\d{5})", r"Mob: +91 \1 \2", cleaned_cc)
+        cleaned_cc = re.sub(
+            r"\b(1[8O]00[\s\-]?[0-9IlOo|]{2,4}(?:[\s\-]?[0-9IlOo|]{3,6})?)\b",
+            lambda mp: mp.group(1).translate(str.maketrans("Il|O", "1110")),
+            cleaned_cc,
+        )
         val_cc = _clean_after_colon(cleaned_cc, [
             r"for\s*complaints?[.,\s]*feedback\s*and\s*queries\s*contact\s*:?",
             r"consumer\s*care(?:\s*(?:cell|details))?",
@@ -1406,6 +1445,46 @@ def infer_product_context_from_ocr(
     return updated, cat_meta
 
 
+def _retry_contact_number(result: ImageOCRResult, record: ScanImageRecord) -> ImageOCRResult:
+    """Re-read compressed digits at the end of a wide contact row, preserving raw OCR."""
+    if result.applied_rotation_deg or re.search(r"1800[\d -]{6,}", result.raw_full_text):
+        return result
+    for index, line in enumerate(result.lines):
+        if not line.original_bbox or not re.search(r"(?:customer|consumer)\s*care", line.text, re.I):
+            continue
+        x, y, right, bottom = line.original_bbox
+        if bottom - y < 40 or right - x < 4 * (bottom - y) or re.search(r"\d{5}", line.text):
+            continue
+        from fastapi import HTTPException
+        import cv2
+        import numpy as np
+        from app.services.storage_service import resolve_stored_path
+        from app.services.ocr_service import _run_rapid_paddle_ocr
+
+        try:
+            raw = resolve_stored_path(record.raw_rel_path).read_bytes()
+            frame = cv2.imdecode(np.frombuffer(raw, np.uint8), cv2.IMREAD_COLOR)
+            if frame is None:
+                return result
+            strip = frame[max(y, 0):bottom, max(0, x + int(.70 * (right - x))):right]
+            if not strip.size:
+                return result
+            widened = cv2.resize(strip, None, fx=1.65, fy=1)
+            _, rows, _, _ = _run_rapid_paddle_ocr(widened, result.image_id, result.side, use_cls=False)
+        except (HTTPException, OSError, RuntimeError, cv2.error):
+            return result
+        hits = [r for r in rows if re.fullmatch(r"1800[ -]?\d{2,3}[ -]?\d{4}", r.text.strip())]
+        if len(hits) == 1:
+            lines = list(result.lines)
+            lines[index] = line.model_copy(update={
+                "text": f"{line.text} {hits[0].text}",
+                "confidence": min(line.confidence, hits[0].confidence),
+            })
+            return result.model_copy(update={"lines": lines})
+        break
+    return result
+
+
 def consolidate_declarations_across_sides(
     per_image_ocr: List[ImageOCRResult],
     image_records: List[ScanImageRecord],
@@ -1418,7 +1497,10 @@ def consolidate_declarations_across_sides(
     merged_candidates: Dict[str, List[DeclarationOccurrence]] = {k: [] for k, _ in FIELD_CATALOG}
     merged_meta: Dict[str, Dict[str, str]] = {}
 
+    records = {r.image_id: r for r in image_records}
     for ocr_res in per_image_ocr:
+        if ocr_res.image_id in records:
+            ocr_res = _retry_contact_number(ocr_res, records[ocr_res.image_id])
         cands, meta = _extract_candidates_from_image(ocr_res)
         for k, occ_list in cands.items():
             merged_candidates[k].extend(occ_list)

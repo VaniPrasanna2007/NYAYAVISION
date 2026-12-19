@@ -780,6 +780,185 @@ def _rescue_statutory_panel_crops(
     return rescued, replaced_ids
 
 
+def _map_crop_lines(
+    crop_lines: List[OCRLineBlock],
+    x0: int,
+    y0: int,
+    zoom: float,
+    bw: int,
+    bh: int,
+    image_id: str,
+    side: PackageSide,
+    id_prefix: str,
+) -> List[OCRLineBlock]:
+    """Map crop-local OCR boxes back into full rotated-image coordinates."""
+    mapped: List[OCRLineBlock] = []
+    for idx, cl in enumerate(crop_lines, start=1):
+        txt = cl.text.strip()
+        if len(txt) < 2:
+            continue
+        bx = [
+            max(0, min(bw - 1, x0 + int(round(cl.bbox[0] / zoom)))),
+            max(0, min(bh - 1, y0 + int(round(cl.bbox[1] / zoom)))),
+            max(1, min(bw, x0 + int(round(cl.bbox[2] / zoom)))),
+            max(1, min(bh, y0 + int(round(cl.bbox[3] / zoom)))),
+        ]
+        m_words = [
+            OCRWordBox(
+                text=w.text,
+                confidence=w.confidence,
+                bbox=[
+                    max(0, min(bw - 1, x0 + int(round(w.bbox[0] / zoom)))),
+                    max(0, min(bh - 1, y0 + int(round(w.bbox[1] / zoom)))),
+                    max(1, min(bw, x0 + int(round(w.bbox[2] / zoom)))),
+                    max(1, min(bh, y0 + int(round(w.bbox[3] / zoom)))),
+                ],
+            )
+            for w in cl.words
+        ]
+        mapped.append(
+            OCRLineBlock(
+                line_id=f"{image_id}-{id_prefix}{idx:03d}",
+                image_id=image_id,
+                side=side,
+                text=txt,
+                confidence=cl.confidence,
+                bbox=bx,
+                words=m_words,
+            )
+        )
+    return mapped
+
+
+def _rescue_dark_front_headline(
+    src_img: np.ndarray,
+    existing_lines: List[OCRLineBlock],
+    image_id: str,
+    side: PackageSide,
+) -> Tuple[List[OCRLineBlock], set[str]]:
+    """
+    Recover white/light stylized display typography on dark-colored FRONT panels
+    (e.g. curved red/maroon snack pouches) using polarity inversion and targeted EasyOCR.
+    """
+    import re
+    if side != PackageSide.FRONT or not existing_lines:
+        return [], set()
+    bh, bw = src_img.shape[:2]
+    if bh < 240 or bw < 240:
+        return [], set()
+
+    prominent = [ln for ln in existing_lines if (ln.bbox[3] - ln.bbox[1]) >= max(20, int(bh * 0.015))]
+    if not prominent:
+        return [], set()
+    weak_prominent = [
+        ln for ln in prominent
+        if ln.confidence < 77.0 or bool(re.search(r"[A-Za-z]{10,}", ln.text))
+    ]
+    if not weak_prominent:
+        return [], set()
+
+    x0 = max(0, min(ln.bbox[0] for ln in prominent) - 60)
+    y0 = max(0, min(ln.bbox[1] for ln in prominent) - 45)
+    x1 = min(bw, max(ln.bbox[2] for ln in prominent) + 60)
+    y1 = min(bh, max(ln.bbox[3] for ln in prominent) + 45)
+    crop = src_img[y0:y1, x0:x1]
+    if crop.shape[0] < 40 or crop.shape[1] < 80:
+        return [], set()
+
+    gray = cv2.cvtColor(crop, cv2.COLOR_BGR2GRAY)
+    med = float(np.median(gray))
+    rescued: List[OCRLineBlock] = []
+    replaced_ids: set[str] = set()
+
+    if med < 145.0:
+        inv = cv2.cvtColor(255 - gray, cv2.COLOR_GRAY2BGR)
+        _, _, r_lines, _, _ = _run_ocr_engine(inv, image_id, side, box_thresh=0.28, unclip_ratio=1.85, use_cls=False)
+        rescued.extend(_map_crop_lines(r_lines, x0, y0, 1.0, bw, bh, image_id, side, "FINV"))
+
+    need_easy = any(ln.confidence < 76.5 for ln in weak_prominent)
+    if need_easy and detect_ocr_engine_capabilities().get("easyocr_installed"):
+        try:
+            _, e_lines, _, _ = _run_easyocr_multilingual(crop, ("en",), image_id, side)
+            mapped_e = _map_crop_lines(e_lines, x0, y0, 1.0, bw, bh, image_id, side, "FEZY")
+            for me in mapped_e:
+                if not any(_box_overlap_ratio(me.bbox, rl.bbox) >= 0.6 and rl.text.lower() == me.text.lower() for rl in rescued):
+                    rescued.append(me)
+        except Exception:
+            pass
+
+    if rescued:
+        for wl in weak_prominent:
+            for nl in rescued:
+                ov = _box_overlap_ratio(wl.bbox, nl.bbox)
+                y_ov = min(wl.bbox[3], nl.bbox[3]) - max(wl.bbox[1], nl.bbox[1])
+                if ov >= 0.25 or (y_ov >= min(14, wl.bbox[3] - wl.bbox[1]) * 0.45 and len(nl.text) >= 4):
+                    replaced_ids.add(wl.line_id)
+                    break
+    return rescued, replaced_ids
+
+
+def _rescue_consumer_care_panel(
+    src_img: np.ndarray,
+    existing_lines: List[OCRLineBlock],
+    image_id: str,
+    side: PackageSide,
+) -> Tuple[List[OCRLineBlock], set[str]]:
+    """
+    Recover phone numbers in dark/reverse-polarity Consumer Care bands when cue text was found
+    without digits (e.g. white-on-teal/maroon customer care blocks).
+    """
+    import re
+    if side not in (PackageSide.BACK, PackageSide.SIDE) or not existing_lines:
+        return [], set()
+    bh, bw = src_img.shape[:2]
+    if bh < 300 or bw < 300:
+        return [], set()
+
+    cc_cues = [
+        ln for ln in existing_lines
+        if re.search(r"(?:consumer\s*care|customer\s*care|customercare|toll\s*free|wecare|complaints|feedback)", ln.text, re.I)
+    ]
+    if not cc_cues:
+        return [], set()
+
+    cc_cues.sort(key=lambda ln: ln.bbox[1])
+    target = cc_cues[0]
+    y0 = max(0, target.bbox[1] - 60)
+    y1 = min(bh, target.bbox[3] + max(110, int(bh * 0.14)))
+    x0 = max(0, target.bbox[0] - 40)
+    x1 = min(bw, max(target.bbox[2] + 40, int(bw * 0.96)))
+    crop = src_img[y0:y1, x0:x1]
+    if crop.shape[0] < 40 or crop.shape[1] < 100:
+        return [], set()
+
+    gray = cv2.cvtColor(crop, cv2.COLOR_BGR2GRAY)
+    med = float(np.median(gray))
+    inv_bgr = cv2.cvtColor(255 - gray, cv2.COLOR_GRAY2BGR) if med < 155.0 else crop
+    _, _, r_lines, _, _ = _run_ocr_engine(inv_bgr, image_id, side, box_thresh=0.28, unclip_ratio=1.85, use_cls=False)
+    rescued = _map_crop_lines(r_lines, x0, y0, 1.0, bw, bh, image_id, side, "CCINV")
+
+    phone_digit_re = re.compile(
+        r"\b(?:1[8O]00[\s\-]?[0-9IlOo]{2,4}[\s\-]?[0-9IlOo]{4}|1[8O]00[0-9IlOo]{6,7}|(?:\+?91[\s\-]?)?[6-9]\d{4}[\s\-]?\d{5})\b"
+    )
+    joined_cc = "\n".join(l.text for l in rescued)
+    if not phone_digit_re.search(joined_cc) and detect_ocr_engine_capabilities().get("easyocr_installed"):
+        try:
+            _, e_lines, _, _ = _run_easyocr_multilingual(inv_bgr, ("en",), image_id, side)
+            mapped_e = _map_crop_lines(e_lines, x0, y0, 1.0, bw, bh, image_id, side, "CCEZ")
+            full_cc_added = [me for me in mapped_e if phone_digit_re.search(me.text)]
+            if full_cc_added:
+                rescued = [
+                    rl for rl in rescued
+                    if not re.search(r"1[8O]00[\s\-]?[0-9IlOo]{2,4}[\s\-]?[0-9IlOo]{1,3}\b", rl.text)
+                ]
+            for me in mapped_e:
+                if phone_digit_re.search(me.text) or "customer" in me.text.lower() or "care" in me.text.lower():
+                    rescued.append(me)
+        except Exception:
+            pass
+    return rescued, set()
+
+
 def _rescue_small_print_bands(
     best_img: np.ndarray,
     existing_lines: List[OCRLineBlock],
@@ -956,11 +1135,22 @@ def _merge_rescued_lines(
     for nl in new_lines:
         nl_txt = nl.text.strip()
         overlaps = [(_box_iou(nl.bbox, ex.bbox), _box_overlap_ratio(nl.bbox, ex.bbox), ex) for ex in merged]
-        # Only treat two boxes as duplicates when true IoU >= 0.35 or high containment (skip subtoken fraction lines like '0.79/G')
+        nl_has_phone = bool(
+            re.search(
+                r"\b(?:1[8O]00[\s\-]?[0-9IlOo]{2,4}[\s\-]?[0-9IlOo]{4}|1[8O]00[0-9IlOo]{6,7}|(?:\+?91[\s\-]?)?[6-9]\d{4}[\s\-]?\d{5})\b",
+                nl_txt,
+            )
+        )
+        # Only treat two boxes as duplicates when true IoU >= 0.35 or high containment (skip subtoken fractions & split phone tokens)
         dup_cands = [
             (iou, ov, ex)
             for iou, ov, ex in overlaps
-            if iou >= 0.35 or (ov >= 0.72 and not ("/" in nl_txt and "/" not in ex.text))
+            if iou >= 0.35
+            or (
+                ov >= 0.72
+                and not ("/" in nl_txt and "/" not in ex.text)
+                and not (nl_has_phone and not re.search(r"1800[\s\-]?\d{3}[\s\-]?\d{4}|\b[6-9]\d{9}\b", ex.text))
+            )
         ]
         if dup_cands:
             _, _, max_ex = max(dup_cands, key=lambda t: (t[0], t[1]))
@@ -1241,6 +1431,25 @@ def extract_ocr_stage_b_refine(
                 lines = _merge_rescued_lines(lines, t_lines, set())
                 retry_variants_used.append("front_badge_green_clahe")
 
+        front_src = best_img
+        if image_rec.cropped_rel_path:
+            try:
+                cp = storage_service.resolve_stored_path(image_rec.cropped_rel_path)
+                cb = cv2.imread(str(cp)) if cp.exists() else None
+                if cb is not None and cb.shape[:2] == bgr.shape[:2]:
+                    front_src = (
+                        cv2.rotate(cb, cv2.ROTATE_90_CLOCKWISE)
+                        if best_rot == 90
+                        else (cv2.rotate(cb, cv2.ROTATE_180) if best_rot == 180 else (cv2.rotate(cb, cv2.ROTATE_90_COUNTERCLOCKWISE) if best_rot == 270 else cb))
+                    )
+            except Exception:
+                front_src = best_img
+        fh_lines, fh_replaced = _rescue_dark_front_headline(front_src, lines, image_rec.image_id, image_rec.side)
+        if fh_lines:
+            lines = _merge_rescued_lines(lines, fh_lines, fh_replaced)
+            raw_text = "\n".join(ln.text for ln in lines)
+            retry_variants_used.append("front_dark_headline_rescue")
+
     # 3. Selective orthogonal (90° only unless vertical-heavy) & ROI/band rescue ONLY on BACK/SIDE when fields missing
     if image_rec.side in (PackageSide.BACK, PackageSide.SIDE):
         vertical_boxes = sum(1 for ln in lines if (ln.bbox[3] - ln.bbox[1]) > 1.3 * max(1, ln.bbox[2] - ln.bbox[0]))
@@ -1302,6 +1511,14 @@ def extract_ocr_stage_b_refine(
         if panel_lines:
             lines = _merge_rescued_lines(lines, panel_lines, panel_replaced)
             raw_text = "\n".join(ln.text for ln in lines)
+
+        if _has_consumer_care_cue(raw_text) and not _has_consumer_care_phone(raw_text):
+            cc_src = unenhanced_bgr if unenhanced_bgr is not None and unenhanced_bgr.shape[:2] == best_img.shape[:2] else best_img
+            cc_lines, cc_rep = _rescue_consumer_care_panel(cc_src, lines, image_rec.image_id, image_rec.side)
+            if cc_lines:
+                lines = _merge_rescued_lines(lines, cc_lines, cc_rep)
+                raw_text = "\n".join(ln.text for ln in lines)
+                retry_variants_used.append("consumer_care_polarity_rescue")
 
         # Targeted top/bottom band rescue ONLY if party/PIN, consumer care/phone, or statutory values are still incomplete
         if (

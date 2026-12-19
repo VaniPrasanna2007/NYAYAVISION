@@ -21,7 +21,7 @@ if str(BACKEND_ROOT) not in sys.path:
 
 from app.core.config import settings
 from app.schemas.inspection import PackageSide, ScanImageRecord
-from app.services.declaration_service import consolidate_declarations_across_sides
+from app.services.declaration_service import _normalize_date_value, consolidate_declarations_across_sides
 from app.services.evidence_service import _evaluate_single_rule
 from app.services.ocr_service import (
     detect_ocr_engine_capabilities,
@@ -38,18 +38,51 @@ def _norm_cmp(val: str) -> str:
 
 
 def _match_field(field_key: str, expected: str, predicted: str) -> bool:
+    """Strict comparison preserves units, decimals, complete numbers and name tokens."""
+    if not expected or not predicted:
+        return False
+    if field_key == "consumer_care_phone":
+        return re.sub(r"\D", "", expected) == re.sub(r"\D", "", predicted)
+    if field_key == "mfg_pack_date":
+        def canonical(text):
+            if re.fullmatch(r"\d{4}-\d{2}(?:-\d{2})?", text):
+                return text
+            parsed = _normalize_date_value(text)
+            return parsed[1] if parsed and parsed[1] else text
+        return canonical(expected) == canonical(predicted)
+    if field_key in ("product_name", "manufacturer_name"):
+        return sorted(re.findall(r"\w+", expected.casefold())) == sorted(re.findall(r"\w+", predicted.casefold()))
+    return re.sub(r"\s+", "", expected.casefold()) == re.sub(r"\s+", "", predicted.casefold())
+
+
+def _legacy_match(field_key: str, expected: str, predicted: str) -> bool:
     if not expected:
         return True
     if not predicted:
+        return False
+    if field_key == "consumer_care_phone":
+        d_exp = re.sub(r"\D", "", expected)
+        d_pred = re.sub(r"\D", "", predicted)
+        if not d_exp or not d_pred:
+            return False
+        if d_exp == d_pred:
+            return True
+        if len(d_exp) >= 10 and len(d_pred) >= 10 and d_exp[-10:] == d_pred[-10:]:
+            return True
         return False
     exp_n = _norm_cmp(expected)
     pred_n = _norm_cmp(predicted)
     if exp_n and (exp_n in pred_n or pred_n in exp_n):
         return True
-    if field_key in ("mrp", "net_quantity", "unit_sale_price", "consumer_care_phone"):
+    if field_key in ("mrp", "net_quantity", "unit_sale_price"):
         exp_nums = re.findall(r"\d+(?:\.\d+)?", expected)
         pred_nums = re.findall(r"\d+(?:\.\d+)?", predicted)
         return bool(exp_nums and pred_nums and exp_nums[0] == pred_nums[0])
+    if field_key == "mfg_pack_date":
+        d_exp = _normalize_date_value(expected)
+        d_pred = _normalize_date_value(predicted)
+        if d_exp and d_pred and d_exp[1] and d_pred[1]:
+            return d_exp[1] == d_pred[1]
     return fuzz.token_set_ratio(expected.lower(), predicted.lower()) >= 75
 
 
@@ -122,8 +155,23 @@ def main() -> int:
     manifest_bytes = manifest_path.read_bytes()
     manifest_sha = hashlib.sha256(manifest_bytes).hexdigest()[:16]
     pipeline_ver = get_pipeline_cache_version()
-    run_sig = f"{manifest_sha}|{pipeline_ver}"
+    from importlib.metadata import version
+    extractor = BACKEND_ROOT / "app/services/declaration_service.py"
+    dependencies = {name: version(name) for name in ("rapidocr-onnxruntime", "onnxruntime", "easyocr", "rapidfuzz")}
+    digest = hashlib.sha256(extractor.read_bytes() + Path(__file__).read_bytes())
+    digest.update(json.dumps(dependencies, sort_keys=True).encode())
+    run_sig = f"{manifest_sha}|{pipeline_ver}|{digest.hexdigest()}"
     manifest = json.loads(manifest_bytes.decode("utf-8"))
+    verified = set()
+    for product in manifest["products"]:
+        for image in product["images"]:
+            source = (REPO_ROOT / image["rel_path"]).resolve()
+            if not source.is_relative_to(REPO_ROOT) or not source.is_file():
+                raise ValueError(f"Missing benchmark original {image['image_id']}")
+            sha = hashlib.sha256(source.read_bytes()).hexdigest()
+            if sha != image["sha256"] or sha in verified:
+                raise ValueError(f"Changed or duplicate original {image['image_id']}")
+            verified.add(sha)
     mvp_data = json.loads((settings.KNOWLEDGE_BASE_DIR / "mvp_rules_subset.json").read_text(encoding="utf-8"))
     rules = [{**r, "version": r.get("version", 1)} for r in mvp_data["rules"]]
 
@@ -248,7 +296,7 @@ def main() -> int:
                 pred_val = (d_obj.normalized_value or d_obj.extracted_value or "") if d_obj else ""
 
             matched = _match_field(fk, str(expected_val), str(pred_val))
-            field_checks[fk] = {"expected": expected_val, "predicted": pred_val or None, "matched": matched}
+            field_checks[fk] = {"expected": expected_val, "predicted": pred_val or None, "matched": matched, "legacy_match": _legacy_match(fk, str(expected_val), str(pred_val))}
 
         matched_prod = sum(1 for fc in field_checks.values() if fc["matched"])
         eval_prod = len(field_checks)
@@ -327,10 +375,15 @@ def main() -> int:
 
     report = {
         "pipeline_cache_version": pipeline_ver,
+        "run_signature": run_sig,
+        "dependencies": dependencies,
+        "legacy_matches": sum(fc["legacy_match"] for p in product_results for fc in p["field_checks"].values()),
+        "independent_50_photo_accuracy": "BLOCKED" if all_images_evaluated < 50 else "NOT VERIFIED",
+        "physical_language_accuracy": {lang: "NOT VERIFIED" for lang in ("English", "Hindi", "Telugu")},
         "dataset_target_photos": manifest.get("target_genuine_photos", 50),
         "available_genuine_photos": all_images_evaluated,
         "missing_genuine_photos": max(0, manifest.get("target_genuine_photos", 50) - all_images_evaluated),
-        "fifty_photo_benchmark_status": "BLOCKED BY MISSING DATA (fewer than 50 genuine annotated product photos locally)" if all_images_evaluated < 50 else "COMPLETE",
+        "fifty_photo_benchmark_status": "BLOCKED" if all_images_evaluated < 50 else "NOT VERIFIED",
         "products_evaluated": len(product_results),
         "total_annotated_checks": total_evals,
         "correct_extractions": total_hits,
