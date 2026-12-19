@@ -296,6 +296,34 @@ def test_nyaya_sahayak_preferences_rag_multilingual_images_tts_and_isolation():
             assert r_tbl.status_code == 200, r_tbl.text
             assert "| Declaration |" in r_tbl.json()["latest_assistant_message"]["content"]
 
+            # Conversational Purchase Decision Advice (NO full OCR table dump; works across EN / TE / HI / Romanized)
+            for buy_msg, exp_lang, forbid_tbl in [
+                ("Should I purchase this product?", "en", True),
+                ("Ee packet konavacha?", "te", True),
+                ("ఈ ప్యాకెట్ కొనవచ్చా?", "te", True),
+                ("Kya yeh packet kharidna chahiye?", "hi", True),
+                ("क्या यह पैकेट खरीदना चाहिए?", "hi", True),
+            ]:
+                r_buy = client.post(
+                    f"/api/v1/sahayak/conversations/{img_chat_id}/messages",
+                    headers=vh,
+                    data={"message": buy_msg},
+                )
+                assert r_buy.status_code == 200, r_buy.text
+                buy_ans = r_buy.json()["latest_assistant_message"]
+                assert buy_ans["language"] == exp_lang
+                if forbid_tbl:
+                    assert "| Declaration |" not in buy_ans["content"]
+                # Must never claim physical product safety/genuineness certification from photo alone
+                low_buy = buy_ans["content"].lower()
+                assert (
+                    "cannot confirm physical" in low_buy
+                    or "భౌతిక" in buy_ans["content"]
+                    or "भौतिक" in buy_ans["content"]
+                    or "physical safety" in low_buy
+                    or "guarantee nahi deta" in low_buy
+                )
+
             # Protected image fetch succeeds for owner and fails for another user
             first_img_url = back_body["active_attachments"][0]["url"]
             assert client.get(first_img_url, headers=vh).status_code == 200

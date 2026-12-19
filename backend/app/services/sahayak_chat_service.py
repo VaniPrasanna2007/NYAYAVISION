@@ -48,7 +48,8 @@ _TENGLISH_WORDS = {
     "kuda", "kooda", "inka", "malli", "inkoka", "rendava", "modati", "moodava", "nalugava",
     "chudu", "chudandi", "chupinchu", "paina", "kindha", "dhara", "baruvu", "tayaru", "gaduvu",
     "vivaralu", "lopam", "lopaalu", "migilina", "pampandi", "maatrame", "matrame", "tenglish",
-    "telugu",
+    "telugu", "konavacha", "konalo", "konacha", "konadama", "manchidhena", "manchidha",
+    "dhanyavadalu",
 }
 
 _TENGLISH_STRONG = {
@@ -58,6 +59,7 @@ _TENGLISH_STRONG = {
     "gurinchi", "gurinci", "ardham", "tappu", "sariga", "sarigga", "meeru", "nenu", "naku",
     "naaku", "vadavachu", "ivvu", "ivvandi", "rendava", "modati", "moodava", "chupinchu",
     "dhara", "baruvu", "gaduvu", "vivaralu", "lopaalu", "pampandi", "tenglish",
+    "konavacha", "konalo", "konacha", "konadama", "manchidhena", "manchidha", "dhanyavadalu",
 }
 
 _HINGLISH_WORDS = {
@@ -68,6 +70,7 @@ _HINGLISH_WORDS = {
     "dukandar", "zyada", "paise", "chahiye", "hota", "hoti", "hote", "yeh", "woh",
     "ka", "ki", "ke", "ko", "aur", "kuch", "bhi", "sirf", "pehle", "dobara", "doosra",
     "dusra", "teesra", "iska", "uska", "kamiyan", "hinglish", "hindi",
+    "lena", "kharid", "kharidu", "khareed", "kharidna", "khareedna", "accha", "achha", "shukriya", "dhanyavaad",
 }
 
 _HINGLISH_STRONG = {
@@ -76,6 +79,7 @@ _HINGLISH_STRONG = {
     "galat", "nahi", "nhi", "ismein", "isme", "iske", "uske", "baare", "mein", "keemat",
     "wazan", "matra", "nirmata", "tarikh", "dukandar", "zyada", "paise", "chahiye", "hota",
     "hoti", "yeh", "woh", "dobara", "doosra", "dusra", "teesra", "kamiyan", "hinglish",
+    "lena", "kharidna", "khareedna", "kharidu", "khareedu", "accha", "achha", "shukriya",
 }
 
 # Preserve backward aliases in case tests or helpers reference them
@@ -121,23 +125,44 @@ _DOMAIN_POSITIVE_KEYWORDS = (
     "complaint", "helpline", "1915", "edaakhil", "product", "scan", "upload",
     "missing", "wrong", "mistake", "mistakes", "correct", "verify", "compliant", "compliance",
     "nutrit", "ingredient", "allergen", "veg",
+    "buy", "purchase", "worth", "safe to buy", "genuine", "authentic", "original", "quality",
+    "konavacha", "konalo", "konacha", "manchidhena", "lena chahiye", "kharid", "khareed",
     # Romanized Telugu / Hindi domain terms
     "dhara", "baruvu", "tappu", "galat", "keemat", "wazan", "matra", "nirmata", "pata", "tarikh", "dukandar",
     # Telugu domain terms
     "న్యాయ", "ప్యాకెట్", "ప్యాకేజీ", "లేబుల్", "ధర", "బరువు", "తయారీ", "గడువు",
     "నియమ", "చట్ట", "వినియోగదారు", "ఫిర్యాదు", "ఇన్‌స్పెక్టర్", "రివ్యూయర్", "నివేదిక",
-    "ఓసిఆర్", "తనిఖీ", "దుకాణ", "అదనపు", "వర్గాలు",
+    "ఓసిఆర్", "తనిఖీ", "దుకాణ", "అదనపు", "వర్గాలు", "కొనవచ్చా", "కొనాలా", "మంచిదేనా", "సురక్షిత",
     # Hindi domain terms
     "न्याय", "पैकेट", "लेबल", "कीमत", "दाम", "वजन", "मात्रा", "निर्माता", "तारीख",
     "नियम", "कानून", "उपभोक्ता", "शिकायत", "इंस्पेक्टर", "रिव्यूअर", "रिपोर्ट",
-    "ओसीआर", "जांच", "दुकानदार", "उत्पाद", "घोषणा", "श्रेणियां",
+    "ओसीआर", "जांच", "दुकानदार", "उत्पाद", "घोषणा", "श्रेणियां", "खरीद", "सुरक्षित",
 )
 
 _GREETING_RE = re.compile(
-    r"^\s*(hi|hello|hey|namaste|namaskaram|vanakkam|good\s+(?:morning|afternoon|evening)|"
-    r"హలో|నమస్కారం|నమస్తే|नमस्ते|हेलो)\s*[!.?]*\s*$",
+    r"^\s*(?:hi|hello|hey|namaste|namaskaram|vanakkam|good\s+(?:morning|afternoon|evening)|"
+    r"హలో|నమస్కారం|నమస్తే|नमस्ते|हेलो)(?:\s+(?:there|sahayak|nyaya\s+sahayak|sir|madam|ji|garu))?\s*[!.?]*\s*$",
     re.I,
 )
+
+_THANKS_RE = re.compile(
+    r"^\s*(?:thanks|thank\s+you(?:\s+(?:so\s+much|very\s+much|a\s+lot))?|thx|ok\s+thanks|got\s+it|"
+    r"dhanyavadalu|dhanyavaad|shukriya|సరే\s*ధన్యవాదాలు|ధన్యవాదాలు|धन्यवाद|शुक्रिया)\s*[!.?]*\s*$",
+    re.I,
+)
+
+_PURCHASE_ADVICE_RE = re.compile(
+    r"(?:\b(?:should\s+i\s+(?:buy|purchase)|worth\s+(?:buying|purchasing)|can\s+i\s+(?:buy|purchase|eat|use)|"
+    r"safe\s+to\s+(?:buy|eat|consume|use)|good\s+to\s+buy|is\s+it\s+(?:safe|good|genuine|original|authentic|recommended)|"
+    r"recommend(?:ed)?\s+(?:to\s+buy|buying)|purchase\s+advice|konavacha|konalo|konacha|konadama|manchidhena|manchidha|"
+    r"(?:lena|kharidna|khareedna)\s+chahiye|kharid[uo]|khareed[uo])\b|"
+    r"కొనవచ్చా|కొనాలా|మంచిదేనా|సురక్షితమా|తీసుకోవచ్చా|खरीदूं|खरीदना\s+चाहिए|लेना\s+चाहिए|अच्छा\s+है|सुरक्षित\s+है)",
+    re.I,
+)
+
+
+def _is_purchase_advice_question(text: str) -> bool:
+    return bool(_PURCHASE_ADVICE_RE.search(text or ""))
 
 
 def _lang_mode(lang: AssistantLanguage, script_mode: str = "native") -> str:
@@ -258,7 +283,7 @@ def _detect_message_lang_and_script(
     hi_hits = sum(1 for w in tokens if w in _HINGLISH_WORDS)
     hi_strong = sum(1 for w in tokens if w in _HINGLISH_STRONG)
 
-    # Disambiguate Romanized Telugu vs Romanized Hindi cleanly
+    # Disambiguate Romanized Telugu vs Romanized Hindi cleanly (also handles mixed-language questions)
     if (te_strong >= 1 or te_hits >= 2) and (te_hits + te_strong * 2 >= hi_hits + hi_strong * 2):
         return "te", "romanized"
     if hi_strong >= 1 or hi_hits >= 2:
@@ -323,7 +348,7 @@ def _is_domain_relevant(text: str, has_context: bool, has_images: bool) -> bool:
     low = (text or "").lower().strip()
     if not low:
         return True
-    if _GREETING_RE.match(low):
+    if _GREETING_RE.match(low) or _THANKS_RE.match(low) or _is_purchase_advice_question(low):
         return True
 
     has_domain_kw = any(kw in low for kw in _DOMAIN_POSITIVE_KEYWORDS)
@@ -410,13 +435,15 @@ def _is_product_analysis_question(text: str, has_images: bool) -> bool:
     if not has_images:
         return False
     low = (text or "").lower()
+    if _is_purchase_advice_question(low):
+        return True
     product_q = (
         "this product", "this package", "this packet", "this label", "uploaded", "photo", "image",
         "what is missing", "missing", "declaration correct", "is this", "wrong", "issue", "mistake",
         "mistakes", "explain this", "check this", "full check", "full label", "label check",
         "full table", "declaration table", "all declarations", "complete check", "all fields",
         "show full", "show table", "mrp", "net quantity", "manufacturer", "expiry",
-        "best before", "consumer care", "origin", "visible", "scan",
+        "best before", "consumer care", "origin", "visible", "scan", "generic name", "product name",
         "ee packet", "ee photo", "em mistakes", "tappu", "sariga", "evaru tayaru", "full table chupinchu",
         "is packet", "kya galat", "kya missing", "kya sahi", "dikha",
         "ఈ ప్యాకెట్", "ఈ ఫోటో", "లోపం", "ఏమి లేదు", "సరిగ్గా", "తప్పు", "పూర్తి తనిఖీ",
@@ -543,6 +570,180 @@ def _explain_point_conversationally(point_text: str, point_num: int, lang_mode: 
     return reply
 
 
+def _format_purchase_advice_reply(
+    analysis: Optional[SahayakProductAnalysisSummary],
+    language: AssistantLanguage,
+    script_mode: str,
+) -> str:
+    lang_mode = _lang_mode(language, script_mode)
+    if analysis is None:
+        return {
+            "en": (
+                "Before purchasing any packaged food item, you can do a quick label and package check:\n\n"
+                "1. **Check printed MRP (inclusive of all taxes)** — make sure it is not smudged, altered, or covered by a higher sticker.\n"
+                "2. **Verify Manufacturing / Packing & Best Before / Use By dates** — ensure the product is well within its shelf life and the date stamp is clear.\n"
+                "3. **Confirm Manufacturer / Packer name, address with PIN code, Net Quantity, and FSSAI details** — avoid packs missing traceable company details.\n"
+                "4. **Inspect the physical seal** — a damaged, bloated, or resealed pack should not be bought.\n\n"
+                "If you upload a **Front and Back photo** of a specific packet here, I can screen the printed declarations for you."
+            ),
+            "te": (
+                "ఏదైనా ప్యాకేజ్డ్ ఆహార ఉత్పత్తిని కొనుగోలు చేసే ముందు ఈ ముఖ్య అంశాలను తనిఖీ చేయండి:\n\n"
+                "1. **MRP (అన్ని పన్నులతో సహా)** స్పష్టంగా ఉందా, ధరను చెరిపేయడం లేదా మార్చడం జరగలేదా చూడండి.\n"
+                "2. **తయారీ తేదీ & Best Before / గడువు తేదీ** స్పష్టంగా ఉండి, గడువు లోపు ఉందని నిర్ధారించుకోండి.\n"
+                "3. **తయారీదారు పేరు, PIN కోడ్‌తో పూర్తి చిరునామా, Net Quantity మరియు FSSAI నంబర్** ఉన్నాయో చూడండి.\n"
+                "4. **ప్యాకెట్ సీల్ సరిగా ఉందా** (పగిలిపోవడం లేదా ఉబ్బడం లేకుండా) తనిఖీ చేయండి.\n\n"
+                "మీరు ఆ ప్యాకెట్ యొక్క **Front మరియు Back ఫోటోలను** ఇక్కడ అప్‌లోడ్ చేస్తే, ముద్రించిన వివరాలను నేను పరిశీలించి చెప్తాను."
+            ),
+            "hi": (
+                "कोई भी पैकेज्ड खाद्य उत्पाद खरीदने से पहले ये जरूरी बातें जांच लें:\n\n"
+                "1. **छपी हुई MRP (सभी करों सहित)** साफ होनी चाहिए और उस पर कोई छेड़छाड़ या अतिरिक्त स्टिकर नहीं होना चाहिए।\n"
+                "2. **निर्माण और Best Before / समाप्ति तारीख** स्पष्ट पढ़ें और सुनिश्चित करें कि पैकेट अवधि के भीतर है।\n"
+                "3. **निर्माता का नाम, PIN कोड सहित पूरा पता, Net Quantity और FSSAI लाइसेंस विवरण** स्पष्ट होने चाहिए।\n"
+                "4. **पैकेट की सील और हालत** जांचें — फूले हुए या खुली सील वाले पैकेट न खरीदें।\n\n"
+                "यदि आप उस पैकेट की **Front और Back फोटो** यहाँ अपलोड करें, तो मैं उस पर छपी घोषणाओं की जांच करके बता सकता हूँ।"
+            ),
+            "roman_te": (
+                "Edaina packaged food product konemundu ee check cheyyandi:\n\n"
+                "1. **MRP (incl. of all taxes)** clear ga unda, sticker overwrite cheyyaleda chudandi.\n"
+                "2. **Manufacturing & Best Before dates** expire avvaledu ani confirm chesukondi.\n"
+                "3. **Manufacturer name, PIN code tho full address, Net Quantity mariyu FSSAI details** kanipistunnayo chudandi.\n"
+                "4. **Seal & packet condition** intact ga undali.\n\n"
+                "Meeru aa packet yokka **Front & Back photos** upload chesthe, printed declarations screen chesi cheptanu."
+            ),
+            "roman_hi": (
+                "Koi bhi packaged food lene se pehle yeh zaroori points check karein:\n\n"
+                "1. **MRP (all taxes included)** saaf ho aur us par overwrite ya nakli sticker na ho.\n"
+                "2. **Mfg aur Best Before / Expiry date** saaf padhein ki product expired na ho.\n"
+                "3. **Manufacturer naam, PIN code ke saath address, Net Quantity aur FSSAI details** poore hon.\n"
+                "4. **Seal intact** honi chahiye.\n\n"
+                "Agar aap packet ki **Front aur Back photo** upload karein, toh main printed labels check karke bata sakta hoon."
+            ),
+        }[lang_mode]
+
+    localized_analysis = sahayak_vision_service.relocalize_analysis(analysis, language, script_mode)
+    sides_str = ", ".join(s.capitalize() for s in localized_analysis.uploaded_sides) or "Front"
+    prod_title = localized_analysis.product_name or {
+        "en": "this product",
+        "te": "ఈ ఉత్పత్తి",
+        "hi": "इस उत्पाद",
+        "roman_te": "ee product",
+        "roman_hi": "is product",
+    }[lang_mode]
+
+    detected = [f for f in localized_analysis.findings if f.detected_value]
+    issues = [f for f in localized_analysis.findings if f.status == "Potential Issue"]
+    unread = [
+        f
+        for f in localized_analysis.findings
+        if f.status in {"Not Detected", "Evidence Insufficient", "Unreadable"}
+    ]
+    detected_names = ", ".join(f"**{f.field_label}** (`{f.detected_value}`)" for f in detected[:4])
+    unread_names = ", ".join(f.field_label for f in unread[:4])
+    issue_names = ", ".join(f.field_label for f in issues[:3])
+    missing_back = "back" not in {s.lower() for s in localized_analysis.uploaded_sides}
+
+    if lang_mode == "te":
+        status_note = (
+            f"అప్‌లోడ్ చేసిన **{sides_str}** ఫోటోల ప్రకారం **{prod_title}** పై "
+            + (f"గుర్తించిన వివరాలు: {detected_names}. " if detected else "స్పష్టమైన వివరాలు తక్కువగా కనిపించాయి. ")
+            + (f"సంభావ్య లోపాలు కనిపించినవి: **{issue_names}**. " if issues else "")
+            + (f"ఇంకా స్పష్టంగా కనిపించనివి: {unread_names}. " if unread else "")
+        )
+        verdict = (
+            "ప్రస్తుతం కనిపిస్తున్న వివరాల ప్రకారం ప్రధాన అంశాలు బాగానే ఉన్నాయి; అయితే ప్యాకెట్ **Back ఫోటో** కూడా చూస్తే పూర్తి స్పష్టత వస్తుంది."
+            if (detected and not issues and missing_back)
+            else "ప్రస్తుత ఫోటోలలో స్పష్టమైన వివరాలు కనిపిస్తున్నాయి — కొనే ముందు ప్యాకెట్‌పై సీల్, Best Before తేదీ మరియు ముద్రించిన MRP ధరను కళ్ళతో సరిచూసుకోండి."
+            if (len(detected) >= 3 and not issues)
+            else "కొన్ని కీలక వివరాలు ఫోటోలో స్పష్టంగా లేవు లేదా లోపం సూచించబడింది — భౌతిక ప్యాకెట్‌పై వాటిని సరిచూసి సంతృప్తి చెందిన తర్వాతే కొనడం మంచిది."
+        )
+        return (
+            f"{status_note}\n\n{verdict}\n\n"
+            "• **కొనే ముందు తనిఖీ:** ప్యాకెట్ సీల్ చిరిగిపోకుండా ఉందా, గడువు తేదీ ముగియలేదా, మరియు దుకాణదారు MRP కంటే ఎక్కువ ధర అడగడం లేదని నిర్ధారించుకోండి.\n"
+            "_ముఖ్య గమనిక: ఫోటో OCR కేవలం ముద్రించిన లేబుల్ వివరాలను మాత్రమే పరిశీలిస్తుంది; ఇది ఉత్పత్తి భౌతిక నాణ్యత, తాజాదనం, ఆరోగ్య సురక్షితత లేదా అసలు నకిలీ నిర్ధారణను ఇవ్వదు._"
+        )
+    if lang_mode == "hi":
+        status_note = (
+            f"अपलोड की गई **{sides_str}** फोटो के अनुसार **{prod_title}** पर "
+            + (f"पढ़े गए विवरण: {detected_names}। " if detected else "स्पष्ट विवरण कम दिखे। ")
+            + (f"संभावित समस्या वाले बिंदु: **{issue_names}**। " if issues else "")
+            + (f"अभी अस्पष्ट/न दिखे बिंदु: {unread_names}। " if unread else "")
+        )
+        verdict = (
+            "दिख रही जानकारी प्रारंभिक रूप से ठीक लगती है, लेकिन पूरी जांच के लिए पैकेट की **Back फोटो** भी देखना बेहतर रहेगा।"
+            if (detected and not issues and missing_back)
+            else "दिखने वाले मुख्य विवरण स्पष्ट पाए गए हैं — खरीदने से पहले पैकेट की सील, समाप्ति तारीख और MRP से अधिक कीमत न लिए जाने की जांच जरूर करें।"
+            if (len(detected) >= 3 and not issues)
+            else "कुछ जरूरी घोषणाएं तस्वीर में स्पष्ट नहीं दिखीं या संभावित कमी मिली है — असली पैकेट पर इन्हें जांचकर संतुष्ट होने पर ही खरीदें।"
+        )
+        return (
+            f"{status_note}\n\n{verdict}\n\n"
+            "• **खरीदने से पहले जांचें:** पैकेट की सील सही हो, तारीख समाप्त न हुई हो और बिल MRP से अधिक न हो।\n"
+            "_महत्वपूर्ण सूचना: फोटो OCR केवल पैकेट पर छपे लेबल की प्रारंभिक जांच करता है; यह उत्पाद की भौतिक गुणवत्ता, शुद्धता, स्वास्थ्य सुरक्षा या असली होने की पुष्टि नहीं कर सकता।_"
+        )
+    if lang_mode == "roman_te":
+        status_note = (
+            f"Upload chesina **{sides_str}** photo(s) lo **{prod_title}** gurinchi "
+            + (f"kanipinchina details: {detected_names}. " if detected else "clear text takkuva ga undi. ")
+            + (f"Potential issues: **{issue_names}**. " if issues else "")
+            + (f"Kanipinchani / unread items: {unread_names}. " if unread else "")
+        )
+        verdict = (
+            "Visible details ippativaraku okay ga unnayi kaani Back side photo kuda upload chesthe migilina declarations confirm avtayi."
+            if (detected and not issues and missing_back)
+            else "Main visible declarations clear ga unnayi — kone mundu physical seal, Best Before date expire avvaledu ani, mariyu printed MRP kana ekkuva charge cheyyatledu ani verify cheyyandi."
+            if (len(detected) >= 3 and not issues)
+            else "Konni mandatory declarations clear ga kanipinchaledu leda issue undi — physical packet paina avi clear ga unnapude konadam manchidi."
+        )
+        return (
+            f"{status_note}\n\n{verdict}\n\n"
+            "_Note: Photo OCR kevalam printed label details maatrame check chestundi; idi physical safety, quality, freshness leda original/fake certify cheyyadu._"
+        )
+    if lang_mode == "roman_hi":
+        status_note = (
+            f"Upload ki gayi **{sides_str}** photo(s) mein **{prod_title}** ke liye "
+            + (f"mili details: {detected_names}. " if detected else "saaf text kam dikha. ")
+            + (f"Potential issues: **{issue_names}**. " if issues else "")
+            + (f"Abhi saaf na dikhe points: {unread_names}. " if unread else "")
+        )
+        verdict = (
+            "Abhi dikhi jaankari theek lag rahi hai, lekin poori tasalli ke liye Back side ki photo bhi dekhna accha rahega."
+            if (detected and not issues and missing_back)
+            else "Zaroori visible declarations saaf mili hain — lene se pehle seal intact hona, expiry date, aur MRP se zyada price na hona zaroor check karein."
+            if (len(detected) >= 3 and not issues)
+            else "Kuch zaroori details photo mein clear nahi dikhin ya issue mila hai — asli packet par unhe dekh kar hi kharidein."
+        )
+        return (
+            f"{status_note}\n\n{verdict}\n\n"
+            "_Note: Photo OCR sirf chhape hue label ki prarambhik jaanch karta hai; yeh product ki quality, freshness, health safety ya asli/nakli hone ki guarantee nahi deta._"
+        )
+
+    status_note = (
+        f"Based on the uploaded **{sides_str}** photo(s) for **{prod_title}**:\n"
+        + (f"- **Detected:** {detected_names}\n" if detected else "- Few clear printed declarations were readable from this photo.\n")
+        + (f"- **Flagged issues:** {issue_names}\n" if issues else "")
+        + (f"- **Not readable / not yet visible:** {unread_names}\n" if unread else "")
+    )
+    if detected and not issues and missing_back:
+        verdict = (
+            "**Guidance:** The visible declarations look reasonable so far, though key details are typically printed on the **Back** panel. "
+            "Upload the **Back photo** for a closer check, or verify the back label directly on the packet before buying."
+        )
+    elif len(detected) >= 3 and not issues:
+        verdict = (
+            "**Guidance:** The visible package declarations on the uploaded photo(s) look reasonable from a label-transparency standpoint. "
+            "Before buying, check that the physical seal is intact, the Best Before / Expiry date is valid, any unread items above are clear on the pack, and the seller charges at or below printed MRP."
+        )
+    else:
+        verdict = (
+            "**Guidance:** Some key declarations are either unread in this photo or flagged for review. "
+            "Avoid buying blindly if MRP, Net Quantity, Dates, or Manufacturer details are missing or altered on the physical package — inspect the real packet carefully or pick a clearly labelled pack."
+        )
+    return (
+        f"{status_note}\n{verdict}\n\n"
+        "_Important: Image OCR checks visible packaging text as preliminary guidance only—it cannot confirm physical product safety, freshness, nutritional suitability, or authenticity from a photograph._"
+    )
+
+
 def _format_product_analysis_reply(
     analysis: SahayakProductAnalysisSummary,
     language: AssistantLanguage,
@@ -554,12 +755,15 @@ def _format_product_analysis_reply(
     lang_mode = _lang_mode(language, script_mode)
     low = (query_text or "").lower()
 
+    if _is_purchase_advice_question(query_text):
+        return _format_purchase_advice_reply(localized_analysis, language, script_mode)
+
     specific_field: Optional[str] = None
     if any(k in low for k in ("mrp", "price", "ధర", "dhara", "कीमत", "keemat")):
         specific_field = "mrp"
     elif any(k in low for k in ("quantity", "weight", "బరువు", "baruvu", "वजन", "मात्रा", "wazan")):
         specific_field = "net_quantity"
-    elif any(k in low for k in ("manufacturer", "address", "packer", "తయారీదారు", "evaru", "निर्माता", "nirmata", "Address")):
+    elif any(k in low for k in ("manufacturer", "address", "packer", "తయారీదారు", "evaru", "निर्माता", "nirmata")):
         specific_field = "manufacturer_details"
     elif any(k in low for k in ("date", "best before", "expiry", "తేదీ", "గడువు", "तारीख", "tarikh")):
         specific_field = "best_before_expiry"
@@ -567,6 +771,8 @@ def _format_product_analysis_reply(
         specific_field = "consumer_care"
     elif any(k in low for k in ("origin", "country", "దేశం", "देश")):
         specific_field = "country_of_origin"
+    elif any(k in low for k in ("product name", "generic name", "brand name", "ఉత్పత్తి పేరు", "उत्पाद का नाम")):
+        specific_field = "product_name"
 
     wants_full_table = any(
         k in low
@@ -1263,6 +1469,17 @@ async def _run_chat_turn_locked(
             ),
         }
         reply_text = greetings[lang_mode]
+    elif _THANKS_RE.match(raw_msg) and not uploads:
+        thanks_map = {
+            "en": "You're welcome! Let me know if you want to check another product photo or have any question about MRP, package declarations, or consumer rights.",
+            "te": "ధన్యవాదాలు! మీకు మరేదైనా ప్యాకెట్ ఫోటో లేదా MRP, లేబుల్ నియమాల గురించి సహాయం కావాలంటే అడగండి.",
+            "hi": "आपका स्वागत है! यदि आप किसी और पैकेट की फोटो जांचना चाहें या MRP और उपभोक्ता अधिकारों पर कोई सवाल पूछना चाहें, तो बताइए।",
+            "roman_te": "You're welcome! Inkoka product photo check cheyyalanna, MRP leda rules gurinchi adugalanna eppudaina adagandi.",
+            "roman_hi": "Aapka swagat hai! Agar kisi aur packet ki photo check karni ho ya MRP/rules ke baare mein poochna ho, toh zaroor poochein.",
+        }
+        reply_text = thanks_map[lang_mode]
+    elif _is_purchase_advice_question(raw_msg) and not uploads and analysis is None:
+        reply_text = _format_purchase_advice_reply(None, response_lang, script_mode)
     elif (req_pt_idx := _requested_point_index(raw_msg)) is not None and not uploads and any(
         m.get("role") == "assistant" and not m.get("is_out_of_domain") for m in existing_msgs
     ):
@@ -1346,6 +1563,13 @@ async def _run_chat_turn_locked(
 
     reply_text = _scrub_competition_refs(reply_text)
 
+    wants_card_summary = bool(
+        uploads
+        or any(
+            k in raw_msg.lower()
+            for k in ("full check", "full label", "full table", "all declarations", "complete check", "show table")
+        )
+    )
     assistant_msg = SahayakMessage(
         message_id=f"MSG-{uuid.uuid4().hex[:10].upper()}",
         client_request_id=clean_req_id,
@@ -1355,7 +1579,7 @@ async def _run_chat_turn_locked(
         detected_input_language=detected_input_lang,
         created_at=datetime.now(timezone.utc),
         citations=citations,
-        product_analysis=analysis if (uploads or ctx.get("last_topic") == "product_analysis") else None,
+        product_analysis=analysis if wants_card_summary else None,
         is_out_of_domain=is_out_of_domain,
     )
 
