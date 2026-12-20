@@ -8,6 +8,7 @@ from motor.motor_asyncio import AsyncIOMotorDatabase
 from app.api.deps import get_current_user, get_token_payload_and_user
 from app.core.config import settings
 from app.core.database import get_database
+from app.core.rate_limit import rate_limit_dependency
 from app.core.security import create_access_token, hash_password, verify_password
 from app.schemas.auth import (
     ChangePasswordRequest,
@@ -63,7 +64,7 @@ async def demo_credentials(db: AsyncIOMotorDatabase = Depends(get_database)):
         return {"enabled": False, "roles": {}}
 
     verified_roles: Dict[str, Dict[str, str]] = {}
-    for role_key in (UserRole.INSPECTOR.value, UserRole.REVIEWER.value, UserRole.VIEWER.value):
+    for role_key in (UserRole.INSPECTOR.value, UserRole.REVIEWER.value, UserRole.CONSUMER.value, UserRole.VIEWER.value):
         entry = parsed.get(role_key)
         if not isinstance(entry, dict):
             continue
@@ -86,7 +87,12 @@ async def demo_credentials(db: AsyncIOMotorDatabase = Depends(get_database)):
     return {"enabled": bool(verified_roles), "roles": verified_roles}
 
 
-@router.post("/register", response_model=TokenResponse, status_code=status.HTTP_201_CREATED)
+@router.post(
+    "/register",
+    response_model=TokenResponse,
+    status_code=status.HTTP_201_CREATED,
+    dependencies=[Depends(rate_limit_dependency("auth_register", lambda: settings.RATE_LIMIT_AUTH_PER_MIN))],
+)
 async def register(payload: RegisterRequest, db: AsyncIOMotorDatabase = Depends(get_database)) -> TokenResponse:
     cfg = await db.system_settings.find_one({"_id": "global"}) or {}
     if not cfg.get("allow_self_registration", False):
@@ -100,8 +106,8 @@ async def register(payload: RegisterRequest, db: AsyncIOMotorDatabase = Depends(
         raise HTTPException(status_code=status.HTTP_409_CONFLICT, detail="An account with this email already exists.")
 
     now = datetime.now(timezone.utc)
-    # Self-registration is strictly restricted to read-only Viewer role to prevent privilege escalation
-    assigned_role = UserRole.VIEWER.value
+    # Self-registration is strictly restricted to Viewer or Consumer roles to prevent privilege escalation
+    assigned_role = UserRole.CONSUMER.value if payload.account_type == "consumer" else UserRole.VIEWER.value
     user_doc = {
         "email": email,
         "full_name": payload.full_name.strip(),
@@ -121,6 +127,7 @@ async def register(payload: RegisterRequest, db: AsyncIOMotorDatabase = Depends(
     token, expires_at, _ = create_access_token(subject=email, role=assigned_role, expire_minutes=exp_mins)
     await db.audit_logs.insert_one({
         "actor_email": email,
+        "actor_role": assigned_role,
         "action": "USER_SELF_REGISTERED",
         "resource_type": "user",
         "resource_id": str(res.inserted_id),
@@ -130,7 +137,11 @@ async def register(payload: RegisterRequest, db: AsyncIOMotorDatabase = Depends(
     return TokenResponse(access_token=token, expires_at=expires_at, user=_doc_to_public(user_doc))
 
 
-@router.post("/login", response_model=TokenResponse)
+@router.post(
+    "/login",
+    response_model=TokenResponse,
+    dependencies=[Depends(rate_limit_dependency("auth_login", lambda: settings.RATE_LIMIT_AUTH_PER_MIN))],
+)
 async def login(payload: LoginRequest, db: AsyncIOMotorDatabase = Depends(get_database)) -> TokenResponse:
     email = payload.email.lower().strip()
     now = datetime.now(timezone.utc)
@@ -158,7 +169,14 @@ async def login(payload: LoginRequest, db: AsyncIOMotorDatabase = Depends(get_da
         })
         raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="Account is disabled")
 
-    if payload.expected_role and user_doc["role"] != payload.expected_role.value:
+    role_mismatch = False
+    if payload.expected_role:
+        if payload.expected_role in (UserRole.VIEWER, UserRole.CONSUMER):
+            role_mismatch = user_doc["role"] not in (UserRole.VIEWER.value, UserRole.CONSUMER.value)
+        else:
+            role_mismatch = user_doc["role"] != payload.expected_role.value
+
+    if role_mismatch:
         await db.audit_logs.insert_one({
             "actor_email": email,
             "action": "AUTH_LOGIN_ROLE_MISMATCH",
@@ -184,6 +202,7 @@ async def login(payload: LoginRequest, db: AsyncIOMotorDatabase = Depends(get_da
 
     await db.audit_logs.insert_one({
         "actor_email": email,
+        "actor_role": user_doc["role"],
         "action": "AUTH_LOGIN_SUCCESS",
         "resource_type": "auth",
         "resource_id": email,

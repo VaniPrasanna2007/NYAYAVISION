@@ -38,6 +38,24 @@ export interface CategoryDistributionStat {
   count: number;
 }
 
+export interface BrandDistributionStat {
+  brand: string;
+  total_inspections: number;
+  potential_issues: number;
+  pending_manual_reviews: number;
+  approved_inspections: number;
+  returned_inspections: number;
+}
+
+export interface CategoryViolationStat {
+  category: string;
+  total_inspections: number;
+  potential_issues: number;
+  pending_manual_reviews: number;
+  approved_inspections: number;
+  returned_inspections: number;
+}
+
 export interface ComplianceTrendPoint {
   date: string;
   inspections: number;
@@ -94,6 +112,8 @@ export interface DashboardOverviewResponse {
   most_common_missing_declarations: MissingDeclarationStat[];
   missing_declaration_items?: MissingDeclarationActionItem[];
   product_category_distribution: CategoryDistributionStat[];
+  brand_distribution?: BrandDistributionStat[];
+  category_violation_breakdown?: CategoryViolationStat[];
   compliance_trends: ComplianceTrendPoint[];
   weekly_activity?: WeeklyInspectionActivityResponse | null;
 }

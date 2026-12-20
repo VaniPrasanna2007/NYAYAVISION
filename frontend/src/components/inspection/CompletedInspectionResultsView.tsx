@@ -37,6 +37,7 @@ import type { InspectionScanResponse, PackageSide } from '../../types/inspection
 import type { LiveSideStatus } from '../../types/livePipeline';
 import type { ScanOCRResponse } from '../../types/ocr';
 import { StatusBadge } from '../ui/DesignPrimitives';
+import { SpeakButton } from '../ui/SpeakButton';
 import { MetadataDetailsEditor } from './MetadataDetailsEditor';
 import { getCategoryLabel, isActiveFoodCategory } from '../../utils/categories';
 import { formatIstDateTime } from '../../utils/dateTime';
@@ -764,6 +765,11 @@ export const CompletedInspectionResultsView: React.FC<CompletedInspectionResults
           </div>
 
           <div className="flex flex-wrap items-center gap-2 w-full lg:w-auto min-w-0">
+            <SpeakButton
+              text={`${scan.product_context.product_name || 'Product'}. Status ${scan.inspection_status || 'OPEN'}. ${evidence.findings.filter((f) => f.visual_indicator === 'POTENTIAL_ISSUE').length} potential issues, ${evidence.findings.filter((f) => f.visual_indicator === 'REVIEW_REQUIRED').length} checks need manual review.`}
+              variant={evidence.findings.some((f) => f.visual_indicator === 'POTENTIAL_ISSUE') ? 'alert' : 'result'}
+              compact
+            />
             {onBackToInspections && (
               <button
                 type="button"

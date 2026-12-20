@@ -1,4 +1,5 @@
 from datetime import datetime, timezone
+from decimal import Decimal
 import re
 from typing import Any, Dict, List, Optional, Tuple
 import uuid
@@ -32,6 +33,42 @@ from app.schemas.inspection import ProcessingStageStatus
 from app.schemas.ocr import FieldExtractionStatus
 from app.services import inspection_service, product_service, rule_kb_service
 from app.services.declaration_service import FIELD_CATALOG
+
+
+def _printed_price_conflict(field, images):
+    """Require two explicit MRP rows on different readable package sides."""
+    minimum = max(88, settings.OCR_LOW_CONFIDENCE_THRESHOLD)
+    if (not minimum <= float(field.get("confidence") or 0) <= 100
+            or field.get("r1_status") in {"MANUAL_CHECK", "UNREADABLE"}):
+        return None
+    primary = (field.get("primary_image_id"), field.get("primary_side"))
+    sources = {(im.get("image_id"), im.get("side")): im for im in images}
+    readings = {}
+    for row in field.get("occurrences", []):
+        key = (row.get("image_id"), row.get("side"))
+        quality = (sources.get(key) or {}).get("quality") or {}
+        box = row.get("original_bbox") or row.get("bbox") or []
+        if (not all(key) or quality.get("readability_status") != "GOOD"
+                or quality.get("retake_required") or len(box) != 4
+                or not (0 <= box[0] < box[2] and 0 <= box[1] < box[3])
+                or not minimum <= float(row.get("confidence") or 0) <= 100):
+            continue
+        match = re.fullmatch(
+            r"\s*(?:m\.?\s*r\.?\s*p\.?|maximum retail price)\s*[:=-]?\s*"
+            r"(?:INR|Rs\.?|\u20b9)\s*(\d{1,7}(?:\.\d{1,2})?)\s*(?:/-)?\s*",
+            row.get("raw_text") or "", re.I)
+        if match and Decimal(match[1]) > 0:
+            if key == primary and (box != (field.get("primary_original_bbox") or field.get("primary_bbox"))
+                                   or row["raw_text"] != field.get("extracted_value")):
+                continue
+            readings.setdefault(key, set()).add(Decimal(match[1]))
+    if primary not in readings or any(len(values) != 1 for values in readings.values()):
+        return None
+    for key, values in readings.items():
+        if key[0] != primary[0] and key[1] != primary[1] and values != readings[primary]:
+            return (f"Printed MRP differs between {primary[1]} (INR {next(iter(readings[primary]))}) "
+                    f"and {key[1]} (INR {next(iter(values))}). Verify both panels and pack context.")
+    return None
 
 
 def _effective_field_info(
@@ -283,6 +320,12 @@ def _evaluate_single_rule(
                 decl_key="manufacturer_address",
                 fallback_img=first_img,
             )
+        party = extracted.get("manufacturer_name") or {}
+        if ((party.get("meta") or {}).get("role_evidence") == "MARKETER_ONLY"
+                and not str((corrected.get("manufacturer_name") or {}).get("corrected_value") or "").strip()):
+            return make_finding(VisualIndicator.REVIEW_REQUIRED,
+                                "The linked company is a marketer. Verify manufacturer or packer identity and address.",
+                                "manufacturer_name", first_img)
         eff, _, _, _, _, _, _, st, meta, _ = _effective_field_info("manufacturer_address", extracted, corrected)
         if st == FieldExtractionStatus.UNREADABLE.value:
             return make_finding(VisualIndicator.REVIEW_REQUIRED, "Manufacturer address region is unreadable; manual visual inspection required (not proof of violation).", "manufacturer_address", first_img)
@@ -407,6 +450,10 @@ def _evaluate_single_rule(
         if st == FieldExtractionStatus.UNREADABLE.value:
             return make_finding(VisualIndicator.REVIEW_REQUIRED, "MRP declaration is unreadable; manual visual inspection required.", "mrp", first_img)
         if st == FieldExtractionStatus.CONFLICT_DETECTED.value:
+            conflict = _printed_price_conflict(extracted["mrp"], images)
+            if conflict:
+                return make_finding(VisualIndicator.POTENTIAL_ISSUE, conflict, "mrp", first_img,
+                                    issue_code="CONFLICTING_PRICE")
             return make_finding(VisualIndicator.POTENTIAL_ISSUE, "Conflicting MRP values detected across package sides.", "mrp", first_img)
         if not eff:
             return make_finding(VisualIndicator.NOT_DETECTED, "Maximum Retail Price (MRP) in Indian currency not detected in OCR output.", "mrp", first_img)
@@ -697,10 +744,17 @@ def _build_r2_classification_and_explanation(
 
     if ind == VisualIndicator.NOT_APPLICABLE:
         r2_cls = R2RuleClassification.NOT_APPLICABLE
+    elif (has_conflict and ind == VisualIndicator.POTENTIAL_ISSUE
+          and enriched.get("issue_code") == "CONFLICTING_PRICE"
+          and decl_key == "mrp" and not corr and _printed_price_conflict(ext, images)):
+        r2_cls = R2RuleClassification.POTENTIAL_ISSUE
     elif has_conflict:
         # Preserve the conflict indicator for reconciliation. A weak conflict
         # cannot serve as a supported rule hit.
-        if float(ext.get("confidence") or 0) < settings.OCR_LOW_CONFIDENCE_THRESHOLD:
+        minimum = settings.OCR_LOW_CONFIDENCE_THRESHOLD
+        if decl_key == "mrp":
+            minimum = max(minimum, 88)
+        if not minimum <= float(ext.get("confidence") or 0) <= 100:
             enriched["visual_indicator"] = VisualIndicator.REVIEW_REQUIRED.value
             r2_cls = R2RuleClassification.MANUAL_CHECK
         else:

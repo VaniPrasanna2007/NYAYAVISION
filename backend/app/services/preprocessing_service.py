@@ -416,7 +416,7 @@ def _prepare_uncached(
     bgr, perspective_corrected, inv_persp = _apply_perspective_if_feasible(bgr)
 
     cropped_h, cropped_w = bgr.shape[:2]
-    ok_crop, crop_buf = cv2.imencode(".png", bgr, [cv2.IMWRITE_PNG_COMPRESSION, 3])
+    ok_crop, crop_buf = cv2.imencode(".png", bgr, [cv2.IMWRITE_PNG_COMPRESSION, 1])
     if not ok_crop:
         raise RuntimeError("Failed to encode cropped PNG")
     cropped_png = crop_buf.tobytes()
@@ -445,7 +445,7 @@ def _prepare_uncached(
         gauss = cv2.GaussianBlur(clahe_bgr, (0, 0), 0.9)
         enhanced_bgr = cv2.addWeighted(clahe_bgr, 1.28, gauss, -0.28, 0)
 
-    ok_proc, proc_buf = cv2.imencode(".png", enhanced_bgr, [cv2.IMWRITE_PNG_COMPRESSION, 3])
+    ok_proc, proc_buf = cv2.imencode(".png", enhanced_bgr, [cv2.IMWRITE_PNG_COMPRESSION, 1])
     if not ok_proc:
         raise RuntimeError("Failed to encode preprocessed PNG")
     preprocessed_png = proc_buf.tobytes()

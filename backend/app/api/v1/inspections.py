@@ -7,7 +7,9 @@ from motor.motor_asyncio import AsyncIOMotorDatabase
 from pydantic import ValidationError
 
 from app.api.deps import get_current_user, require_roles
+from app.core.config import settings
 from app.core.database import get_database
+from app.core.rate_limit import rate_limit_dependency
 from app.schemas.auth import UserPublic, UserRole
 from app.schemas.inspection import (
     AssignReviewerRequest,
@@ -72,7 +74,12 @@ async def check_quality(file: UploadFile = File(...), side: str = Form(...),
     return result
 
 
-@router.post("/scan", response_model=InspectionScanResponse, status_code=status.HTTP_201_CREATED)
+@router.post(
+    "/scan",
+    response_model=InspectionScanResponse,
+    status_code=status.HTTP_201_CREATED,
+    dependencies=[Depends(rate_limit_dependency("scan_upload", lambda: settings.RATE_LIMIT_SCAN_PER_MIN))],
+)
 async def upload_and_scan_product(
     metadata_json: str = Form(...),
     files: List[UploadFile] = File(...),
@@ -99,7 +106,12 @@ async def upload_and_scan_product(
     )
 
 
-@router.post("/live-scan/init", response_model=LiveScanInitResponse, status_code=status.HTTP_201_CREATED)
+@router.post(
+    "/live-scan/init",
+    response_model=LiveScanInitResponse,
+    status_code=status.HTTP_201_CREATED,
+    dependencies=[Depends(rate_limit_dependency("live_scan_init", lambda: settings.RATE_LIMIT_SCAN_PER_MIN))],
+)
 async def init_live_product_scan(
     metadata_json: str = Form(...),
     files: List[UploadFile] = File(...),
@@ -149,7 +161,7 @@ async def list_scans(
     search: Optional[str] = Query(default=None),
     limit: int = Query(default=50, ge=1, le=200),
     include_test: bool = Query(default=False),
-    current_user: UserPublic = Depends(get_current_user),
+    current_user: UserPublic = Depends(require_roles([UserRole.INSPECTOR, UserRole.REVIEWER, UserRole.VIEWER, UserRole.ADMIN])),
     db: AsyncIOMotorDatabase = Depends(get_database),
 ) -> List[InspectionListItem]:
     return await inspection_service.list_inspections(

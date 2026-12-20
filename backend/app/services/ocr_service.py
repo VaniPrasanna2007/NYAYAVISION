@@ -1,5 +1,6 @@
 from contextlib import contextmanager
 import hashlib
+import os
 import json
 from pathlib import Path
 import queue
@@ -20,6 +21,9 @@ from app.schemas.ocr import ImageOCRResult, OCRLineBlock, OCRWordBox, ScriptDete
 from app.services import storage_service
 from app.services.preprocessing_service import build_ocr_retry_variants, map_ocr_bbox_to_original
 
+# OpenCV otherwise starts a machine-wide pool alongside ONNX, Torch and Paddle.
+_CPU_THREADS = 2
+cv2.setNumThreads(_CPU_THREADS)
 _RAPID_POOL: queue.Queue = queue.Queue(maxsize=3)
 _RAPID_CREATED = 0
 _RAPID_LOCK = threading.Lock()
@@ -194,7 +198,7 @@ def _checkout_rapid_ocr() -> Iterator[object]:
 
                     def bounded_options():
                         opt = factory()
-                        opt.intra_op_num_threads = 2
+                        opt.intra_op_num_threads = _CPU_THREADS
                         opt.inter_op_num_threads = 1
                         opt.add_session_config_entry("session.intra_op.allow_spinning", "0")
                         return opt
@@ -225,7 +229,7 @@ def _get_easyocr_reader(langs: Tuple[str, ...]):
         if reader is None:
             import easyocr
             import torch
-            torch.set_num_threads(2)
+            torch.set_num_threads(_CPU_THREADS)
 
             reader = easyocr.Reader(list(key), gpu=False, verbose=False)
             _EASY_READERS[key] = reader
@@ -237,11 +241,14 @@ def _run_easyocr_multilingual(
     langs: Tuple[str, ...],
     image_id: str,
     side: PackageSide,
+    *, detection_canvas: int = 2560,
 ) -> Tuple[str, List[OCRLineBlock], float, int]:
     """Run local EasyOCR recognition for Hindi Devanagari, Telugu, and mixed-script product text."""
     reader = _get_easyocr_reader(langs)
     rgb = cv2.cvtColor(bgr, cv2.COLOR_BGR2RGB)
-    results = reader.readtext(rgb, detail=1, paragraph=False)
+    import torch
+    with torch.inference_mode():
+        results = reader.readtext(rgb, detail=1, paragraph=False, canvas_size=detection_canvas)
     if not results:
         return "", [], 0.0, 0
 
@@ -694,7 +701,7 @@ def _rescue_statutory_panel_crops(
 
     rescued: List[OCRLineBlock] = []
     replaced_ids: set[str] = set()
-    for cluster in clusters[:2]:
+    def read_panel(cluster):
         y0 = max(0, min(ln.bbox[1] for ln in cluster) - min(170, max(70, int(bh * 0.10))))
         y1 = min(bh, max(ln.bbox[3] for ln in cluster) + 60)
         x_min = min(ln.bbox[0] for ln in cluster)
@@ -705,12 +712,25 @@ def _rescue_statutory_panel_crops(
         crop = best_img[y0:y1, x0:x1]
         ch, cw = crop.shape[:2]
         if ch < 40 or cw < 80:
-            continue
+            return None
         zoom = min(2.4, 1850.0 / float(max(ch, cw))) if max(ch, cw) > 650 else 2.4
         zoom = max(1.6, zoom)
         up = cv2.resize(crop, (int(cw * zoom), int(ch * zoom)), interpolation=cv2.INTER_CUBIC)
         _, _, c_lines, _, _ = _run_ocr_engine(up, image_id, side, box_thresh=0.30, unclip_ratio=1.85, use_cls=False)
-        zoom_used = zoom
+        return x0, y0, x1, y1, crop, zoom, c_lines
+
+    # Independent ONNX passes share the bounded engine pool. Merge in reading
+    # order so duplicate selection and EasyOCR fallback remain deterministic.
+    if len(clusters) > 1:
+        from concurrent.futures import ThreadPoolExecutor
+        with ThreadPoolExecutor(max_workers=2) as pool:
+            panels = list(pool.map(read_panel, clusters[:2]))
+    else:
+        panels = [read_panel(clusters[0])]
+    for panel in panels:
+        if panel is None:
+            continue
+        x0, y0, x1, y1, crop, zoom, c_lines = panel
         panel_local_lines = [
             ln.text
             for ln in existing_lines
@@ -1251,7 +1271,10 @@ def _build_ocr_cache_key(image_rec: ScanImageRecord, proc_path: Path, stage_tag:
             if geom
             else "nogeom"
         )
-        key_raw = (
+        scope = ""
+        if image_rec.image_id.startswith("SHK-"):
+            scope = str(proc_path.resolve().parent.parent) + "|"
+        key_raw = scope + (
             f"{_PIPELINE_CACHE_VERSION}|{image_rec.sha256}|{stage_tag}|{image_rec.side.value}|"
             f"{image_rec.quality.original_width_px}x{image_rec.quality.original_height_px}|{geom_sig}|{proc_hash}"
         )
@@ -1368,6 +1391,8 @@ def _initial_ocr(image_rec: ScanImageRecord, use_cache: bool = True) -> ImageOCR
     if bgr is None:
         raise RuntimeError(f"Failed to load preprocessed image at {img_path}")
 
+    if _run_ocr_engine is _DEFAULT_RUN_OCR_ENGINE and _CACHED_CAPABILITIES is None:
+        paddle_bridge.warmup()
     capabilities = detect_ocr_engine_capabilities()
     retry_variants_used: List[str] = []
     best_rot = 0
@@ -1380,7 +1405,6 @@ def _initial_ocr(image_rec: ScanImageRecord, use_cache: bool = True) -> ImageOCR
         capabilities = {**capabilities, "detection_ms": native["detection_ms"], "recognition_ms": native["recognition_ms"]}
         if mean_conf < 88 or word_count < 10 or (image_rec.side != PackageSide.FRONT and not _has_consumer_care_phone(raw_text)):
             _, _, support, _, _ = _run_ocr_engine(bgr, image_rec.image_id, image_rec.side, box_thresh=.33, unclip_ratio=1.75)
-            # Ignore single-character debris when the primary model splits a word.
             lines = _merge_rescued_lines([ln for ln in lines if ln.confidence >= 50], support, set())
             raw_text = "\n".join(line.text for line in lines)
             word_count = len(raw_text.split())
@@ -1490,6 +1514,8 @@ def _refine(
     """
     t_start = time.perf_counter()
     img_path = storage_service.resolve_stored_path(image_rec.preprocessed_rel_path)
+    if missing_fields is not None and not missing_fields:
+        return stage_a_res
     missing_sig = ",".join(sorted(missing_fields)) if missing_fields else "all"
     stage_b_tag = f"stage_b:{stage_a_res.ocr_engine}:{stage_a_res.applied_rotation_deg}:{len(stage_a_res.lines)}:{missing_sig}"
     cache_key = _build_ocr_cache_key(image_rec, img_path, stage_b_tag) if use_cache else None
@@ -1696,7 +1722,7 @@ def _refine(
     )
     res_b.ocr_engine_capabilities["refinement_ms"] = round(stage_b_ms,1)
     res_b.native_text = stage_a_res.native_text
-    if settings.R1_GEMINI_ENABLED and not image_rec.image_id.startswith(("R1-", "PROBE-")):
+    if settings.R1_GEMINI_ENABLED and not image_rec.image_id.startswith(("R1-", "PROBE-", "SHK-")):
         review_start = time.perf_counter()
         res_b.warnings.extend(visual_review.review(best_img, res_b.lines))
         res_b.ocr_engine_capabilities["gemini_review_ms"] = round((time.perf_counter()-review_start)*1000,1)

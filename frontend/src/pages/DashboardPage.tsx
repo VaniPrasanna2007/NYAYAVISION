@@ -76,6 +76,11 @@ const ROLE_MEDIA: Record<UserRole, RoleMediaConfig> = {
     fallbackImageUrl: '/videos/nyaya-hero-reviewer-poster.jpg',
     caption: 'Packaged Commodity Compliance & Read-Only Insights',
   },
+  consumer: {
+    videoUrl: null,
+    fallbackImageUrl: '/videos/nyaya-hero-reviewer-poster.jpg',
+    caption: 'Consumer Compliance Assistant & Suspicious Product Reporting',
+  },
 };
 
 const ROLE_SUBTITLE: Record<UserRole, string> = {
@@ -83,6 +88,7 @@ const ROLE_SUBTITLE: Record<UserRole, string> = {
   reviewer: 'Pending review queue, evidence audit & verification workspace',
   admin: 'Platform administration, legal rules governance & oversight',
   viewer: 'Authorized inspection records & compliance screening overview',
+  consumer: 'Consumer label guidance & suspicious product reporting',
 };
 
 const STATUS_PILL_TEXT: Record<string, string> = {

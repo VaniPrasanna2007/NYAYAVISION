@@ -13,7 +13,11 @@ class UserRole(str, Enum):
     ADMIN = "admin"
     INSPECTOR = "inspector"
     REVIEWER = "reviewer"
+    CONSUMER = "consumer"
     VIEWER = "viewer"
+
+
+CONSUMER_TIER_ROLES = (UserRole.CONSUMER, UserRole.VIEWER)
 
 
 class LoginRequest(BaseModel):
@@ -27,6 +31,7 @@ class RegisterRequest(BaseModel):
     full_name: str = Field(..., min_length=2, max_length=120)
     password: str = Field(..., min_length=8, max_length=128)
     department: Optional[str] = Field(default=None, max_length=120)
+    account_type: Literal["viewer", "consumer"] = "viewer"
 
     @field_validator("password")
     @classmethod

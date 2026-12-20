@@ -1,6 +1,11 @@
 # R1 field extraction and timing, 20 December 2026
 
-**BLOCKED** for Phase 2. [Full result](../backend/eval/r1_eval_report.json) from the full-resolution pipeline `3df4b5dbacfb12d9` in `140a7781417f6106311c60d17b4bd2589d1ca54a`. The evaluator ran once with --fresh. All 37 original hashes matched the [manifest](../backend/eval/r1_dataset_manifest.json), with zero duplicates and zero OCR hits. Open R1 Evaluation at /r1.
+**Latest local run** — [Phase 2 implementation results](PHASE2_IMPLEMENTATION_RESULTS.md).
+The current [R1 evaluation](../backend/eval/r1_eval_report.json) scored 54/57 and averaged 38.8532 seconds per image.
+
+## Historical baseline at 140a778
+
+**BLOCKED** for Phase 2. [Historical result](https://github.com/VaniPrasanna2007/NYAYAVISION/blob/140a7781417f6106311c60d17b4bd2589d1ca54a/backend/eval/r1_eval_report.json) from the full-resolution pipeline `3df4b5dbacfb12d9`. The evaluator ran once with --fresh. All 37 original hashes matched the [manifest](../backend/eval/r1_dataset_manifest.json), with zero duplicates and zero OCR hits.
 
 ## Accuracy
 

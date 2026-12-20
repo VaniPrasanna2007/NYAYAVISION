@@ -192,6 +192,8 @@ def _space_legal_tokens(text: str) -> str:
         (r"(?i)\bCONSUMERCARECELL\b", "CONSUMER CARE CELL"),
         (r"(?i)\bMFGMKT\b", "MFG MKT"),
         (r"(?i)\bFOOOS\b", "FOODS"),
+        (r"(?i)\bFOOS\b", "FOODS"),
+        (r"(?i)\bLIVITED\b", "LIMITED"),
         (r"(?i)\bPRIMATE\b(?=\s+LIMITED\b)", "PRIVATE"),
         (r"(?i)(?:-\s*|,\s*|\bHYDERABAD[\s\-]*)([S$])(\d{5})\b", r"- 5\2"),
         (r"(?i)(PVT\.?\s*LTD\.?|PRIVATE\s+LIMITED|INDIALTD)(?=[A-Za-z])", r"\1 "),
@@ -522,7 +524,7 @@ def _extract_candidates_from_image(
         )
         is_mkt_party = is_mfg_and_mkt or bool(
             re.search(
-                r"\b(mktd?\.?\s*by|mkd\.?\s*by|mar[il]?keted\s*by|n[ik]t\s*[yb]?|m[kf]t\.?\s*by)\b|"
+                r"\b(mktd?\.?\s*by|mkd\.?\s*by|mar[il]?keted\s*by|mar(?:ke|k)?d\s*b?y|n[ik]t\s*[yb]?|m[kf]t\.?\s*by)\b|"
                 r"(?:विपणनकर्ता|మార్కెటింగ్)",
                 txt,
                 re.I,
@@ -557,7 +559,7 @@ def _extract_candidates_from_image(
                 r"\bmfgmkt\.?\s*by",
                 r"manufactured\s*by", r"mfgd\.?\s*by", r"mfd\.?\s*by", r"mfg\.?\s*by",
                 r"manufacturer", r"regd\.?\s*off(?:ice)?",
-                r"mktd?\.?\s*by", r"mkd\.?\s*by", r"mar[il]?keted\s*by", r"n[ik]t\s*(?:b?y)?", r"m[kf]t\.?\s*by",
+                r"mktd?\.?\s*by", r"mkd\.?\s*by", r"mar[il]?keted\s*by", r"mar(?:ke|k)?d\s*b?y", r"n[ik]t\s*(?:b?y)?", r"m[kf]t\.?\s*by",
                 r"निर्माता", r"द्वारा\s*निर्मित", r"विपणनकर्ता", r"తయారీదారు", r"మార్కెటింగ్",
             ]
             # Join clean address lines after corporate header; stop cleanly at PIN OR non-address statutory/trademark boundary
@@ -1790,6 +1792,18 @@ def consolidate_declarations_across_sides(
     # a complete standalone word repeated on another side of the same pack.
     party = consolidated.get("manufacturer_name")
     if party and party.normalized_value and not party.has_conflict:
+        marketer = consolidated.get("marketed_by")
+        # Keep the legacy candidate visible, but never accept a marketer-only
+        # row as independent proof of who manufactured the product.
+        if marketer and any(
+            m.image_id == party.primary_image_id and set(m.line_ids).intersection(party.occurrences[0].line_ids)
+            and not re.search(r"\b(?:manufactured|mfgd?|mfd|manufacturer)\b", m.raw_text, re.I)
+            for m in marketer.occurrences
+        ):
+            party.meta["role_evidence"] = "MARKETER_ONLY"
+            party.status = FieldExtractionStatus.NEEDS_MANUAL_REVIEW
+            party.r1_status = R1DeclarationStatus.MANUAL_CHECK
+            party.review_reason = "Only a marketer is linked to this row. Verify the manufacturer separately."
         tokens = party.normalized_value.split()
         if (len(tokens) >= 3 and len(tokens[0]) >= 4 and
                 re.search(r"\b(?:LTD|LIMITED)\b", party.normalized_value, re.I)):

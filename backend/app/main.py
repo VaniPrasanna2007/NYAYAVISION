@@ -6,11 +6,12 @@ from fastapi.responses import JSONResponse
 from motor.motor_asyncio import AsyncIOMotorDatabase
 from pymongo.errors import PyMongoError
 
-from app.api.v1 import admin, analytics, auth, evidence, inspections, ocr, products, reports, rules, sahayak
+from app.api.v1 import admin, analytics, auth, consumer_reports, evidence, inspections, ocr, products, reports, rules, sahayak
 from app.core.config import settings
 from app.core.database import close_mongo_connection, connect_to_mongo, get_database
 from app.knowledge_base.seeder import seed_knowledge_base
 from app.services.llm_provider_service import get_llm_health_status, log_llm_startup_status
+from app.services import paddle_bridge
 
 
 @asynccontextmanager
@@ -18,8 +19,12 @@ async def lifespan(_: FastAPI):
     db = await connect_to_mongo()
     await seed_knowledge_base(db)
     log_llm_startup_status()
-    yield
-    await close_mongo_connection()
+    paddle_bridge.warmup()
+    try:
+        yield
+    finally:
+        paddle_bridge.close()
+        await close_mongo_connection()
 
 
 app = FastAPI(
@@ -67,6 +72,7 @@ v1_router.include_router(products.router)
 v1_router.include_router(analytics.router)
 v1_router.include_router(admin.router)
 v1_router.include_router(reports.router)
+v1_router.include_router(consumer_reports.router)
 v1_router.include_router(sahayak.router)
 
 

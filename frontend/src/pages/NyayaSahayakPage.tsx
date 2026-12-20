@@ -1,9 +1,11 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
+import { useNavigate } from 'react-router-dom';
 import {
   AlertCircle,
   BookOpen,
   CheckCircle2,
   ChevronRight,
+  FileWarning,
   ImagePlus,
   Laptop,
   LogOut,
@@ -386,6 +388,7 @@ export const NyayaSahayakPage: React.FC<Props> = ({
   onOpenChangePassword,
   onLogout,
 }) => {
+  const navigate = useNavigate();
   const toast = useToast();
   const [selectedLang, setSelectedLang] = useState<AssistantLanguage>(
     user.preferred_language || 'en',
@@ -1218,8 +1221,19 @@ export const NyayaSahayakPage: React.FC<Props> = ({
             </div>
           </div>
 
-          {/* Header Right: Voice Output switch, Profile, Sign Out (NO language dropdown, NO duplicate New Chat) */}
+          {/* Header Right: Report Suspicious Product, Voice Output switch, Profile, Sign Out */}
           <div className="flex items-center gap-1.5 sm:gap-2 shrink-0">
+            <button
+              type="button"
+              onClick={() => navigate('/consumer-reports')}
+              aria-label="Report Suspicious Product"
+              title="Report Suspicious Product"
+              className="flex items-center gap-1 px-2 sm:px-2.5 py-1 sm:py-1.5 rounded-xl bg-[#172B49]/75 border border-[#8DBBE8]/35 hover:border-[#8DBBE8]/70 text-[11px] font-semibold text-[#F2F5F8] cursor-pointer transition"
+            >
+              <FileWarning className="w-3.5 h-3.5 text-amber-300 shrink-0" />
+              <span className="hidden sm:inline">Report Issue</span>
+            </button>
+
             {/* Global Voice Output Switch */}
             <button
               type="button"

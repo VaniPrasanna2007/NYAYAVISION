@@ -99,9 +99,14 @@ export const api = {
   registrationStatus: () => request<{ allow_self_registration: boolean }>('/auth/registration-status'),
   demoCredentials: () =>
     request<{ enabled: boolean; roles: Record<string, { email: string; password: string }> }>('/auth/demo-credentials'),
-  register: (payload: { email: string; full_name: string; password: string; department?: string }) =>
-    request<TokenResponse>('/auth/register', { method: 'POST', body: JSON.stringify(payload) }),
-  login: (email: string, password: string, expectedRole?: 'inspector' | 'reviewer' | 'viewer') =>
+  register: (payload: {
+    email: string;
+    full_name: string;
+    password: string;
+    department?: string;
+    account_type?: 'viewer' | 'consumer';
+  }) => request<TokenResponse>('/auth/register', { method: 'POST', body: JSON.stringify(payload) }),
+  login: (email: string, password: string, expectedRole?: 'inspector' | 'reviewer' | 'viewer' | 'consumer') =>
     request<TokenResponse>('/auth/login', {
       method: 'POST',
       body: JSON.stringify(expectedRole ? { email, password, expected_role: expectedRole } : { email, password }),

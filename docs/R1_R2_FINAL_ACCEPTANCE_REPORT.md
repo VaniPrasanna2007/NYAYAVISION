@@ -1,5 +1,10 @@
 # Phase 2 requirement matrix
 
+**Latest local results** — [Phase 2 implementation results](PHASE2_IMPLEMENTATION_RESULTS.md).
+R1 reached 54/57 development checks with 0/37 images under eight seconds. R2 strict controlled recall remains 3/8.
+
+## Historical matrix at 06b4a0f
+
 20 December 2026. Audit baseline 3279bc7. Verified implementation pushed to origin/main at `140a7781417f6106311c60d17b4bd2589d1ca54a`. Both gates are **BLOCKED**. Test filenames below are relative to backend/tests unless otherwise specified.
 
 | Gate | Implementation | Existing evidence | Gap and required action | Verification | Status |

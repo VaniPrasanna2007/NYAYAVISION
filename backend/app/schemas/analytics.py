@@ -44,6 +44,24 @@ class CategoryDistributionStat(BaseModel):
     count: int
 
 
+class BrandDistributionStat(BaseModel):
+    brand: str
+    total_inspections: int
+    potential_issues: int = 0
+    pending_manual_reviews: int = 0
+    approved_inspections: int = 0
+    returned_inspections: int = 0
+
+
+class CategoryViolationStat(BaseModel):
+    category: str
+    total_inspections: int
+    potential_issues: int = 0
+    pending_manual_reviews: int = 0
+    approved_inspections: int = 0
+    returned_inspections: int = 0
+
+
 class ComplianceTrendPoint(BaseModel):
     date: str
     inspections: int
@@ -101,6 +119,8 @@ class DashboardOverviewResponse(BaseModel):
     most_common_missing_declarations: List[MissingDeclarationStat]
     missing_declaration_items: List[MissingDeclarationActionItem] = Field(default_factory=list)
     product_category_distribution: List[CategoryDistributionStat]
+    brand_distribution: List[BrandDistributionStat] = Field(default_factory=list)
+    category_violation_breakdown: List[CategoryViolationStat] = Field(default_factory=list)
     compliance_trends: List[ComplianceTrendPoint]
     weekly_activity: Optional[WeeklyInspectionActivityResponse] = None
 

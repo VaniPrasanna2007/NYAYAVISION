@@ -21,6 +21,7 @@ import { evidenceApi } from '../api/evidenceApi';
 import { inspectionsApi } from '../api/inspectionsApi';
 import { ocrApi } from '../api/ocrApi';
 import { ConfidencePanel } from '../components/inspection/ConfidencePanel';
+import { SpeakButton } from '../components/ui/SpeakButton';
 import { MetadataDetailsEditor } from '../components/inspection/MetadataDetailsEditor';
 import { type FocusRegion, ProductImageViewer } from '../components/inspection/ProductImageViewer';
 import { RuleMatrixDetail } from '../components/inspection/RuleMatrixDetail';
@@ -604,6 +605,11 @@ export const EvidenceViewerPage: React.FC<Props> = ({ scanId, user, onBack }) =>
                 {evaluating ? 'Evaluating...' : workspace.findings.length > 0 ? 'Re-Evaluate Rules' : 'Run OCR & Evaluate'}
               </button>
             )}
+            <SpeakButton
+              text={`${workspace.product_context.product_name}. ${workspace.findings.filter((f) => f.visual_indicator === 'POTENTIAL_ISSUE').length} potential issues and ${workspace.findings.filter((f) => f.visual_indicator === 'REVIEW_REQUIRED').length} checks requiring manual review.`}
+              variant={workspace.findings.some((f) => f.visual_indicator === 'POTENTIAL_ISSUE') ? 'alert' : 'result'}
+              compact
+            />
           </div>
 
           <ProductImageViewer

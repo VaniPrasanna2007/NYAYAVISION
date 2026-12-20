@@ -98,6 +98,7 @@ async def admin_create_user(
 
     await db.audit_logs.insert_one({
         "actor_email": current_user.email,
+        "actor_role": current_user.role.value,
         "action": "ADMIN_USER_CREATED",
         "resource_type": "user",
         "resource_id": str(res.inserted_id),
@@ -134,6 +135,7 @@ async def admin_update_user(
         await db.users.update_one({"_id": oid}, {"$set": updates})
         await db.audit_logs.insert_one({
             "actor_email": current_user.email,
+            "actor_role": current_user.role.value,
             "action": "ADMIN_USER_UPDATED",
             "resource_type": "user",
             "resource_id": user_id,
@@ -168,6 +170,7 @@ async def update_settings(
         await db.system_settings.update_one({"_id": "global"}, {"$set": updates}, upsert=True)
         await db.audit_logs.insert_one({
             "actor_email": current_user.email,
+            "actor_role": current_user.role.value,
             "action": "ADMIN_SETTINGS_UPDATED",
             "resource_type": "settings",
             "resource_id": "global",

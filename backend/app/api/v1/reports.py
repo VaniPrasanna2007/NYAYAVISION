@@ -3,7 +3,9 @@ from fastapi.responses import FileResponse
 from motor.motor_asyncio import AsyncIOMotorDatabase
 
 from app.api.deps import get_current_user, require_roles
+from app.core.config import settings
 from app.core.database import get_database
+from app.core.rate_limit import rate_limit_dependency
 from app.schemas.auth import UserPublic, UserRole
 from app.schemas.report import (
     GeneratedReportRecord,
@@ -25,7 +27,11 @@ async def get_scan_reports(
     return await report_service.list_scan_reports(db, scan_id)
 
 
-@router.post("/{scan_id}/generate", response_model=GeneratedReportRecord)
+@router.post(
+    "/{scan_id}/generate",
+    response_model=GeneratedReportRecord,
+    dependencies=[Depends(rate_limit_dependency("report_generate", lambda: settings.RATE_LIMIT_REPORT_PER_MIN))],
+)
 async def generate_report(
     scan_id: str,
     payload: ReportGenerateRequest,

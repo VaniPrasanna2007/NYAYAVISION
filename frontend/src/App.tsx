@@ -17,6 +17,9 @@ import {
   ClipboardCheck,
   FileCheck2,
   FileText,
+  FileWarning,
+  Globe,
+  HelpCircle,
   History,
   LayoutDashboard,
   LogOut,
@@ -29,8 +32,11 @@ import {
 } from 'lucide-react';
 import { api, getStoredToken, setOnSessionExpired, setStoredToken } from './api/client';
 import { inspectionsApi } from './api/inspectionsApi';
+import { OnboardingModal } from './components/onboarding/OnboardingModal';
 import { ChangePasswordModal, getUserInitials } from './components/ui/ChangePasswordModal';
 import { ToastProvider, useToast } from './context/ToastContext';
+import { LanguageProvider, useLanguage } from './i18n/LanguageContext';
+import type { UILanguage } from './i18n/translations';
 import { LoginPage } from './pages/LoginPage';
 import type { InspectionListItem } from './types/inspection';
 import type { UserPublic, UserRole } from './types/rule';
@@ -53,6 +59,7 @@ const ReviewQueuePage = lazy(() => import('./pages/ReviewQueuePage').then((m) =>
 const SavedResultsPage = lazy(() => import('./pages/SavedResultsPage').then((m) => ({ default: m.SavedResultsPage })));
 const ScanOcrWorkspace = lazy(() => import('./pages/ScanOcrWorkspace').then((m) => ({ default: m.ScanOcrWorkspace })));
 const NyayaSahayakPage = lazy(() => import('./pages/NyayaSahayakPage').then((m) => ({ default: m.NyayaSahayakPage })));
+const ConsumerReportsPage = lazy(() => import('./pages/ConsumerReportsPage').then((m) => ({ default: m.ConsumerReportsPage })));
 
 const RoleGuard: React.FC<{
   user: UserPublic;
@@ -107,13 +114,32 @@ const AuthenticatedShell: React.FC<{
 }> = ({ user, onUserUpdated, onLogout }) => {
   const navigate = useNavigate();
   const location = useLocation();
+  const { language, setLanguage, t } = useLanguage();
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [notifOpen, setNotifOpen] = useState(false);
   const [pwdModalOpen, setPwdModalOpen] = useState(false);
+  const [onboardingOpen, setOnboardingOpen] = useState(() => {
+    try {
+      return localStorage.getItem(`nyaya_vision_onboarding_done_${user.role}`) !== '1';
+    } catch {
+      return false;
+    }
+  });
   const [pendingNotifs, setPendingNotifs] = useState<InspectionListItem[]>([]);
 
+  const handleCloseOnboarding = (completed: boolean) => {
+    setOnboardingOpen(false);
+    if (completed) {
+      try {
+        localStorage.setItem(`nyaya_vision_onboarding_done_${user.role}`, '1');
+      } catch {
+        // Ignore storage restrictions
+      }
+    }
+  };
+
   const refreshNotifs = useCallback(() => {
-    if (user.role === 'viewer') {
+    if (user.role === 'viewer' || user.role === 'consumer') {
       setPendingNotifs([]);
       return;
     }
@@ -140,37 +166,42 @@ const AuthenticatedShell: React.FC<{
     refreshNotifs();
   }, [location.pathname, refreshNotifs]);
 
+  const isConsumerTier = user.role === 'viewer' || user.role === 'consumer';
   const navItems: { path: string; label: string; icon: React.FC<{ className?: string }>; roles: UserRole[] }[] =
     user.role === 'inspector'
       ? [
-          { path: '/', label: 'Inspector Dashboard', icon: LayoutDashboard, roles: ['inspector'] },
-          { path: '/scan', label: 'Scan & Inspect', icon: ScanLine, roles: ['inspector'] },
-          { path: '/ocr', label: 'OCR & Declaration Results', icon: FileText, roles: ['inspector'] },
-          { path: '/inspections', label: 'My Inspections', icon: History, roles: ['inspector'] },
-          { path: '/reports', label: 'Reports', icon: FileCheck2, roles: ['inspector'] },
+          { path: '/', label: t('nav.inspectorDashboard'), icon: LayoutDashboard, roles: ['inspector'] },
+          { path: '/scan', label: t('nav.scan'), icon: ScanLine, roles: ['inspector'] },
+          { path: '/ocr', label: t('nav.ocr'), icon: FileText, roles: ['inspector'] },
+          { path: '/inspections', label: t('nav.inspections'), icon: History, roles: ['inspector'] },
+          { path: '/reports', label: t('nav.reports'), icon: FileCheck2, roles: ['inspector'] },
+          { path: '/consumer-reports', label: t('nav.consumerReports'), icon: FileWarning, roles: ['inspector'] },
         ]
       : user.role === 'reviewer'
       ? [
-          { path: '/', label: 'Reviewer Dashboard', icon: LayoutDashboard, roles: ['reviewer'] },
-          { path: '/review-queue', label: 'Review Queue', icon: ClipboardCheck, roles: ['reviewer'] },
-          { path: '/review-history', label: 'Review History', icon: History, roles: ['reviewer'] },
-          { path: '/reports', label: 'Reports', icon: FileCheck2, roles: ['reviewer'] },
-          { path: '/rules', label: 'Knowledge Base', icon: BookOpen, roles: ['reviewer'] },
+          { path: '/', label: t('nav.reviewerDashboard'), icon: LayoutDashboard, roles: ['reviewer'] },
+          { path: '/review-queue', label: t('nav.reviewQueue'), icon: ClipboardCheck, roles: ['reviewer'] },
+          { path: '/review-history', label: t('nav.reviewHistory'), icon: History, roles: ['reviewer'] },
+          { path: '/reports', label: t('nav.reports'), icon: FileCheck2, roles: ['reviewer'] },
+          { path: '/rules', label: t('nav.rules'), icon: BookOpen, roles: ['reviewer'] },
         ]
-      : user.role === 'viewer'
+      : isConsumerTier
       ? [
-          { path: '/', label: 'NYAYA SAHAYAK', icon: Sparkles, roles: ['viewer'] },
+          { path: '/', label: t('nav.sahayak'), icon: Sparkles, roles: ['viewer', 'consumer'] },
+          { path: '/consumer-reports', label: t('nav.consumerReports'), icon: FileWarning, roles: ['viewer', 'consumer'] },
+          { path: '/rules', label: t('nav.rules'), icon: BookOpen, roles: ['viewer', 'consumer'] },
         ]
       : [
-          { path: '/', label: 'Dashboard', icon: LayoutDashboard, roles: ['admin'] },
-          { path: '/scan', label: 'Scan & Inspect', icon: ScanLine, roles: ['admin'] },
-          { path: '/inspections', label: 'Inspections', icon: History, roles: ['admin'] },
-          { path: '/reports', label: 'Reports', icon: FileCheck2, roles: ['admin'] },
-          { path: '/rules', label: 'Knowledge Base', icon: BookOpen, roles: ['admin'] },
-          { path: '/admin', label: 'Admin', icon: Shield, roles: ['admin'] },
+          { path: '/', label: t('nav.dashboard'), icon: LayoutDashboard, roles: ['admin'] },
+          { path: '/scan', label: t('nav.scan'), icon: ScanLine, roles: ['admin'] },
+          { path: '/inspections', label: t('nav.allInspections'), icon: History, roles: ['admin'] },
+          { path: '/reports', label: t('nav.reports'), icon: FileCheck2, roles: ['admin'] },
+          { path: '/consumer-reports', label: t('nav.consumerReports'), icon: FileWarning, roles: ['admin'] },
+          { path: '/rules', label: t('nav.rules'), icon: BookOpen, roles: ['admin'] },
+          { path: '/admin', label: t('nav.admin'), icon: Shield, roles: ['admin'] },
         ];
 
-  navItems.push({ path: '/r1', label: 'R1 Evaluation', icon: ChartNoAxesColumn, roles: ['admin', 'inspector', 'reviewer'] });
+  navItems.push({ path: '/r1', label: t('nav.r1'), icon: ChartNoAxesColumn, roles: ['admin', 'inspector', 'reviewer'] });
   const visibleNav = navItems.filter((n) => n.roles.includes(user.role));
 
   const isNavActive = (path: string) => {
@@ -186,9 +217,9 @@ const AuthenticatedShell: React.FC<{
     return location.pathname.startsWith(path);
   };
 
-  const isDashboard = location.pathname === '/' && user.role !== 'viewer';
+  const isDashboard = location.pathname === '/' && !isConsumerTier;
   const isViewerSahayakFullScreen =
-    user.role === 'viewer' && (location.pathname === '/' || location.pathname === '/sahayak');
+    isConsumerTier && (location.pathname === '/' || location.pathname === '/sahayak');
 
   const renderMobileLinks = (onSelect?: () => void) => (
     <nav aria-label="Mobile Navigation" className="flex-1 px-3 py-4 space-y-1 overflow-y-auto">
@@ -266,9 +297,38 @@ const AuthenticatedShell: React.FC<{
             </nav>
           </div>
 
-          <div className="flex items-center gap-2 shrink-0 relative">
-            {/* Notification Bell (hidden for Viewer consumer assistant) */}
-            {user.role !== 'viewer' && (
+          <div className="flex items-center gap-1.5 sm:gap-2 shrink-0 relative">
+            <label className="sr-only" htmlFor="header-ui-lang">
+              {t('nav.language')}
+            </label>
+            <div className="inline-flex items-center gap-1 rounded-lg border border-[#8DBBE8]/35 bg-[#172B49]/70 px-1.5 py-1">
+              <Globe className="w-3.5 h-3.5 text-[#8DBBE8] shrink-0 hidden sm:block" />
+              <select
+                id="header-ui-lang"
+                aria-label={t('nav.language')}
+                value={language}
+                onChange={(e) => setLanguage(e.target.value as UILanguage)}
+                className="bg-transparent text-[#F2F5F8] text-[11px] font-semibold focus:outline-none cursor-pointer"
+              >
+                <option value="en" className="text-[#101D35]">EN</option>
+                <option value="te" className="text-[#101D35]">తెలుగు</option>
+                <option value="hi" className="text-[#101D35]">हिन्दी</option>
+              </select>
+            </div>
+
+            <button
+              type="button"
+              onClick={() => setOnboardingOpen(true)}
+              aria-label={t('onboard.replay')}
+              title={t('onboard.replay')}
+              className="hidden sm:inline-flex items-center gap-1 px-2 py-1.5 rounded-lg border border-[#8DBBE8]/35 hover:bg-[#172B49] text-[11px] font-semibold text-[#F2F5F8] cursor-pointer transition"
+            >
+              <HelpCircle className="w-3.5 h-3.5 text-[#8DBBE8]" />
+              <span className="hidden xl:inline">{t('nav.guide')}</span>
+            </button>
+
+            {/* Notification Bell (hidden for Consumer/Viewer assistant) */}
+            {!isConsumerTier && (
             <div className="relative">
               <button
                 type="button"
@@ -356,12 +416,14 @@ const AuthenticatedShell: React.FC<{
               className="hidden sm:flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg border border-[#B9C9D9]/45 hover:bg-[#172B49] text-xs font-medium text-[#F2F5F8] cursor-pointer whitespace-nowrap transition"
             >
               <LogOut className="w-3.5 h-3.5 text-[#8DBBE8]" />
-              <span>Sign Out</span>
+              <span>{t('nav.signOut')}</span>
             </button>
           </div>
         </div>
       </header>
       )}
+
+      <OnboardingModal open={onboardingOpen} onClose={handleCloseOnboarding} />
 
       <ChangePasswordModal
         open={pwdModalOpen}
@@ -395,12 +457,23 @@ const AuthenticatedShell: React.FC<{
                 type="button"
                 onClick={() => {
                   setMobileMenuOpen(false);
+                  setOnboardingOpen(true);
+                }}
+                className="w-full flex items-center justify-center gap-1.5 px-3 py-2 rounded-lg border border-[#8DBBE8]/35 hover:bg-[#172B49] text-xs font-semibold text-[#F2F5F8] cursor-pointer"
+              >
+                <HelpCircle className="w-3.5 h-3.5 text-[#8DBBE8]" />
+                <span>{t('onboard.replay')}</span>
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  setMobileMenuOpen(false);
                   onLogout();
                 }}
                 className="w-full flex items-center justify-center gap-1.5 px-3 py-2 rounded-lg border border-[#B9C9D9]/45 hover:bg-[#172B49] text-xs font-semibold text-[#F2F5F8] cursor-pointer"
               >
                 <LogOut className="w-3.5 h-3.5 text-[#8DBBE8]" />
-                <span>Sign Out</span>
+                <span>{t('nav.signOut')}</span>
               </button>
             </div>
           </aside>
@@ -428,7 +501,7 @@ const AuthenticatedShell: React.FC<{
             <Route
               path="/"
               element={
-                user.role === 'viewer' ? (
+                isConsumerTier ? (
                   <NyayaSahayakPage
                     user={user}
                     onUserUpdated={onUserUpdated}
@@ -451,7 +524,7 @@ const AuthenticatedShell: React.FC<{
             <Route
               path="/sahayak"
               element={
-                <RoleGuard user={user} allowedRoles={['viewer', 'admin']}>
+                <RoleGuard user={user} allowedRoles={['consumer', 'viewer', 'admin']}>
                   <NyayaSahayakPage
                     user={user}
                     onUserUpdated={onUserUpdated}
@@ -461,6 +534,14 @@ const AuthenticatedShell: React.FC<{
                     }}
                     onLogout={onLogout}
                   />
+                </RoleGuard>
+              }
+            />
+            <Route
+              path="/consumer-reports"
+              element={
+                <RoleGuard user={user} allowedRoles={['consumer', 'viewer', 'inspector', 'admin']}>
+                  <ConsumerReportsPage user={user} />
                 </RoleGuard>
               }
             />
@@ -587,7 +668,7 @@ const AuthenticatedShell: React.FC<{
             <Route
               path="/rules"
               element={
-                <RoleGuard user={user} allowedRoles={['admin', 'inspector', 'reviewer']}>
+                <RoleGuard user={user} allowedRoles={['admin', 'inspector', 'reviewer', 'consumer', 'viewer']}>
                   <AdminRulesPage user={user} onLogout={onLogout} embedded />
                 </RoleGuard>
               }
@@ -700,15 +781,17 @@ export function App() {
   }, []);
 
   return (
-    <ToastProvider offsetTop={Boolean(user)}>
-      <AppContent
-        user={user}
-        setUser={setUser}
-        checking={checking}
-        sessionNotice={sessionNotice}
-        setSessionNotice={setSessionNotice}
-      />
-    </ToastProvider>
+    <LanguageProvider>
+      <ToastProvider offsetTop={Boolean(user)}>
+        <AppContent
+          user={user}
+          setUser={setUser}
+          checking={checking}
+          sessionNotice={sessionNotice}
+          setSessionNotice={setSessionNotice}
+        />
+      </ToastProvider>
+    </LanguageProvider>
   );
 }
 

@@ -1,4 +1,4 @@
-export type UserRole = 'admin' | 'inspector' | 'reviewer' | 'viewer';
+export type UserRole = 'admin' | 'inspector' | 'reviewer' | 'consumer' | 'viewer';
 export type AssistantLanguage = 'te' | 'en' | 'hi';
 
 export type VerificationStatus =

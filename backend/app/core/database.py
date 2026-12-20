@@ -63,3 +63,6 @@ async def ensure_indexes(db: AsyncIOMotorDatabase) -> None:
     await db.audit_logs.create_index([("timestamp", DESCENDING)])
     await db.sahayak_conversations.create_index([("chat_id", ASCENDING)], unique=True)
     await db.sahayak_conversations.create_index([("user_email", ASCENDING), ("updated_at", DESCENDING)])
+    await db.consumer_reports.create_index([("report_id", ASCENDING)], unique=True)
+    await db.consumer_reports.create_index([("submitted_by", ASCENDING), ("created_at", DESCENDING)])
+    await db.consumer_reports.create_index([("status", ASCENDING), ("created_at", DESCENDING)])

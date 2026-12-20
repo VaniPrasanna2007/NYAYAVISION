@@ -6,6 +6,7 @@ import type {
   InspectionAuditTrailResponse,
   InspectionListItem,
   InspectionScanResponse,
+  LocationCapture,
   PackageSide,
   PaginatedInspectionsResponse,
   ProductContextInput,
@@ -18,6 +19,7 @@ export interface UploadMetadataPayload {
   product_context: ProductContextInput;
   calibration: CalibrationInput;
   provenance?: ImageProvenance | null;
+  location?: LocationCapture | null;
   assignments: { side: PackageSide; crop?: CropRegion | null }[];
   allow_duplicate_across_scans: boolean;
   is_test_record?: boolean;

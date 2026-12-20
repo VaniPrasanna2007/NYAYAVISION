@@ -20,18 +20,20 @@ router = APIRouter(prefix="/analytics", tags=["Dashboard & Analytics"])
 async def dashboard_overview(
     date_from: Optional[str] = Query(default=None),
     date_to: Optional[str] = Query(default=None),
-    current_user: UserPublic = Depends(get_current_user),
+    category: Optional[str] = Query(default=None),
+    brand: Optional[str] = Query(default=None),
+    current_user: UserPublic = Depends(require_roles([UserRole.INSPECTOR, UserRole.REVIEWER, UserRole.VIEWER, UserRole.ADMIN])),
     db: AsyncIOMotorDatabase = Depends(get_database),
 ) -> DashboardOverviewResponse:
     return await analytics_service.get_dashboard_overview(
-        db, date_from=date_from, date_to=date_to, actor_user=current_user
+        db, date_from=date_from, date_to=date_to, category=category, brand=brand, actor_user=current_user
     )
 
 
 @router.get("/weekly-activity", response_model=WeeklyInspectionActivityResponse)
 async def weekly_inspection_activity(
     weeks: int = Query(default=4, ge=4, le=8),
-    current_user: UserPublic = Depends(get_current_user),
+    current_user: UserPublic = Depends(require_roles([UserRole.INSPECTOR, UserRole.REVIEWER, UserRole.VIEWER, UserRole.ADMIN])),
     db: AsyncIOMotorDatabase = Depends(get_database),
 ) -> WeeklyInspectionActivityResponse:
     normalized_weeks = 8 if weeks >= 8 else 4

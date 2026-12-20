@@ -104,6 +104,18 @@ chmod +x start_linux.sh
 ./start_linux.sh --smoke-test
 ```
 
+### Docker Compose (All-in-One Containerized Setup)
+```bash
+docker compose up --build
+```
+
+### Explicit Admin Provisioning (Optional)
+Create or promote a dedicated `admin` account safely from CLI without altering `reviewer` accounts:
+```bash
+cd backend
+.\.venv\Scripts\python.exe scripts/create_admin.py --email admin@nyayavision.in --full-name "System Admin" --password "<strong-password>"
+```
+
 Once running:
 - **Frontend Web App:** `http://localhost:5173`
 - **Backend FastAPI Docs (Swagger):** `http://127.0.0.1:8000/docs`

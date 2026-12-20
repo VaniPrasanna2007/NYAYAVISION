@@ -8,6 +8,7 @@ import {
   ChevronUp,
   History,
   Layers,
+  MapPin,
   Play,
   Plus,
   RefreshCw,
@@ -29,7 +30,8 @@ import { LiveInspectionWorkspace } from '../components/inspection/LiveInspection
 import { LoadingCard, PageHeader } from '../components/ui/DesignPrimitives';
 import { useToast } from '../context/ToastContext';
 import { getAuthSessionId } from '../api/client';
-import type { PackageSide } from '../types/inspection';
+import type { LocationCapture, PackageSide } from '../types/inspection';
+import { useLanguage } from '../i18n/LanguageContext';
 import type { BatchRecordResponse } from '../types/livePipeline';
 import type { UserPublic } from '../types/rule';
 import { ACTIVE_FOOD_CATEGORIES, DEFAULT_FOOD_CATEGORY } from '../utils/categories';
@@ -152,7 +154,32 @@ export const ProductScanPage: React.FC<ProductScanPageProps> = ({ user, onOpenOc
   const [liveState, setLiveState] = useState<LiveInspectionProductState | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [isDuplicateConflict, setIsDuplicateConflict] = useState(false);
+  const { t } = useLanguage();
   const [batchHasUnsaved, setBatchHasUnsaved] = useState(false);
+  const [scanLocation, setScanLocation] = useState<LocationCapture>({ permission_status: 'not_requested' });
+
+  const handleCaptureLocation = () => {
+    if (!('geolocation' in navigator)) {
+      setScanLocation({ permission_status: 'unavailable' });
+      return;
+    }
+    navigator.geolocation.getCurrentPosition(
+      (pos) => {
+        setScanLocation({
+          latitude: Number(pos.coords.latitude.toFixed(6)),
+          longitude: Number(pos.coords.longitude.toFixed(6)),
+          accuracy_meters: Number(pos.coords.accuracy.toFixed(1)),
+          permission_status: 'granted',
+        });
+      },
+      (err) => {
+        setScanLocation({
+          permission_status: err.code === err.PERMISSION_DENIED ? 'denied' : 'unavailable',
+        });
+      },
+      { enableHighAccuracy: false, timeout: 7000 },
+    );
+  };
 
   // Incomplete single scan / active batch resume state (ONLY for genuine incomplete work, never completed)
   const [pendingDraft, setPendingDraft] = useState<SingleScanDraftData | null>(null);
@@ -701,6 +728,7 @@ export const ProductScanPage: React.FC<ProductScanPageProps> = ({ user, onOpenOc
           calibration: { mode: 'none' },
           assignments: staged.map((s) => ({ side: s.side, crop: null })),
           allow_duplicate_across_scans: allowDup,
+          location: scanLocation,
         },
         (uploadPct) => {
           setLiveState((prev) =>
@@ -1241,7 +1269,24 @@ export const ProductScanPage: React.FC<ProductScanPageProps> = ({ user, onOpenOc
             <span className="text-[11px] text-[#172B49]/70">
               Supports JPG, JPEG, PNG, WEBP up to 15 MB per side • Drag &amp; drop supported
             </span>
-            <div className="flex items-center gap-2">
+            <div className="flex flex-wrap items-center gap-2">
+              <button
+                type="button"
+                onClick={handleCaptureLocation}
+                className="nv-btn-secondary inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold cursor-pointer"
+                title={t('scan.locationTitle')}
+              >
+                <MapPin className="w-3.5 h-3.5 text-[#101D35]" />
+                <span>
+                  {scanLocation.permission_status === 'granted' && scanLocation.latitude != null
+                    ? `${t('scan.locationGranted')} (${scanLocation.latitude.toFixed(3)}, ${scanLocation.longitude?.toFixed(3)})`
+                    : scanLocation.permission_status === 'denied'
+                    ? t('scan.locationDenied')
+                    : scanLocation.permission_status === 'unavailable'
+                    ? t('scan.locationUnavailable')
+                    : t('scan.captureLocation')}
+                </span>
+              </button>
               {staged.length > 0 && !running && (
                 <button
                   type="button"

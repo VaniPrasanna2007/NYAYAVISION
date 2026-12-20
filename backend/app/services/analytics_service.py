@@ -7,7 +7,9 @@ from motor.motor_asyncio import AsyncIOMotorDatabase
 from app.core.categories import is_food_category
 from app.core.datetime_utils import IST_TZ, ensure_utc, ist_now, utc_now
 from app.schemas.analytics import (
+    BrandDistributionStat,
     CategoryDistributionStat,
+    CategoryViolationStat,
     ComplianceTrendPoint,
     DashboardKPIs,
     DashboardOverviewResponse,
@@ -67,14 +69,22 @@ async def get_dashboard_overview(
     db: AsyncIOMotorDatabase,
     date_from: Optional[str] = None,
     date_to: Optional[str] = None,
+    category: Optional[str] = None,
+    brand: Optional[str] = None,
     actor_user: Optional[UserPublic] = None,
 ) -> DashboardOverviewResponse:
     """Compute all dashboard KPIs and chart series strictly from real MongoDB documents (excluding TEST records)."""
+    import re as _re
     real_filter: Dict[str, Any] = {"is_test_record": {"$ne": True}}
     insp_filter: Dict[str, Any] = {"is_test_record": {"$ne": True}}
     is_inspector_scoped = actor_user is not None and actor_user.role == UserRole.INSPECTOR
     if is_inspector_scoped and actor_user is not None:
         insp_filter["$or"] = [{"created_by": actor_user.email}, {"inspector.email": actor_user.email}]
+
+    if category and category.strip():
+        insp_filter["product_context.category"] = category.strip()
+    if brand and brand.strip():
+        insp_filter["product_context.brand"] = {"$regex": _re.escape(brand.strip()), "$options": "i"}
 
     if date_from or date_to:
         date_q: Dict[str, Any] = {}
@@ -89,12 +99,13 @@ async def get_dashboard_overview(
         .sort([("created_at", -1), ("inspection_id", -1), ("_id", -1)])
         .to_list(length=10000)
     )
-    if date_from or date_to or is_inspector_scoped:
+    filtered = bool(date_from or date_to or is_inspector_scoped or (category and category.strip()) or (brand and brand.strip()))
+    if filtered:
         product_ids_in_range = {d.get("product_id") or d["scan_id"] for d in docs}
         total_products = len(product_ids_in_range)
     else:
         total_products = await db.products.count_documents(real_filter)
-    total_inspections = len(docs) if (date_from or date_to or is_inspector_scoped) else await db.inspections.count_documents(real_filter)
+    total_inspections = len(docs) if filtered else await db.inspections.count_documents(real_filter)
 
     passed_checks = 0
     potential_issues = 0
@@ -112,6 +123,24 @@ async def get_dashboard_overview(
     missing_counter: Counter[str] = Counter()
     missing_action_items: List[MissingDeclarationActionItem] = []
     category_counter: Counter[str] = Counter()
+    brand_stats_map: Dict[str, Dict[str, int]] = defaultdict(
+        lambda: {
+            "total_inspections": 0,
+            "potential_issues": 0,
+            "pending_manual_reviews": 0,
+            "approved_inspections": 0,
+            "returned_inspections": 0,
+        }
+    )
+    cat_stats_map: Dict[str, Dict[str, int]] = defaultdict(
+        lambda: {
+            "total_inspections": 0,
+            "potential_issues": 0,
+            "pending_manual_reviews": 0,
+            "approved_inspections": 0,
+            "returned_inspections": 0,
+        }
+    )
     trend_buckets: Dict[str, Dict[str, int]] = defaultdict(
         lambda: {
             "inspections": 0,
@@ -263,6 +292,27 @@ async def get_dashboard_overview(
             if d.get("inspection_status") != "APPROVED":
                 review_queue_docs.append(d)
 
+        brand_raw = str(pctx.get("brand") or "").strip()
+        if not brand_raw:
+            m_decl = (extracted.get("manufacturer_name") or {}).get("normalized_value") or (extracted.get("manufacturer_name") or {}).get("extracted_value") or ""
+            brand_raw = str(m_decl).strip()[:48] if m_decl else "Unspecified Brand"
+        b_row = brand_stats_map[brand_raw]
+        c_row = cat_stats_map[cat]
+        b_row["total_inspections"] += 1
+        c_row["total_inspections"] += 1
+        if has_potential_issue_here:
+            b_row["potential_issues"] += 1
+            c_row["potential_issues"] += 1
+        if needs_manual_here and ist != "APPROVED":
+            b_row["pending_manual_reviews"] += 1
+            c_row["pending_manual_reviews"] += 1
+        if ist == "APPROVED":
+            b_row["approved_inspections"] += 1
+            c_row["approved_inspections"] += 1
+        elif ist == "RETURNED":
+            b_row["returned_inspections"] += 1
+            c_row["returned_inspections"] += 1
+
     recent = [_doc_to_list_item(d) for d in docs[:8]]
     manual_review_queue = [_doc_to_list_item(d) for d in review_queue_docs[:8]]
 
@@ -274,6 +324,20 @@ async def get_dashboard_overview(
     category_stats = [
         CategoryDistributionStat(category=cat, count=cnt)
         for cat, cnt in category_counter.most_common()
+    ]
+    brand_stats = [
+        BrandDistributionStat(brand=b_name, **vals)
+        for b_name, vals in sorted(
+            brand_stats_map.items(),
+            key=lambda kv: (-kv[1]["total_inspections"], -kv[1]["potential_issues"], kv[0].lower()),
+        )[:25]
+    ]
+    cat_violation_stats = [
+        CategoryViolationStat(category=c_name, **vals)
+        for c_name, vals in sorted(
+            cat_stats_map.items(),
+            key=lambda kv: (-kv[1]["total_inspections"], -kv[1]["potential_issues"], kv[0]),
+        )
     ]
 
     trends = [
@@ -317,6 +381,8 @@ async def get_dashboard_overview(
         most_common_missing_declarations=missing_stats,
         missing_declaration_items=missing_action_items[:24],
         product_category_distribution=category_stats,
+        brand_distribution=brand_stats,
+        category_violation_breakdown=cat_violation_stats,
         compliance_trends=trends,
         weekly_activity=compute_weekly_inspection_activity(docs, weeks=4),
     )

@@ -2,6 +2,8 @@ from __future__ import annotations
 
 import asyncio
 import hashlib
+import threading
+import time
 from pathlib import Path
 import re
 from typing import Any, Dict, List, Optional, Tuple
@@ -297,13 +299,48 @@ def _lang_mode(language: AssistantLanguage, script_mode: str = "native") -> str:
     return language
 
 
+_CHAT_INFERENCE = threading.BoundedSemaphore(2)
+
+
+def _read_side(rec, language):
+    """Per-conversation, versioned OCR. Never cache generated advice."""
+    folder = storage_service.resolve_stored_path(rec.preprocessed_rel_path).parent
+    version = ocr_service.get_pipeline_cache_version()
+    cache = folder / f"{rec.sha256}-{rec.side.value}-{version}-chat3.json"
+    start = time.perf_counter()
+    with _CHAT_INFERENCE:
+        if cache.is_file():
+            try:
+                result = ocr_service.ImageOCRResult.model_validate_json(cache.read_bytes())
+                if result.image_id == rec.image_id and result.side == rec.side:
+                    return result, True, round((time.perf_counter()-start)*1000,1)
+            except (OSError, ValueError):
+                pass
+        result = _extract_sahayak_ocr_for_side(rec, language)
+        temp = cache.with_suffix(f".{uuid.uuid4().hex}.tmp")
+        temp.write_text(result.model_dump_json(), encoding="utf8")
+        temp.replace(cache)
+        return result, False, round((time.perf_counter()-start)*1000,1)
+
+
 def _extract_sahayak_ocr_for_side(
     rec: ScanImageRecord,
     language: AssistantLanguage,
 ):
-    """Run hash-cached Stage A+B OCR, and supplement with local EasyOCR when hi/te text is requested and yields are sparse."""
-    res = ocr_service.extract_ocr_for_image(rec, use_cache=True)
-    if language in ("hi", "te"):
+    """Use the label script, not the language of the consumer, to decide retries."""
+    res = ocr_service.extract_ocr_stage_a(rec, use_cache=True)
+    visible = consolidate_declarations_across_sides([res], [rec])
+    wanted = (("product_name",) if rec.side == PackageSide.FRONT else
+              ("mrp","net_quantity","manufacturer_name","mfg_pack_date","consumer_care","unit_sale_price"))
+    missing = {k for k in wanted if not visible.get(k) or not visible[k].normalized_value
+               or (visible[k].confidence or 0) < 85 or visible[k].has_conflict}
+    if missing:
+        if rec.side == PackageSide.FRONT:
+            missing.update(("mrp", "net_quantity"))
+        res = ocr_service.extract_ocr_stage_b_refine(rec, res, missing, use_cache=True)
+    if language in ("hi", "te") and not res.native_text and (
+        res.word_count < 5 or (res.script_summary and res.script_summary.non_latin_detected)
+    ):
         needs_ml = (
             res.word_count < 12
             or not ocr_service._has_statutory_values(res.raw_full_text)
@@ -362,21 +399,32 @@ async def process_and_analyze_chat_images(
         if side_str not in {"front", "back", "side"}:
             side_str = "front"
         raw_bytes = await upload.read()
-        sha256, mime_type, canonical_ext, _, _, safe_name = storage_service.validate_and_inspect_upload(
+        sha256, mime_type, canonical_ext, _, _, safe_name = await asyncio.to_thread(storage_service.validate_and_inspect_upload,
             raw_bytes, upload.filename or f"{side_str}.jpg"
         )
+        if any(m["sha256"] == sha256 for m in working_images_meta):
+            continue
         image_id = f"SHK-{uuid.uuid4().hex[:8].upper()}"
 
         raw_path = chat_dir / "raw" / f"{side_str}_{image_id}{canonical_ext}"
         cropped_path = chat_dir / "cropped" / f"{side_str}_{image_id}.png"
         pre_path = chat_dir / "preprocessed" / f"{side_str}_{image_id}.png"
 
-        raw_path.write_bytes(raw_bytes)
         cropped_png, preprocessed_png, quality, geometry = await asyncio.to_thread(
             preprocessing_service.preprocess_package_image, raw_bytes
         )
-        cropped_path.write_bytes(cropped_png)
-        pre_path.write_bytes(preprocessed_png)
+        if quality.retake_required:
+            mode = _lang_mode(language, script_mode)
+            text = {
+                "en":"Retake this side in focus, straight on, with the entire label visible and no glare.",
+                "te":"ఈ వైపు వెలుతురు ప్రతిబింబించకుండా, లేబుల్ మొత్తం స్పష్టంగా కనిపించేలా నేరుగా మళ్లీ ఫోటో తీయండి.",
+                "hi":"इस तरफ की फिर से सीधी तस्वीर लें। पूरा लेबल साफ़ दिखे और चमक न हो।",
+                "roman_te":"Ee vaipu malli photo teeyandi. Merupu lekunda label motham neruga, spashtanga kanipinchali.",
+                "roman_hi":"Is taraf ki seedhi tasveer dobara lein. Poora label saaf dikhe aur chamak na ho.",
+            }[mode]
+            raise HTTPException(422, text)
+        await asyncio.gather(*(asyncio.to_thread(path.write_bytes, data) for path,data in
+            ((raw_path,raw_bytes),(cropped_path,cropped_png),(pre_path,preprocessed_png))))
 
         rel_raw = str(raw_path.relative_to(settings.STORAGE_ROOT)).replace("\\", "/")
         rel_crop = str(cropped_path.relative_to(settings.STORAGE_ROOT)).replace("\\", "/")
@@ -413,13 +461,22 @@ async def process_and_analyze_chat_images(
             )
         )
 
-    # Re-run consolidated OCR (parallelized across uploaded views, backed by SHA-256 cache) + rules
+    if not new_attachments:
+        raise HTTPException(409, "This image is already in the conversation.")
     scan_records = [ScanImageRecord(**m) for m in working_images_meta]
-    per_image_ocr = await asyncio.gather(
-        *(asyncio.to_thread(_extract_sahayak_ocr_for_side, rec, language) for rec in scan_records)
+    results = await asyncio.gather(
+        *(asyncio.to_thread(_read_side, rec, language) for rec in scan_records)
     )
-    extracted_map = consolidate_declarations_across_sides(list(per_image_ocr), scan_records)
+    per_image_ocr = [row[0] for row in results]
+    for meta, (_, hit, elapsed) in zip(working_images_meta, results):
+        meta["chat_ocr_ms"], meta["chat_ocr_reused"] = elapsed, hit
+    extracted_map = await asyncio.to_thread(consolidate_declarations_across_sides, per_image_ocr, scan_records)
     extracted_dict = {k: v.model_dump(mode="json") for k, v in extracted_map.items()}
+    for key in ("manufacturer_name", "packer_details", "importer_details"):
+        party = extracted_dict.get(key) or {}
+        if party.get("extracted_value") and not (party.get("meta") or {}).get("role_evidence"):
+            extracted_dict["manufacturer_details"] = party
+            break
 
     detected_name = None
     pn_ext = extracted_dict.get("product_name") or {}
@@ -451,8 +508,8 @@ async def process_and_analyze_chat_images(
     }
 
     rules_cursor = db.legal_rules.find({"is_active": True}).sort("rule_id", 1)
-    active_rules = await rules_cursor.to_list(length=100)
-    snapshot_doc = await db.rule_set_snapshots.find_one({}, sort=[("created_at", -1)])
+    active_rules, snapshot_doc = await asyncio.gather(
+        rules_cursor.to_list(length=100), db.rule_set_snapshots.find_one({}, sort=[("created_at", -1)]))
     snapshot_id = (snapshot_doc or {}).get("snapshot_id", "LIVE-KB")
 
     rule_by_id: Dict[str, Any] = {}
@@ -533,13 +590,13 @@ async def process_and_analyze_chat_images(
                 c_status = "Evidence Insufficient"
             else:
                 c_status = "Not Detected"
+        elif (ext_status == FieldExtractionStatus.NEEDS_MANUAL_REVIEW.value or
+              (conf or 0) < max(settings.OCR_LOW_CONFIDENCE_THRESHOLD, 88 if field_key in {"mrp","unit_sale_price","mfg_pack_date"} else 85)):
+            c_status = "Evidence Insufficient"
         elif ev is not None and ev.visual_indicator == VisualIndicator.POTENTIAL_ISSUE:
             c_status = "Potential Issue"
         elif ev is not None and ev.visual_indicator == VisualIndicator.REVIEW_REQUIRED:
-            if conf is not None and conf < settings.OCR_LOW_CONFIDENCE_THRESHOLD:
-                c_status = "Evidence Insufficient"
-            else:
-                c_status = "Appears Correct"
+            c_status = "Evidence Insufficient"
         else:
             c_status = "Appears Correct"
 

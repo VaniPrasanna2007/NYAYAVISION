@@ -56,6 +56,15 @@ class Settings(BaseSettings):
     LLM_TIMEOUT_SECONDS: float = 25.0
     LLM_STREAMING_ENABLED: bool = True
 
+    # Sliding-window API rate limits (requests per minute; HTTP 429 on excess)
+    RATE_LIMIT_ENABLED: bool = True
+    RATE_LIMIT_WINDOW_SECONDS: int = 60
+    RATE_LIMIT_AUTH_PER_MIN: int = 25
+    RATE_LIMIT_SCAN_PER_MIN: int = 20
+    RATE_LIMIT_REPORT_PER_MIN: int = 30
+    RATE_LIMIT_CONSUMER_PER_MIN: int = 20
+    RATE_LIMIT_SAHAYAK_PER_MIN: int = 40
+
     @model_validator(mode="after")
     def _validate_security_config(self) -> "Settings":
         env = self.APP_ENV.strip().lower()

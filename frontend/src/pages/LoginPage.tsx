@@ -21,6 +21,8 @@ import {
 import { api, setStoredToken } from '../api/client';
 import { HoloProductScanner } from '../components/auth/HoloProductScanner';
 import { useToast } from '../context/ToastContext';
+import { useLanguage } from '../i18n/LanguageContext';
+import type { UILanguage } from '../i18n/translations';
 import type { UserPublic } from '../types/rule';
 
 interface Props {
@@ -85,8 +87,10 @@ const AMBIENT_PARTICLES = [
 
 export const LoginPage: React.FC<Props> = ({ onLogin, sessionNotice }) => {
   const toast = useToast();
+  const { language, setLanguage, t } = useLanguage();
   const [selectedRole, setSelectedRole] = useState<LoginRoleTab>('inspector');
   const [viewerTab, setViewerTab] = useState<ViewerSubTab>('signin');
+  const [regAccountType, setRegAccountType] = useState<'consumer' | 'viewer'>('consumer');
   const [allowRegister, setAllowRegister] = useState(true);
   const [demoRoles, setDemoRoles] = useState<Record<string, DemoRoleCredential>>({});
   const [demoEnabled, setDemoEnabled] = useState(false);
@@ -233,6 +237,7 @@ export const LoginPage: React.FC<Props> = ({ onLogin, sessionNotice }) => {
         full_name: cleanName,
         password: regPassword,
         department: regDepartment.trim() || undefined,
+        account_type: regAccountType,
       });
       // Direct newly registered user cleanly to Viewer Sign In without auto-login
       setViewerTab('signin');
@@ -363,8 +368,8 @@ export const LoginPage: React.FC<Props> = ({ onLogin, sessionNotice }) => {
                 <span className="text-[#F2F5F8]">NYAYA </span>
                 <span className="text-[#7CC4FA]">VISION</span>
               </h1>
-              <p className="mt-1.5 text-sm xl:text-[15px] font-medium text-[#B9C9D9] tracking-wide whitespace-nowrap">
-                Capture. Extract. Verify. Comply.
+              <p className="mt-1.5 text-sm xl:text-[15px] font-medium text-[#B9C9D9] tracking-wide">
+                {t('app.tagline')}
               </p>
             </div>
           </div>
@@ -412,6 +417,18 @@ export const LoginPage: React.FC<Props> = ({ onLogin, sessionNotice }) => {
         />
 
         <div className="relative z-10 w-full max-w-[430px] rounded-3xl bg-white/82 backdrop-blur-xl border border-white/95 shadow-[0_24px_60px_rgba(16,29,53,0.18)] p-4 sm:p-5 xl:p-6 nv-fade-in">
+          <div className="flex justify-end mb-2">
+            <select
+              aria-label={t('nav.language')}
+              value={language}
+              onChange={(e) => setLanguage(e.target.value as UILanguage)}
+              className="nv-select px-2.5 py-1 text-[11px] font-semibold"
+            >
+              <option value="en">English</option>
+              <option value="te">తెలుగు</option>
+              <option value="hi">हिन्दी</option>
+            </select>
+          </div>
           {/* Card Heading */}
           <div className="text-center space-y-0.5 mb-3">
             <div className="inline-flex items-center justify-center gap-2">
@@ -450,7 +467,7 @@ export const LoginPage: React.FC<Props> = ({ onLogin, sessionNotice }) => {
                   }`}
                 >
                   <Icon className={`w-4 h-4 ${active ? 'text-[#8DBBE8]' : 'text-[#172B49]/75'}`} />
-                  <span>{role.label}</span>
+                  <span className="truncate max-w-full">{t(`login.${role.id}`)}</span>
                   {active && (
                     <span
                       aria-hidden="true"
@@ -534,8 +551,23 @@ export const LoginPage: React.FC<Props> = ({ onLogin, sessionNotice }) => {
                 ) : (
                   <>
                     <div>
+                      <label htmlFor="reg-account-type" className="block text-[11px] font-bold text-[#101D35] mb-0.5">
+                        {t('login.accountType')}
+                      </label>
+                      <select
+                        id="reg-account-type"
+                        value={regAccountType}
+                        onChange={(e) => setRegAccountType(e.target.value as 'consumer' | 'viewer')}
+                        className="nv-select w-full px-2.5 py-1.5 text-xs"
+                      >
+                        <option value="consumer">{t('login.accountConsumer')}</option>
+                        <option value="viewer">{t('login.accountViewer')}</option>
+                      </select>
+                    </div>
+
+                    <div>
                       <label htmlFor="reg-fullname" className="block text-[11px] font-bold text-[#101D35] mb-0.5">
-                        Full Name
+                        {t('login.fullName')}
                       </label>
                       <div className="relative">
                         <User className="w-3.5 h-3.5 text-[#172B49]/50 absolute left-3 top-2.5" />

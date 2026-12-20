@@ -15,7 +15,8 @@ import numpy as np
 from paddleocr import TextDetection, TextRecognition
 
 names = {"en": "en_PP-OCRv5_mobile_rec", "hi": "devanagari_PP-OCRv5_mobile_rec", "te": "te_PP-OCRv3_mobile_rec"}
-config = dict(cpu_threads=3, enable_mkldnn=True, device="cpu")
+cv2.setNumThreads(1)
+config = dict(cpu_threads=min(4, max(2, (os.cpu_count() or 2)//2)), enable_mkldnn=True, device="cpu")
 detector = TextDetection(model_name="PP-OCRv5_mobile_det", **config)
 readers = {}
 
@@ -23,7 +24,7 @@ readers = {}
 def recognize(crops, lang):
     if lang not in readers:
         readers[lang] = TextRecognition(model_name=names[lang], **config)
-    return list(readers[lang].predict(crops, batch_size=8))
+    return list(readers[lang].predict(crops, batch_size=16))
 
 
 def predict(path, languages):
@@ -37,7 +38,7 @@ def predict(path, languages):
         p = np.array(box, np.float32)
         w = int(max(np.linalg.norm(p[0]-p[1]), np.linalg.norm(p[2]-p[3])))
         h = int(max(np.linalg.norm(p[0]-p[3]), np.linalg.norm(p[1]-p[2])))
-        if min(w,h)<2:
+        if min(w, h) < 2:
             continue
         transform = cv2.getPerspectiveTransform(p, np.float32([[0,0],[w,0],[w,h],[0,h]]))
         crop = cv2.warpPerspective(image, transform, (w,h), borderMode=cv2.BORDER_REPLICATE)
@@ -50,12 +51,13 @@ def predict(path, languages):
         english = recognize(crops, "en")
         for i, r in enumerate(english):
             rows.append([coords[i], r["rec_text"], float(r["rec_score"])])
-        # Try script readers only on uncertain rows or when explicitly requested.
+        # Try script readers only when explicitly requested or when English confidence is broadly low (non-Latin pack).
         script_start = time.perf_counter()
-        uncertain = [i for i,r in enumerate(english) if r["rec_score"] < .55
-                     and len(r["rec_text"]) >= 4 and not r["rec_text"].strip().isdecimal()]
+        uncertain = [i for i, r in enumerate(english) if r["rec_score"] < .48
+                     and len(r["rec_text"]) >= 3 and not r["rec_text"].strip().isdecimal()][:12]
+        broadly_non_english = len(uncertain) >= 2 and sum(1 for r in english if r["rec_score"] >= 0.72) < len(english) * 0.70
         for lang, lo, hi in [("hi",0x900,0x97f), ("te",0xc00,0xc7f)]:
-            ids = list(range(len(english))) if lang in languages else uncertain
+            ids = list(range(len(english))) if lang in languages else (uncertain if broadly_non_english else [])
             if not ids:
                 continue
             for i, r in zip(ids, recognize([crops[i] for i in ids], lang)):

@@ -197,7 +197,7 @@ def test_authorized_r1_snapshot():
         for role in UserRole:
             app.dependency_overrides[get_current_user] = lambda: SimpleNamespace(role=role)
             response=client.get("/api/v1/inspections/r1-summary")
-            if role==UserRole.VIEWER:
+            if role in (UserRole.VIEWER, UserRole.CONSUMER):
                 assert response.status_code == 403
             else:
                 assert response.status_code==200
@@ -257,6 +257,81 @@ def test_clipped_ink_glare_and_rotation():
     assert issue(clipped)[0] == "INSUFFICIENT_EVIDENCE"
 
 
+def test_timed_out_worker_never_returns_previous_image(monkeypatch):
+    import queue
+    from types import SimpleNamespace
+    from app.services import paddle_bridge as bridge
+    replies = queue.Queue()
+    sent = []
+    def send(data):
+        sent.append(data)
+        replies.put('{"rows":["new image"]}')
+    process = SimpleNamespace(stdin=SimpleNamespace(write=send, flush=lambda: None), poll=lambda: None)
+    monkeypatch.setattr(bridge, "worker", process)
+    monkeypatch.setattr(bridge, "responses", replies, raising=False)
+    monkeypatch.setattr(bridge, "available", lambda: True)
+    monkeypatch.setattr(bridge, "late_since", bridge.time.monotonic())
+    monkeypatch.setattr(bridge, "cooldown", 0)
+    assert bridge.predict("busy") is None and not sent
+    replies.put('{"rows":["previous image"]}')
+    assert bridge.predict("next")["rows"] == ["new image"]
+    assert len(sent) == 1
+
+
+def test_panel_readers_keep_region_order_and_scale(monkeypatch):
+    from app.services import ocr_service as service
+    from app.schemas.inspection import PackageSide
+    from tests.test_production_quality_upgrade import _make_ocr
+    from threading import Barrier
+    side = PackageSide.BACK
+    anchor = _make_ocr("panel", side, [("MRP Rs 10",95,[50,150,250,210]),
+                                       ("Net Weight",95,[50,800,250,860])])
+    frame = np.zeros((1000,800,3),np.uint8)
+    frame[500:] = 255
+    barrier = Barrier(2)
+    def read(crop, *args, **kwargs):
+        barrier.wait(timeout=10)
+        text = "MRP Rs 25" if crop[0,0,0] else "MRP Rs 15"
+        rows = _make_ocr("panel", side, [(text,92,[24,24,240,96])]).lines
+        return "test", text, rows, 92, 3
+    monkeypatch.setattr(service, "_run_ocr_engine", read)
+    lines, _ = service._rescue_statutory_panel_crops(frame, anchor.lines, "panel", side)
+    assert [(row.text, row.bbox) for row in lines] == [
+        ("MRP Rs 15",[10,60,100,90]), ("MRP Rs 25",[10,710,100,740])]
+
+
+def test_original_slanted_title(monkeypatch):
+    from app.services import price_review, storage_service
+    from app.schemas.inspection import PackageSide
+    from tests.test_production_quality_upgrade import _make_img, _make_ocr
+    original = Path(__file__).resolve().parents[2]/"frontend/public/sample-batch/sample-05-mysore-sandal/front.jpg"
+    monkeypatch.setattr(storage_service, "resolve_stored_path", lambda _: original)
+    side = PackageSide.FRONT
+    result = _make_ocr("title", side, [("Mysore",78.42,[164,385,999,888]),
+                                      ("Soap",99.17,[445,881,965,1187])])
+    for row in result.lines:
+        row.original_bbox = row.bbox
+    title = price_review.consolidate_declarations_across_sides([result],[_make_img("title",side)])["product_name"]
+    assert title.normalized_value == "MYSORE SANDAL"
+    assert title.meta["original_title"] == "MYSORE SOAP"
+    assert title.r1_status.value == "MANUAL_CHECK"
+    assert [row.text for row in result.lines] == ["Mysore", "Soap"]
+
+
+def test_marketer_only_cannot_confirm_manufacturer():
+    from app.services.declaration_service import consolidate_declarations_across_sides
+    from app.schemas.inspection import PackageSide
+    from tests.test_production_quality_upgrade import _make_img, _make_ocr
+    side = PackageSide.BACK
+    for prefix, review in [("Marketed by", True), ("Manufactured & Marketed by", False)]:
+        result = _make_ocr("party", side, [(prefix + ": Example Foods Limited", 96, [10,20,600,80])])
+        fields = consolidate_declarations_across_sides([result], [_make_img("party",side)])
+        party = fields["manufacturer_name"]
+        assert fields["marketed_by"].normalized_value
+        assert party.normalized_value
+        assert (party.r1_status.value == "MANUAL_CHECK") == review
+
+
 def test_corrob_or_review_price():
     from app.services.price_review import consolidate_declarations_across_sides as extract
     from app.schemas.inspection import PackageSide as S
@@ -267,6 +342,7 @@ def test_corrob_or_review_price():
         front = _make_ocr("front", S.FRONT, [(text,90,[706,603,996,673])])
         value = extract([front,side],[_make_img("front",S.FRONT),_make_img("side",S.SIDE)])["mrp"]
         assert value.normalized_value == expected
+        assert value.r1_status.value == "MANUAL_CHECK"
         if expected == "INR 10.00":
             assert value.r1_status.value == "MANUAL_CHECK"
             assert value.meta["original_price_candidate"] == "INR 710.00"
@@ -339,3 +415,14 @@ def test_clipped_corporate_initial_requires_cross_side_support():
             assert field.r1_status.value == "MANUAL_CHECK"
             assert field.primary_image_id=="back"
             assert "ARLE PRODUCTS" in field.extracted_value
+
+
+def test_marketer_ocr_typo_normalization_recovers_desinutri_entity():
+    from app.services.declaration_service import consolidate_declarations_across_sides
+    from app.schemas.inspection import PackageSide as S
+    from tests.test_production_quality_upgrade import _make_img, _make_ocr
+    back = _make_ocr("dn-back", S.BACK, [("Marked y: DESINUTRI FOOS PRIVATE LIVITED", 90.0, [296, 478, 500, 497])])
+    field = consolidate_declarations_across_sides([back], [_make_img("dn-back", S.BACK)])["manufacturer_name"]
+    assert field.normalized_value == "DESINUTRI FOODS PRIVATE LIMITED"
+    assert field.meta.get("role_evidence") == "MARKETER_ONLY"
+    assert field.r1_status.value == "MANUAL_CHECK"

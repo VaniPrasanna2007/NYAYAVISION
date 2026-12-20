@@ -7,7 +7,9 @@ from fastapi.responses import FileResponse, StreamingResponse
 from motor.motor_asyncio import AsyncIOMotorDatabase
 
 from app.api.deps import get_current_user, require_roles
+from app.core.config import settings
 from app.core.database import get_database
+from app.core.rate_limit import rate_limit_dependency
 from app.schemas.auth import UserPublic, UserRole
 from app.schemas.sahayak import (
     AssistantLanguage,
@@ -33,7 +35,7 @@ def _normalize_lang(lang: Optional[str], user: UserPublic) -> Optional[Assistant
 @router.get("/conversations", response_model=List[SahayakConversationSummary])
 async def list_conversations(
     search: Optional[str] = Query(default=None),
-    current_user: UserPublic = Depends(require_roles([UserRole.VIEWER, UserRole.ADMIN])),
+    current_user: UserPublic = Depends(require_roles([UserRole.CONSUMER, UserRole.VIEWER, UserRole.ADMIN])),
     db: AsyncIOMotorDatabase = Depends(get_database),
 ) -> List[SahayakConversationSummary]:
     return await sahayak_chat_service.list_conversations(
@@ -44,7 +46,7 @@ async def list_conversations(
 @router.post("/conversations", response_model=SahayakConversationDetail, status_code=status.HTTP_201_CREATED)
 async def create_conversation(
     payload: SahayakCreateChatRequest = SahayakCreateChatRequest(),
-    current_user: UserPublic = Depends(require_roles([UserRole.VIEWER, UserRole.ADMIN])),
+    current_user: UserPublic = Depends(require_roles([UserRole.CONSUMER, UserRole.VIEWER, UserRole.ADMIN])),
     db: AsyncIOMotorDatabase = Depends(get_database),
 ) -> SahayakConversationDetail:
     lang = _normalize_lang(payload.language, current_user) or "en"
@@ -59,7 +61,7 @@ async def create_conversation(
 @router.get("/conversations/{chat_id}", response_model=SahayakConversationDetail)
 async def get_conversation(
     chat_id: str,
-    current_user: UserPublic = Depends(require_roles([UserRole.VIEWER, UserRole.ADMIN])),
+    current_user: UserPublic = Depends(require_roles([UserRole.CONSUMER, UserRole.VIEWER, UserRole.ADMIN])),
     db: AsyncIOMotorDatabase = Depends(get_database),
 ) -> SahayakConversationDetail:
     return await sahayak_chat_service.get_conversation(db, chat_id=chat_id, user_email=current_user.email)
@@ -69,7 +71,7 @@ async def get_conversation(
 async def rename_conversation(
     chat_id: str,
     payload: SahayakRenameChatRequest,
-    current_user: UserPublic = Depends(require_roles([UserRole.VIEWER, UserRole.ADMIN])),
+    current_user: UserPublic = Depends(require_roles([UserRole.CONSUMER, UserRole.VIEWER, UserRole.ADMIN])),
     db: AsyncIOMotorDatabase = Depends(get_database),
 ) -> SahayakConversationDetail:
     return await sahayak_chat_service.rename_conversation(
@@ -80,7 +82,7 @@ async def rename_conversation(
 @router.delete("/conversations/{chat_id}", status_code=status.HTTP_204_NO_CONTENT)
 async def delete_conversation(
     chat_id: str,
-    current_user: UserPublic = Depends(require_roles([UserRole.VIEWER, UserRole.ADMIN])),
+    current_user: UserPublic = Depends(require_roles([UserRole.CONSUMER, UserRole.VIEWER, UserRole.ADMIN])),
     db: AsyncIOMotorDatabase = Depends(get_database),
 ) -> Response:
     await sahayak_chat_service.delete_conversation(db, chat_id=chat_id, user_email=current_user.email)
@@ -91,7 +93,7 @@ async def delete_conversation(
 async def remove_conversation_image(
     chat_id: str,
     image_id: str,
-    current_user: UserPublic = Depends(require_roles([UserRole.VIEWER, UserRole.ADMIN])),
+    current_user: UserPublic = Depends(require_roles([UserRole.CONSUMER, UserRole.VIEWER, UserRole.ADMIN])),
     db: AsyncIOMotorDatabase = Depends(get_database),
 ) -> SahayakConversationDetail:
     return await sahayak_chat_service.remove_chat_image(
@@ -106,7 +108,7 @@ async def remove_conversation_image(
 async def get_conversation_image(
     chat_id: str,
     image_id: str,
-    current_user: UserPublic = Depends(require_roles([UserRole.VIEWER, UserRole.ADMIN])),
+    current_user: UserPublic = Depends(require_roles([UserRole.CONSUMER, UserRole.VIEWER, UserRole.ADMIN])),
     db: AsyncIOMotorDatabase = Depends(get_database),
 ) -> FileResponse:
     doc = await sahayak_chat_service._get_owned_chat_doc(db, chat_id=chat_id, user_email=current_user.email)
@@ -127,7 +129,11 @@ class SahayakTurnResponse(SahayakConversationDetail):
     latest_assistant_message: SahayakMessage
 
 
-@router.post("/conversations/{chat_id}/messages", response_model=SahayakTurnResponse)
+@router.post(
+    "/conversations/{chat_id}/messages",
+    response_model=SahayakTurnResponse,
+    dependencies=[Depends(rate_limit_dependency("sahayak_chat", lambda: settings.RATE_LIMIT_SAHAYAK_PER_MIN))],
+)
 async def post_message(
     chat_id: str,
     message: str = Form(default=""),
@@ -136,7 +142,7 @@ async def post_message(
     product_name_hint: Optional[str] = Form(default=None),
     client_request_id: Optional[str] = Form(default=None),
     files: List[UploadFile] = File(default=[]),
-    current_user: UserPublic = Depends(require_roles([UserRole.VIEWER, UserRole.ADMIN])),
+    current_user: UserPublic = Depends(require_roles([UserRole.CONSUMER, UserRole.VIEWER, UserRole.ADMIN])),
     db: AsyncIOMotorDatabase = Depends(get_database),
 ) -> SahayakTurnResponse:
     if not (message or "").strip() and not files:
@@ -175,11 +181,14 @@ async def post_message(
     )
 
 
-@router.post("/conversations/{chat_id}/stream")
+@router.post(
+    "/conversations/{chat_id}/stream",
+    dependencies=[Depends(rate_limit_dependency("sahayak_stream", lambda: settings.RATE_LIMIT_SAHAYAK_PER_MIN))],
+)
 async def stream_message(
     chat_id: str,
     payload: SahayakChatTurnRequest,
-    current_user: UserPublic = Depends(require_roles([UserRole.VIEWER, UserRole.ADMIN])),
+    current_user: UserPublic = Depends(require_roles([UserRole.CONSUMER, UserRole.VIEWER, UserRole.ADMIN])),
     db: AsyncIOMotorDatabase = Depends(get_database),
 ) -> StreamingResponse:
     if not (payload.message or "").strip():

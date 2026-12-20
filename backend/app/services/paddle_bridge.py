@@ -15,6 +15,7 @@ MODELS = ("en_PP-OCRv5_mobile_rec", "PP-OCRv5_mobile_det", "devanagari_PP-OCRv5_
 LOCK = threading.Lock()
 worker = None
 cooldown = 0.
+late_since = None
 
 
 def available():
@@ -30,11 +31,12 @@ def read_lines(proc, output):
 
 @atexit.register
 def close():
-    global worker
+    global worker, late_since
     if worker and worker.poll() is None:
         worker.kill()
         worker.wait()
     worker = None
+    late_since = None
 
 
 def _start():
@@ -57,10 +59,20 @@ def warmup():
 
 
 def predict(path, languages=()):
-    global worker, responses, cooldown
+    global worker, responses, cooldown, late_since
     if not available():
         return None
     with LOCK:
+        # Exactly one outstanding request. Drain a late answer before sending
+        # any new image so it can never be attributed to another inspection.
+        if late_since is not None:
+            try:
+                responses.get_nowait()
+                late_since = None
+            except queue.Empty:
+                if time.monotonic() - late_since < 45:
+                    return None
+                close()
         if time.monotonic() < cooldown:
             return None
         try:
@@ -69,12 +81,15 @@ def predict(path, languages=()):
                 _start()
             worker.stdin.write((json.dumps(dict(path=str(path),languages=languages))+"\n").encode())
             worker.stdin.flush()
-            raw = responses.get(timeout=90 if cold else 15)
+            raw = responses.get(timeout=90 if cold else 35)
             data = json.loads(raw or "{}")
             if not data.get("rows"):
                 return None
             return data
-        except (OSError, ValueError, queue.Empty):
+        except queue.Empty:
+            late_since = time.monotonic()
+            return None
+        except (OSError, ValueError):
             close()
             cooldown = time.monotonic()+60
             return None

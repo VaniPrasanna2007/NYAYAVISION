@@ -5,6 +5,9 @@ import time
 import uuid
 from pathlib import Path
 import sys
+import os
+import threading
+from functools import wraps
 
 ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT/"backend"))
@@ -12,6 +15,31 @@ from app.services import ocr_service, storage_service
 from app.services.preprocessing_service import preprocess_package_image
 from app.services.price_review import consolidate_declarations_across_sides
 from app.schemas.inspection import ScanImageRecord
+
+
+def profile_calls(events):
+    """Trace nested operations in this benchmark process only. Durations overlap."""
+    from app.services import paddle_bridge
+    from contextlib import ExitStack
+    from unittest.mock import patch
+    stack = ExitStack()
+    def wrap(function):
+        @wraps(function)
+        def timed(*args, **kwargs):
+            start = time.perf_counter()
+            try:
+                return function(*args, **kwargs)
+            finally:
+                events.append(dict(operation=function.__name__, caller=sys._getframe(1).f_code.co_name,
+                                   thread=threading.get_ident(), ms=round((time.perf_counter()-start)*1000,1)))
+        return timed
+    for module, names in [(paddle_bridge, ("predict", "_start")), (ocr_service, (
+        "_run_rapid_paddle_ocr", "_run_easyocr_multilingual", "_get_easyocr_reader",
+        "_merge_rescued_lines", "_rescue_dark_front_headline", "_rescue_statutory_panel_crops",
+        "_rescue_small_print_bands", "_rescue_consumer_care_panel", "_read_processed"))]:
+        for name in names:
+            stack.enter_context(patch.object(module, name, wrap(getattr(module, name))))
+    return stack
 
 
 def main():
@@ -22,8 +50,11 @@ def main():
     report = {"pipeline":ocr_service.get_pipeline_cache_version(),"samples":[]}
     scan_id = f"EVAL-FOCUS-{uuid.uuid4().hex}"
     dirs = storage_service.get_scan_dirs(scan_id)
+    events = []
+    trace = profile_calls(events)
     try:
         for number in numbers:
+            events.clear()
             im = images[f"R1-IMG-{number:02d}"]
             start = time.perf_counter()
             path = ROOT/im["rel_path"]
@@ -54,9 +85,16 @@ def main():
                 recognition=result.ocr_engine_capabilities.get("recognition_ms"))
             print(number, sample["total_ms"],ascii([fields["mrp"].normalized_value,fields["product_name"].normalized_value,
                 fields["consumer_care"].meta.get("phone")]), flush=True)
+            sample["calls"] = list(events)
+            sample["lines"] = [line.text for line in result.lines]
             report["samples"].append(sample)
+            if os.getenv("NYV_PROBE_PATH"):
+                Path(os.environ["NYV_PROBE_PATH"]).write_text(json.dumps(report,indent=2),encoding="utf8")
     finally:
+        trace.close()
         storage_service.delete_scan_storage(scan_id)
+    if os.getenv("NYV_PROBE_PATH"):
+        return
     (folder/("r1_latency_targeted.json" if sys.argv[1:] else "r1_latency_probe.json")).write_text(json.dumps(report,indent=2),encoding="utf8")
 
 

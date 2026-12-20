@@ -164,7 +164,7 @@ def render_annotated_evidence_images(scan_doc: Dict[str, Any]) -> Dict[str, Path
             )
 
         out_file = dirs["annotated"] / f"{img_id}_{img_rec['side']}_evidence.png"
-        cv2.imwrite(str(out_file), canvas)
+        cv2.imwrite(str(out_file), canvas, [int(cv2.IMWRITE_PNG_COMPRESSION), 1])
         out_paths[img_id] = out_file
 
     return out_paths

@@ -3,27 +3,27 @@
     "cpu": "Intel64 Family 6 Model 154 Stepping 4, GenuineIntel",
     "device": "CPU",
     "samples": 37,
-    "cold_ms": 13847.0,
-    "warm_mean_ms": 17833.7,
-    "warm_median_ms": 13982.0,
-    "warm_p95_ms": 52834.3,
-    "warm_under_8s": 5,
+    "cold_ms": 26779.6,
+    "warm_mean_ms": 29434.2,
+    "warm_median_ms": 20218.699999999997,
+    "warm_p95_ms": 73089.6,
+    "warm_under_8s": 2,
     "warm_count": 36,
-    "mean_ms": 17726.0,
-    "median_ms": 13847.0,
-    "p95_ms": 52834.3,
-    "max_ms": 56729.7,
-    "under_8s": 5,
+    "mean_ms": 29362.5,
+    "median_ms": 20299.6,
+    "p95_ms": 73089.6,
+    "max_ms": 96677.5,
+    "under_8s": 2,
     "fresh_requested": true
   },
   "native_models_installed": true,
   "manifest_sha256": "b17c80c4f71176c082e6753eec3689222f00a5b3d9c87d700c323cf489443501",
   "summary": {
-    "correct": 53,
+    "correct": 54,
     "incorrect": 3,
-    "missed": 1,
+    "missed": 0,
     "total": 57,
-    "accuracy": 92.98,
+    "accuracy": 94.74,
     "photos": 37,
     "verified_photos": 0,
     "products": 16,
@@ -39,11 +39,11 @@
     "dataset": "BLOCKED",
     "fields": {
       "manufacturer_name": {
-        "correct": 8,
+        "correct": 9,
         "incorrect": 1,
-        "missed": 1,
+        "missed": 0,
         "total": 10,
-        "accuracy": 80.0
+        "accuracy": 90.0
       },
       "product_name": {
         "correct": 13,
@@ -112,15 +112,15 @@
       }
     }
   },
-  "pipeline_cache_version": "3df4b5dbacfb12d9",
-  "run_signature": "b17c80c4f71176c0|3df4b5dbacfb12d9|8b7c9a6b6f9cf1df86637bcbd4af6b9b8b402bfb81ddaabe59ca5051c53d5968",
+  "pipeline_cache_version": "b21124a861838e31",
+  "run_signature": "b17c80c4f71176c0|b21124a861838e31|c75c3ca2bd115bf71eeaaafabf35ddf6018a624974fcba9e0d78344d91c19e68",
   "dependencies": {
     "rapidocr-onnxruntime": "1.2.3",
     "onnxruntime": "1.32.0",
     "easyocr": "1.7.2",
     "rapidfuzz": "3.14.7"
   },
-  "legacy_matches": 55,
+  "legacy_matches": 56,
   "independent_50_photo_accuracy": "BLOCKED",
   "physical_language_accuracy": {
     "English": {
@@ -151,13 +151,13 @@
   "fifty_photo_benchmark_status": "BLOCKED",
   "products_evaluated": 16,
   "total_annotated_checks": 57,
-  "correct_extractions": 53,
+  "correct_extractions": 54,
   "incorrect_extractions": 3,
-  "missed_extractions": 1,
+  "missed_extractions": 0,
   "baseline_28_photo_accuracy_pct": 95.56,
   "baseline_28_matched_of_evaluated": "43/45",
   "retake_flagged_images": 2,
-  "overall_annotated_field_accuracy_pct": 92.98,
+  "overall_annotated_field_accuracy_pct": 94.74,
   "accuracy_threshold_pct": 85.0,
   "accuracy_target_status": "PASS",
   "per_field_accuracy": {
@@ -170,10 +170,10 @@
     },
     "manufacturer_name": {
       "evaluated": 10,
-      "matched": 8,
+      "matched": 9,
       "incorrect": 1,
-      "missed": 1,
-      "accuracy_pct": 80.0
+      "missed": 0,
+      "accuracy_pct": 90.0
     },
     "net_quantity": {
       "evaluated": 11,
@@ -223,7 +223,7 @@
       "mrp_matched": true,
       "net_quantity_matched": true,
       "fields_matched": "2/2",
-      "duration_ms": 14623.1
+      "duration_ms": 28811.7
     },
     "telugu": {
       "original_text": "\u0c17\u0c30\u0c3f\u0c37\u0c4d\u0c1f\u0c1a\u0c3f\u0c32\u0c4d\u0c32\u0c30\u0c27\u0c30M:?4\u0c42.\u0c02\u0c02\n\u0c28\u0c3f\u0c15\u0c30 \u0c2c\u0c30\u0c41\u0c2e\u0c41 Net Wt: 200 \u0c17\u0c4a\u0c30\nX85 508 8 MRP 45.00",
@@ -237,7 +237,7 @@
       "mrp_matched": true,
       "net_quantity_matched": true,
       "fields_matched": "2/2",
-      "duration_ms": 8386.0
+      "duration_ms": 12956.0
     }
   },
   "ocr_engine_capabilities": {
@@ -265,29 +265,17 @@
     "misses": 4
   },
   "average_timings_ms_per_product": {
-    "preprocess_ms": 1511.2,
-    "ocr_ms": 39233.6,
-    "rule_engine_ms": 1.1,
-    "total_ms": 40745.8
+    "preprocess_ms": 2786.4,
+    "ocr_ms": 64547.6,
+    "rule_engine_ms": 2.9,
+    "total_ms": 67336.9
   },
   "average_timings_ms_per_image": {
-    "preprocess_ms": 653.5,
-    "ocr_ms": 16965.9,
-    "total_ms": 17619.4
+    "preprocess_ms": 1204.9,
+    "ocr_ms": 27912.5,
+    "total_ms": 29117.4
   },
   "failure_cases": [
-    {
-      "product_id": "R1-PROD-05-MYSORESANDAL",
-      "product_name": "Mysore Sandal Soap",
-      "field": "product_name",
-      "expected": "MYSORE SANDAL",
-      "predicted": "MYSORE SOAP",
-      "outcome": "incorrect",
-      "image_paths": [
-        "frontend/public/sample-batch/sample-05-mysore-sandal/front.jpg",
-        "frontend/public/sample-batch/sample-05-mysore-sandal/back.jpg"
-      ]
-    },
     {
       "product_id": "R1-PROD-05-MYSORESANDAL",
       "product_name": "Mysore Sandal Soap",
@@ -301,15 +289,15 @@
       ]
     },
     {
-      "product_id": "R1-PROD-15-DESINUTRI-KHICHDI",
-      "product_name": "DesiNutri Multi Millet Khichdi (450 g)",
-      "field": "manufacturer_name",
-      "expected": "DESINUTRI FOODS PRIVATE LIMITED",
-      "predicted": null,
-      "outcome": "missed",
+      "product_id": "R1-PROD-06-RAGICHEELA",
+      "product_name": "The Naturik Co. Protein Rich Ragi Cheela Mix (250 g)",
+      "field": "product_name",
+      "expected": "PROTEIN RICH RAGI CHEELA MIX",
+      "predicted": "PROTEIN RICH RAGI CHEELAZ MIX",
+      "outcome": "incorrect",
       "image_paths": [
-        "backend/storage/inspections/NYV-20261218-2C1E1D/raw/IMG-351D9C80_front.png",
-        "backend/storage/inspections/NYV-20261218-2C1E1D/raw/IMG-C54AC48F_back.png"
+        "backend/storage/inspections/NYV-20261217-7BBDB4/raw/IMG-BBCDB36F_front.jpg",
+        "backend/storage/inspections/NYV-20261217-7BBDB4/raw/IMG-8936249A_back.jpg"
       ]
     },
     {
@@ -334,9 +322,12 @@
         {
           "image_id": "R1-IMG-01",
           "side": "front",
-          "decode_validate_ms": 27.2,
-          "quality_preprocessing_ms": 1114.1,
+          "decode_validate_ms": 42.8,
+          "quality_preprocessing_ms": 1458.7,
           "status": "READY",
+          "single_image_checks": {
+            "product_name": true
+          },
           "field_evidence": {
             "product_name": {
               "status": "DETECTED",
@@ -352,22 +343,25 @@
           "retries": [
             "front_badge_green_clahe"
           ],
-          "refinement_ms": 909.5,
+          "refinement_ms": 1766.2,
           "rotation_ms": 0.0,
-          "script_ms": 1132.4,
-          "detection_ms": 546.9,
-          "recognition_ms": 1553.1,
-          "ocr_wall_ms": 12682.2,
-          "declaration_ms": 9.7,
-          "serialization_ms": 0.2,
-          "total_ms": 13847.0
+          "script_ms": 0.1,
+          "detection_ms": 775.1,
+          "recognition_ms": 519.8,
+          "ocr_wall_ms": 25218.3,
+          "declaration_ms": 28.9,
+          "serialization_ms": 2.6,
+          "total_ms": 26779.6
         },
         {
           "image_id": "R1-IMG-02",
           "side": "back",
-          "decode_validate_ms": 17.4,
-          "quality_preprocessing_ms": 829.7,
+          "decode_validate_ms": 33.8,
+          "quality_preprocessing_ms": 1670.6,
           "status": "READY",
+          "single_image_checks": {
+            "manufacturer_name": false
+          },
           "field_evidence": {
             "product_name": {
               "status": "MANUAL_CHECK",
@@ -383,22 +377,23 @@
           "retries": [
             "unenhanced_crop_party_rescue"
           ],
-          "refinement_ms": 5293.9,
-          "rotation_ms": 6814.8,
+          "refinement_ms": 8656.5,
+          "rotation_ms": 12633.3,
           "script_ms": 0.0,
-          "detection_ms": 378.3,
-          "recognition_ms": 278.5,
-          "ocr_wall_ms": 15277.8,
-          "declaration_ms": 4.5,
-          "serialization_ms": 0.2,
-          "total_ms": 16136.0
+          "detection_ms": 429.4,
+          "recognition_ms": 266.3,
+          "ocr_wall_ms": 27325.5,
+          "declaration_ms": 9.5,
+          "serialization_ms": 0.3,
+          "total_ms": 29063.2
         },
         {
           "image_id": "R1-IMG-03",
           "side": "side",
-          "decode_validate_ms": 14.6,
-          "quality_preprocessing_ms": 807.0,
+          "decode_validate_ms": 18.2,
+          "quality_preprocessing_ms": 1607.9,
           "status": "READY",
+          "single_image_checks": {},
           "field_evidence": {
             "product_name": {
               "status": "EVIDENCE_INSUFFICIENT",
@@ -412,15 +407,15 @@
           "engine": "PaddleOCR 3.8 (PP-OCRv5 mobile) + RapidOCR",
           "cache_hits": 0,
           "retries": [],
-          "refinement_ms": 5660.1,
+          "refinement_ms": 8095.9,
           "rotation_ms": 0.0,
-          "script_ms": 315.8,
-          "detection_ms": 290.8,
-          "recognition_ms": 2076.7,
-          "ocr_wall_ms": 11490.1,
-          "declaration_ms": 7.1,
-          "serialization_ms": 0.2,
-          "total_ms": 12329.0
+          "script_ms": 0.0,
+          "detection_ms": 335.2,
+          "recognition_ms": 1636.7,
+          "ocr_wall_ms": 17873.8,
+          "declaration_ms": 9.8,
+          "serialization_ms": 0.5,
+          "total_ms": 19527.3
         }
       ],
       "image_paths": [
@@ -429,15 +424,15 @@
         "frontend/public/sample-batch/sample-01-parleg/side.jpg"
       ],
       "retake_flagged_in_product": 0,
-      "mean_ocr_confidence": 86.66,
+      "mean_ocr_confidence": 86.69,
       "scripts_detected": [
         "latin"
       ],
       "timings_ms": {
-        "preprocess_ms": 2750.8,
-        "ocr_ms": 39439.5,
-        "rule_engine_ms": 0.8,
-        "total_ms": 42191.1
+        "preprocess_ms": 4737.2,
+        "ocr_ms": 70393.1,
+        "rule_engine_ms": 1.2,
+        "total_ms": 75131.5
       },
       "product_accuracy_pct": 100.0,
       "matched_of_evaluated": "2/2",
@@ -465,9 +460,12 @@
         {
           "image_id": "R1-IMG-04",
           "side": "front",
-          "decode_validate_ms": 19.1,
-          "quality_preprocessing_ms": 1015.9,
+          "decode_validate_ms": 43.5,
+          "quality_preprocessing_ms": 1851.5,
           "status": "READY",
+          "single_image_checks": {
+            "product_name": true
+          },
           "field_evidence": {
             "product_name": {
               "status": "MANUAL_CHECK",
@@ -492,22 +490,26 @@
             "front_badge_green_clahe",
             "front_dark_headline_rescue"
           ],
-          "refinement_ms": 19133.4,
+          "refinement_ms": 39978.3,
           "rotation_ms": 0.0,
           "script_ms": 0.0,
-          "detection_ms": 456.5,
-          "recognition_ms": 286.4,
-          "ocr_wall_ms": 21915.8,
-          "declaration_ms": 2.5,
-          "serialization_ms": 0.2,
-          "total_ms": 22962.0
+          "detection_ms": 521.6,
+          "recognition_ms": 251.2,
+          "ocr_wall_ms": 45337.3,
+          "declaration_ms": 9.9,
+          "serialization_ms": 0.7,
+          "total_ms": 47259.3
         },
         {
           "image_id": "R1-IMG-05",
           "side": "back",
-          "decode_validate_ms": 17.2,
-          "quality_preprocessing_ms": 928.7,
+          "decode_validate_ms": 60.5,
+          "quality_preprocessing_ms": 1561.5,
           "status": "READY",
+          "single_image_checks": {
+            "manufacturer_name": true,
+            "consumer_care_phone": true
+          },
           "field_evidence": {
             "product_name": {
               "status": "EVIDENCE_INSUFFICIENT",
@@ -529,22 +531,25 @@
           "engine": "PaddleOCR 3.8 (PP-OCRv5 mobile)",
           "cache_hits": 0,
           "retries": [],
-          "refinement_ms": 13215.4,
+          "refinement_ms": 26436.1,
           "rotation_ms": 0.0,
           "script_ms": 0.0,
-          "detection_ms": 328.9,
-          "recognition_ms": 3516.1,
-          "ocr_wall_ms": 17238.1,
-          "declaration_ms": 10.8,
-          "serialization_ms": 0.2,
-          "total_ms": 18205.1
+          "detection_ms": 298.6,
+          "recognition_ms": 2391.0,
+          "ocr_wall_ms": 29424.6,
+          "declaration_ms": 23.2,
+          "serialization_ms": 0.5,
+          "total_ms": 31084.1
         },
         {
           "image_id": "R1-IMG-06",
           "side": "side",
-          "decode_validate_ms": 19.4,
-          "quality_preprocessing_ms": 996.3,
+          "decode_validate_ms": 31.6,
+          "quality_preprocessing_ms": 1832.9,
           "status": "READY",
+          "single_image_checks": {
+            "net_quantity": true
+          },
           "field_evidence": {
             "product_name": {
               "status": "EVIDENCE_INSUFFICIENT",
@@ -566,15 +571,15 @@
           "engine": "PaddleOCR 3.8 (PP-OCRv5 mobile) + RapidOCR",
           "cache_hits": 0,
           "retries": [],
-          "refinement_ms": 7473.9,
+          "refinement_ms": 11660.1,
           "rotation_ms": 0.0,
           "script_ms": 0.0,
-          "detection_ms": 553.2,
-          "recognition_ms": 1754.2,
-          "ocr_wall_ms": 13083.2,
-          "declaration_ms": 8.9,
-          "serialization_ms": 0.3,
-          "total_ms": 14118.2
+          "detection_ms": 488.7,
+          "recognition_ms": 1437.9,
+          "ocr_wall_ms": 19539.6,
+          "declaration_ms": 7.6,
+          "serialization_ms": 0.2,
+          "total_ms": 21435.0
         }
       ],
       "image_paths": [
@@ -583,15 +588,15 @@
         "frontend/public/sample-batch/sample-02-haldiram/side.jpg"
       ],
       "retake_flagged_in_product": 0,
-      "mean_ocr_confidence": 91.8,
+      "mean_ocr_confidence": 91.83,
       "scripts_detected": [
         "latin"
       ],
       "timings_ms": {
-        "preprocess_ms": 2940.9,
-        "ocr_ms": 52224.8,
-        "rule_engine_ms": 1.4,
-        "total_ms": 55167.1
+        "preprocess_ms": 5245.9,
+        "ocr_ms": 94279.5,
+        "rule_engine_ms": 2.8,
+        "total_ms": 99528.2
       },
       "product_accuracy_pct": 100.0,
       "matched_of_evaluated": "4/4",
@@ -631,9 +636,12 @@
         {
           "image_id": "R1-IMG-07",
           "side": "front",
-          "decode_validate_ms": 9.6,
-          "quality_preprocessing_ms": 534.9,
+          "decode_validate_ms": 6.9,
+          "quality_preprocessing_ms": 708.7,
           "status": "READY",
+          "single_image_checks": {
+            "product_name": true
+          },
           "field_evidence": {
             "product_name": {
               "status": "DETECTED",
@@ -669,22 +677,30 @@
           "retries": [
             "front_dark_headline_rescue"
           ],
-          "refinement_ms": 3996.1,
+          "refinement_ms": 5262.8,
           "rotation_ms": 0.0,
           "script_ms": 0.0,
-          "detection_ms": 328.3,
-          "recognition_ms": 987.1,
-          "ocr_wall_ms": 5440.4,
+          "detection_ms": 225.6,
+          "recognition_ms": 658.2,
+          "ocr_wall_ms": 6328.2,
           "declaration_ms": 2.5,
-          "serialization_ms": 0.2,
-          "total_ms": 5996.2
+          "serialization_ms": 0.3,
+          "total_ms": 7069.9
         },
         {
           "image_id": "R1-IMG-08",
           "side": "back",
-          "decode_validate_ms": 25.5,
-          "quality_preprocessing_ms": 1445.7,
+          "decode_validate_ms": 47.4,
+          "quality_preprocessing_ms": 1980.6,
           "status": "READY",
+          "single_image_checks": {
+            "manufacturer_name": true,
+            "net_quantity": true,
+            "mrp": true,
+            "unit_sale_price": true,
+            "mfg_pack_date": true,
+            "consumer_care_phone": true
+          },
           "field_evidence": {
             "product_name": {
               "status": "DETECTED",
@@ -715,25 +731,26 @@
               "line_count": 9
             }
           },
-          "engine": "PaddleOCR (RapidOCR local ONNX)",
+          "engine": "PaddleOCR 3.8 (PP-OCRv5 mobile) + RapidOCR",
           "cache_hits": 0,
           "retries": [],
-          "refinement_ms": 22903.5,
-          "rotation_ms": 0.0,
-          "script_ms": null,
-          "detection_ms": null,
-          "recognition_ms": null,
-          "ocr_wall_ms": 51319.6,
-          "declaration_ms": 28.5,
-          "serialization_ms": 0.4,
-          "total_ms": 52834.3
+          "refinement_ms": 42174.3,
+          "rotation_ms": 21885.3,
+          "script_ms": 3690.6,
+          "detection_ms": 548.0,
+          "recognition_ms": 9250.8,
+          "ocr_wall_ms": 94556.6,
+          "declaration_ms": 73.6,
+          "serialization_ms": 1.6,
+          "total_ms": 96677.5
         },
         {
           "image_id": "R1-IMG-09",
           "side": "side",
-          "decode_validate_ms": 5.6,
-          "quality_preprocessing_ms": 365.3,
+          "decode_validate_ms": 13.2,
+          "quality_preprocessing_ms": 663.2,
           "status": "READY",
+          "single_image_checks": {},
           "field_evidence": {
             "product_name": {
               "status": "EVIDENCE_INSUFFICIENT",
@@ -764,18 +781,18 @@
               "line_count": 0
             }
           },
-          "engine": "PaddleOCR (RapidOCR local ONNX)",
+          "engine": "PaddleOCR 3.8 (PP-OCRv5 mobile) + RapidOCR",
           "cache_hits": 0,
           "retries": [],
-          "refinement_ms": 4774.9,
+          "refinement_ms": 5879.3,
           "rotation_ms": 0.0,
-          "script_ms": null,
-          "detection_ms": null,
-          "recognition_ms": null,
-          "ocr_wall_ms": 10108.6,
-          "declaration_ms": 5.5,
-          "serialization_ms": 0.2,
-          "total_ms": 10494.2
+          "script_ms": 0.0,
+          "detection_ms": 214.4,
+          "recognition_ms": 2785.0,
+          "ocr_wall_ms": 18418.9,
+          "declaration_ms": 21.6,
+          "serialization_ms": 0.7,
+          "total_ms": 19137.4
         }
       ],
       "image_paths": [
@@ -784,15 +801,15 @@
         "frontend/public/sample-batch/sample-03-dabur-red/side.jpg"
       ],
       "retake_flagged_in_product": 1,
-      "mean_ocr_confidence": 88.0,
+      "mean_ocr_confidence": 91.37,
       "scripts_detected": [
         "latin"
       ],
       "timings_ms": {
-        "preprocess_ms": 2345.9,
-        "ocr_ms": 66856.4,
-        "rule_engine_ms": 1.3,
-        "total_ms": 69203.6
+        "preprocess_ms": 3352.5,
+        "ocr_ms": 119274.9,
+        "rule_engine_ms": 7.9,
+        "total_ms": 122635.3
       },
       "product_accuracy_pct": 100.0,
       "matched_of_evaluated": "7/7",
@@ -850,44 +867,51 @@
         {
           "image_id": "R1-IMG-10",
           "side": "front",
-          "decode_validate_ms": 8.7,
-          "quality_preprocessing_ms": 473.5,
+          "decode_validate_ms": 24.5,
+          "quality_preprocessing_ms": 991.7,
           "status": "READY",
+          "single_image_checks": {
+            "product_name": true
+          },
           "field_evidence": {
             "product_name": {
               "status": "DETECTED",
               "line_count": 2
             },
             "net_quantity": {
-              "status": "MANUAL_CHECK",
-              "line_count": 2
+              "status": "EVIDENCE_INSUFFICIENT",
+              "line_count": 0
             },
             "consumer_care": {
               "status": "EVIDENCE_INSUFFICIENT",
               "line_count": 0
             }
           },
-          "engine": "PaddleOCR (RapidOCR local ONNX)",
+          "engine": "PaddleOCR 3.8 (PP-OCRv5 mobile)",
           "cache_hits": 0,
           "retries": [
             "front_dark_headline_rescue"
           ],
-          "refinement_ms": 8135.3,
+          "refinement_ms": 15228.6,
           "rotation_ms": 0.0,
-          "script_ms": null,
-          "detection_ms": null,
-          "recognition_ms": null,
-          "ocr_wall_ms": 9672.9,
-          "declaration_ms": 2.8,
-          "serialization_ms": 0.3,
-          "total_ms": 10164.9
+          "script_ms": 0.0,
+          "detection_ms": 334.2,
+          "recognition_ms": 357.4,
+          "ocr_wall_ms": 16175.1,
+          "declaration_ms": 6.3,
+          "serialization_ms": 0.6,
+          "total_ms": 17211.4
         },
         {
           "image_id": "R1-IMG-11",
           "side": "back",
-          "decode_validate_ms": 23.7,
-          "quality_preprocessing_ms": 1327.6,
+          "decode_validate_ms": 57.8,
+          "quality_preprocessing_ms": 2796.5,
           "status": "READY",
+          "single_image_checks": {
+            "product_name": false,
+            "consumer_care_phone": true
+          },
           "field_evidence": {
             "product_name": {
               "status": "DETECTED",
@@ -899,31 +923,34 @@
             },
             "consumer_care": {
               "status": "MANUAL_CHECK",
-              "line_count": 5
+              "line_count": 2
             }
           },
-          "engine": "PaddleOCR (RapidOCR local ONNX)",
+          "engine": "PaddleOCR 3.8 (PP-OCRv5 mobile) + RapidOCR",
           "cache_hits": 0,
           "retries": [
             "contact_row",
             "unenhanced_crop_party_rescue"
           ],
-          "refinement_ms": 18498.0,
+          "refinement_ms": 46086.6,
           "rotation_ms": 0.0,
-          "script_ms": null,
-          "detection_ms": null,
-          "recognition_ms": null,
-          "ocr_wall_ms": 21655.1,
-          "declaration_ms": 5.8,
-          "serialization_ms": 0.3,
-          "total_ms": 23020.7
+          "script_ms": 0.0,
+          "detection_ms": 578.5,
+          "recognition_ms": 1016.1,
+          "ocr_wall_ms": 55589.0,
+          "declaration_ms": 15.4,
+          "serialization_ms": 0.6,
+          "total_ms": 58493.5
         },
         {
           "image_id": "R1-IMG-12",
           "side": "side",
-          "decode_validate_ms": 14.1,
-          "quality_preprocessing_ms": 767.6,
+          "decode_validate_ms": 20.3,
+          "quality_preprocessing_ms": 1554.9,
           "status": "READY",
+          "single_image_checks": {
+            "net_quantity": true
+          },
           "field_evidence": {
             "product_name": {
               "status": "UNREADABLE",
@@ -941,15 +968,15 @@
           "engine": "PaddleOCR 3.8 (PP-OCRv5 mobile) + RapidOCR",
           "cache_hits": 0,
           "retries": [],
-          "refinement_ms": 8991.6,
+          "refinement_ms": 14400.5,
           "rotation_ms": 0.0,
-          "script_ms": 1661.4,
-          "detection_ms": 584.4,
-          "recognition_ms": 2570.2,
-          "ocr_wall_ms": 20265.6,
-          "declaration_ms": 2.1,
-          "serialization_ms": 0.3,
-          "total_ms": 21059.4
+          "script_ms": 0.0,
+          "detection_ms": 451.5,
+          "recognition_ms": 366.3,
+          "ocr_wall_ms": 18370.7,
+          "declaration_ms": 2.8,
+          "serialization_ms": 0.2,
+          "total_ms": 19988.1
         }
       ],
       "image_paths": [
@@ -958,15 +985,15 @@
         "frontend/public/sample-batch/sample-04-bisleri/side.jpg"
       ],
       "retake_flagged_in_product": 1,
-      "mean_ocr_confidence": 84.27,
+      "mean_ocr_confidence": 88.47,
       "scripts_detected": [
         "latin"
       ],
       "timings_ms": {
-        "preprocess_ms": 2568.7,
-        "ocr_ms": 51585.8,
-        "rule_engine_ms": 1.6,
-        "total_ms": 54156.1
+        "preprocess_ms": 5343.1,
+        "ocr_ms": 90117.8,
+        "rule_engine_ms": 3.4,
+        "total_ms": 95464.3
       },
       "product_accuracy_pct": 100.0,
       "matched_of_evaluated": "3/3",
@@ -1000,12 +1027,15 @@
         {
           "image_id": "R1-IMG-13",
           "side": "front",
-          "decode_validate_ms": 22.5,
-          "quality_preprocessing_ms": 921.4,
+          "decode_validate_ms": 32.5,
+          "quality_preprocessing_ms": 1729.0,
           "status": "READY",
+          "single_image_checks": {
+            "product_name": true
+          },
           "field_evidence": {
             "product_name": {
-              "status": "DETECTED",
+              "status": "MANUAL_CHECK",
               "line_count": 2
             },
             "manufacturer_name": {
@@ -1038,22 +1068,30 @@
           "retries": [
             "front_badge_green_clahe"
           ],
-          "refinement_ms": 970.5,
+          "refinement_ms": 1771.3,
           "rotation_ms": 0.0,
           "script_ms": 0.0,
-          "detection_ms": 471.8,
-          "recognition_ms": 449.0,
-          "ocr_wall_ms": 3887.0,
-          "declaration_ms": 1.7,
-          "serialization_ms": 0.2,
-          "total_ms": 4840.8
+          "detection_ms": 544.6,
+          "recognition_ms": 277.9,
+          "ocr_wall_ms": 6100.5,
+          "declaration_ms": 135.6,
+          "serialization_ms": 0.4,
+          "total_ms": 8020.2
         },
         {
           "image_id": "R1-IMG-14",
           "side": "back",
-          "decode_validate_ms": 22.9,
-          "quality_preprocessing_ms": 1141.6,
+          "decode_validate_ms": 35.8,
+          "quality_preprocessing_ms": 1891.5,
           "status": "READY",
+          "single_image_checks": {
+            "manufacturer_name": false,
+            "net_quantity": true,
+            "mrp": true,
+            "unit_sale_price": true,
+            "mfg_pack_date": true,
+            "consumer_care_phone": true
+          },
           "field_evidence": {
             "product_name": {
               "status": "EVIDENCE_INSUFFICIENT",
@@ -1087,15 +1125,15 @@
           "engine": "PaddleOCR 3.8 (PP-OCRv5 mobile)",
           "cache_hits": 0,
           "retries": [],
-          "refinement_ms": 10319.2,
+          "refinement_ms": 14045.4,
           "rotation_ms": 0.0,
-          "script_ms": 514.4,
-          "detection_ms": 482.2,
-          "recognition_ms": 4201.3,
-          "ocr_wall_ms": 15191.7,
-          "declaration_ms": 1077.7,
-          "serialization_ms": 0.3,
-          "total_ms": 17442.2
+          "script_ms": 0.0,
+          "detection_ms": 562.4,
+          "recognition_ms": 2658.9,
+          "ocr_wall_ms": 17765.4,
+          "declaration_ms": 2328.4,
+          "serialization_ms": 0.7,
+          "total_ms": 22037.3
         }
       ],
       "image_paths": [
@@ -1103,24 +1141,23 @@
         "frontend/public/sample-batch/sample-05-mysore-sandal/back.jpg"
       ],
       "retake_flagged_in_product": 0,
-      "mean_ocr_confidence": 96.78,
+      "mean_ocr_confidence": 96.72,
       "scripts_detected": [
-        "latin",
-        "mixed"
+        "latin"
       ],
       "timings_ms": {
-        "preprocess_ms": 2063.0,
-        "ocr_ms": 19068.0,
-        "rule_engine_ms": 1.1,
-        "total_ms": 21132.1
+        "preprocess_ms": 3620.5,
+        "ocr_ms": 23850.4,
+        "rule_engine_ms": 1.6,
+        "total_ms": 27472.5
       },
-      "product_accuracy_pct": 71.43,
-      "matched_of_evaluated": "5/7",
+      "product_accuracy_pct": 85.71,
+      "matched_of_evaluated": "6/7",
       "field_checks": {
         "product_name": {
           "expected": "MYSORE SANDAL",
-          "predicted": "MYSORE SOAP",
-          "matched": false,
+          "predicted": "MYSORE SANDAL",
+          "matched": true,
           "legacy_match": true
         },
         "manufacturer_name": {
@@ -1170,9 +1207,12 @@
         {
           "image_id": "R1-IMG-15",
           "side": "front",
-          "decode_validate_ms": 30.8,
-          "quality_preprocessing_ms": 990.5,
+          "decode_validate_ms": 61.4,
+          "quality_preprocessing_ms": 1956.9,
           "status": "READY",
+          "single_image_checks": {
+            "product_name": false
+          },
           "field_evidence": {
             "product_name": {
               "status": "DETECTED",
@@ -1204,22 +1244,29 @@
           "retries": [
             "front_dark_headline_rescue"
           ],
-          "refinement_ms": 13703.5,
+          "refinement_ms": 25657.0,
           "rotation_ms": 0.0,
           "script_ms": 0.0,
-          "detection_ms": 520.5,
-          "recognition_ms": 1671.9,
-          "ocr_wall_ms": 16056.1,
-          "declaration_ms": 6.0,
-          "serialization_ms": 0.3,
-          "total_ms": 17091.0
+          "detection_ms": 417.6,
+          "recognition_ms": 1119.7,
+          "ocr_wall_ms": 27397.4,
+          "declaration_ms": 24.0,
+          "serialization_ms": 1.0,
+          "total_ms": 29455.7
         },
         {
           "image_id": "R1-IMG-16",
           "side": "back",
-          "decode_validate_ms": 43.5,
-          "quality_preprocessing_ms": 874.7,
+          "decode_validate_ms": 70.9,
+          "quality_preprocessing_ms": 2472.1,
           "status": "READY",
+          "single_image_checks": {
+            "manufacturer_name": true,
+            "net_quantity": true,
+            "mrp": true,
+            "unit_sale_price": true,
+            "mfg_pack_date": true
+          },
           "field_evidence": {
             "product_name": {
               "status": "EVIDENCE_INSUFFICIENT",
@@ -1249,15 +1296,15 @@
           "engine": "PaddleOCR 3.8 (PP-OCRv5 mobile) + RapidOCR",
           "cache_hits": 0,
           "retries": [],
-          "refinement_ms": 7564.0,
-          "rotation_ms": 26287.9,
-          "script_ms": 8519.1,
-          "detection_ms": 341.7,
-          "recognition_ms": 13222.7,
-          "ocr_wall_ms": 55788.4,
-          "declaration_ms": 16.4,
-          "serialization_ms": 0.4,
-          "total_ms": 56729.7
+          "refinement_ms": 9577.0,
+          "rotation_ms": 42145.4,
+          "script_ms": 2472.4,
+          "detection_ms": 393.8,
+          "recognition_ms": 5628.9,
+          "ocr_wall_ms": 68900.3,
+          "declaration_ms": 31.7,
+          "serialization_ms": 0.7,
+          "total_ms": 71489.8
         }
       ],
       "image_paths": [
@@ -1265,23 +1312,23 @@
         "backend/storage/inspections/NYV-20261217-7BBDB4/raw/IMG-8936249A_back.jpg"
       ],
       "retake_flagged_in_product": 0,
-      "mean_ocr_confidence": 90.98,
+      "mean_ocr_confidence": 90.85,
       "scripts_detected": [
         "latin"
       ],
       "timings_ms": {
-        "preprocess_ms": 1865.2,
-        "ocr_ms": 71829.7,
-        "rule_engine_ms": 1.0,
-        "total_ms": 73695.9
+        "preprocess_ms": 4429.0,
+        "ocr_ms": 96268.3,
+        "rule_engine_ms": 2.6,
+        "total_ms": 100699.9
       },
-      "product_accuracy_pct": 100.0,
-      "matched_of_evaluated": "6/6",
+      "product_accuracy_pct": 83.33,
+      "matched_of_evaluated": "5/6",
       "field_checks": {
         "product_name": {
           "expected": "PROTEIN RICH RAGI CHEELA MIX",
-          "predicted": "PROTEIN RICH RAGI CHEELA MIX",
-          "matched": true,
+          "predicted": "PROTEIN RICH RAGI CHEELAZ MIX",
+          "matched": false,
           "legacy_match": true
         },
         "manufacturer_name": {
@@ -1325,9 +1372,13 @@
         {
           "image_id": "R1-IMG-17",
           "side": "front",
-          "decode_validate_ms": 18.0,
-          "quality_preprocessing_ms": 781.2,
+          "decode_validate_ms": 29.2,
+          "quality_preprocessing_ms": 1840.2,
           "status": "READY",
+          "single_image_checks": {
+            "mrp": true,
+            "manufacturer_name": true
+          },
           "field_evidence": {
             "manufacturer_name": {
               "status": "DETECTED",
@@ -1343,30 +1394,30 @@
           "retries": [
             "front_badge_green_clahe"
           ],
-          "refinement_ms": 2083.4,
+          "refinement_ms": 4579.3,
           "rotation_ms": 0.0,
           "script_ms": 0.0,
-          "detection_ms": 750.1,
-          "recognition_ms": 7969.5,
-          "ocr_wall_ms": 10955.6,
-          "declaration_ms": 21.9,
-          "serialization_ms": 0.3,
-          "total_ms": 11794.8
+          "detection_ms": 537.2,
+          "recognition_ms": 7384.9,
+          "ocr_wall_ms": 12753.1,
+          "declaration_ms": 32.1,
+          "serialization_ms": 0.4,
+          "total_ms": 14685.2
         }
       ],
       "image_paths": [
         "backend/storage/inspections/NYV-20261209-6278DF/raw/IMG-E0618A67_front.jpg"
       ],
       "retake_flagged_in_product": 0,
-      "mean_ocr_confidence": 98.28,
+      "mean_ocr_confidence": 98.34,
       "scripts_detected": [
         "latin"
       ],
       "timings_ms": {
-        "preprocess_ms": 781.2,
-        "ocr_ms": 10944.7,
-        "rule_engine_ms": 0.8,
-        "total_ms": 11726.7
+        "preprocess_ms": 1840.2,
+        "ocr_ms": 12738.2,
+        "rule_engine_ms": 0.9,
+        "total_ms": 14579.3
       },
       "product_accuracy_pct": 100.0,
       "matched_of_evaluated": "2/2",
@@ -1394,9 +1445,12 @@
         {
           "image_id": "R1-IMG-18",
           "side": "front",
-          "decode_validate_ms": 6.2,
-          "quality_preprocessing_ms": 154.4,
+          "decode_validate_ms": 19.9,
+          "quality_preprocessing_ms": 431.3,
           "status": "READY",
+          "single_image_checks": {
+            "product_name": true
+          },
           "field_evidence": {
             "product_name": {
               "status": "DETECTED",
@@ -1409,22 +1463,23 @@
             "front_badge_green_clahe",
             "front_dark_headline_rescue"
           ],
-          "refinement_ms": 5568.9,
+          "refinement_ms": 9002.8,
           "rotation_ms": 0.0,
           "script_ms": 0.0,
-          "detection_ms": 395.2,
-          "recognition_ms": 687.7,
-          "ocr_wall_ms": 6696.0,
-          "declaration_ms": 2.2,
+          "detection_ms": 364.8,
+          "recognition_ms": 435.4,
+          "ocr_wall_ms": 9891.0,
+          "declaration_ms": 2.4,
           "serialization_ms": 0.2,
-          "total_ms": 6866.2
+          "total_ms": 10372.9
         },
         {
           "image_id": "R1-IMG-19",
           "side": "back",
-          "decode_validate_ms": 8.4,
-          "quality_preprocessing_ms": 178.0,
+          "decode_validate_ms": 15.9,
+          "quality_preprocessing_ms": 329.3,
           "status": "READY",
+          "single_image_checks": {},
           "field_evidence": {
             "product_name": {
               "status": "EVIDENCE_INSUFFICIENT",
@@ -1436,15 +1491,15 @@
           "retries": [
             "unenhanced_crop_party_rescue"
           ],
-          "refinement_ms": 4640.2,
+          "refinement_ms": 6319.0,
           "rotation_ms": 0.0,
-          "script_ms": 442.8,
-          "detection_ms": 270.5,
-          "recognition_ms": 1552.2,
-          "ocr_wall_ms": 9267.0,
-          "declaration_ms": 2.6,
-          "serialization_ms": 0.3,
-          "total_ms": 9463.0
+          "script_ms": 0.0,
+          "detection_ms": 283.1,
+          "recognition_ms": 539.0,
+          "ocr_wall_ms": 11524.1,
+          "declaration_ms": 6.5,
+          "serialization_ms": 0.5,
+          "total_ms": 11897.3
         }
       ],
       "image_paths": [
@@ -1452,15 +1507,15 @@
         "backend/storage/inspections/NYV-20261216-0FC80A/raw/IMG-35E820E8_back.png"
       ],
       "retake_flagged_in_product": 0,
-      "mean_ocr_confidence": 85.31,
+      "mean_ocr_confidence": 84.7,
       "scripts_detected": [
         "latin"
       ],
       "timings_ms": {
-        "preprocess_ms": 332.4,
-        "ocr_ms": 15956.7,
-        "rule_engine_ms": 0.7,
-        "total_ms": 16289.8
+        "preprocess_ms": 760.6,
+        "ocr_ms": 21399.9,
+        "rule_engine_ms": 2.4,
+        "total_ms": 22162.9
       },
       "product_accuracy_pct": 100.0,
       "matched_of_evaluated": "1/1",
@@ -1482,9 +1537,12 @@
         {
           "image_id": "R1-IMG-20",
           "side": "front",
-          "decode_validate_ms": 13.0,
-          "quality_preprocessing_ms": 272.9,
+          "decode_validate_ms": 24.7,
+          "quality_preprocessing_ms": 477.4,
           "status": "READY",
+          "single_image_checks": {
+            "product_name": true
+          },
           "field_evidence": {
             "product_name": {
               "status": "DETECTED",
@@ -1505,22 +1563,27 @@
             "front_badge_green_clahe",
             "front_dark_headline_rescue"
           ],
-          "refinement_ms": 10042.1,
+          "refinement_ms": 18055.8,
           "rotation_ms": 0.0,
-          "script_ms": 681.3,
-          "detection_ms": 553.9,
-          "recognition_ms": 1970.4,
-          "ocr_wall_ms": 12634.3,
-          "declaration_ms": 5.1,
-          "serialization_ms": 0.3,
-          "total_ms": 12932.1
+          "script_ms": 0.0,
+          "detection_ms": 528.2,
+          "recognition_ms": 1012.2,
+          "ocr_wall_ms": 19760.7,
+          "declaration_ms": 12.0,
+          "serialization_ms": 0.8,
+          "total_ms": 20299.6
         },
         {
           "image_id": "R1-IMG-21",
           "side": "back",
-          "decode_validate_ms": 15.5,
-          "quality_preprocessing_ms": 384.4,
+          "decode_validate_ms": 36.8,
+          "quality_preprocessing_ms": 675.1,
           "status": "READY",
+          "single_image_checks": {
+            "product_name": true,
+            "net_quantity": true,
+            "consumer_care_phone": true
+          },
           "field_evidence": {
             "product_name": {
               "status": "DETECTED",
@@ -1540,15 +1603,15 @@
           "retries": [
             "unenhanced_crop_party_rescue"
           ],
-          "refinement_ms": 25724.8,
+          "refinement_ms": 42999.4,
           "rotation_ms": 0.0,
-          "script_ms": 4733.1,
-          "detection_ms": 426.6,
-          "recognition_ms": 14520.2,
-          "ocr_wall_ms": 47000.1,
-          "declaration_ms": 43.8,
-          "serialization_ms": 0.7,
-          "total_ms": 47453.0
+          "script_ms": 2435.8,
+          "detection_ms": 501.1,
+          "recognition_ms": 10737.3,
+          "ocr_wall_ms": 66163.1,
+          "declaration_ms": 34.9,
+          "serialization_ms": 0.6,
+          "total_ms": 66934.5
         }
       ],
       "image_paths": [
@@ -1556,15 +1619,15 @@
         "backend/storage/inspections/NYV-20261216-647A64/raw/IMG-22B19180_back.png"
       ],
       "retake_flagged_in_product": 0,
-      "mean_ocr_confidence": 80.13,
+      "mean_ocr_confidence": 79.96,
       "scripts_detected": [
         "latin"
       ],
       "timings_ms": {
-        "preprocess_ms": 657.3,
-        "ocr_ms": 59619.0,
-        "rule_engine_ms": 1.4,
-        "total_ms": 60277.7
+        "preprocess_ms": 1152.5,
+        "ocr_ms": 85898.1,
+        "rule_engine_ms": 2.5,
+        "total_ms": 87053.1
       },
       "product_accuracy_pct": 100.0,
       "matched_of_evaluated": "3/3",
@@ -1598,9 +1661,12 @@
         {
           "image_id": "R1-IMG-22",
           "side": "front",
-          "decode_validate_ms": 18.1,
-          "quality_preprocessing_ms": 359.1,
+          "decode_validate_ms": 21.0,
+          "quality_preprocessing_ms": 440.1,
           "status": "READY",
+          "single_image_checks": {
+            "product_name": true
+          },
           "field_evidence": {
             "product_name": {
               "status": "DETECTED",
@@ -1625,29 +1691,34 @@
             "front_badge_green_clahe",
             "front_dark_headline_rescue"
           ],
-          "refinement_ms": 7674.0,
+          "refinement_ms": 24606.0,
           "rotation_ms": 0.0,
           "script_ms": 0.0,
-          "detection_ms": 531.7,
-          "recognition_ms": 1281.3,
-          "ocr_wall_ms": 9557.6,
-          "declaration_ms": 3.5,
-          "serialization_ms": 0.4,
-          "total_ms": 9947.5
+          "detection_ms": 742.4,
+          "recognition_ms": 1384.3,
+          "ocr_wall_ms": 26799.7,
+          "declaration_ms": 8.4,
+          "serialization_ms": 1.2,
+          "total_ms": 27279.0
         },
         {
           "image_id": "R1-IMG-23",
           "side": "back",
-          "decode_validate_ms": 8.1,
-          "quality_preprocessing_ms": 247.9,
+          "decode_validate_ms": 22.0,
+          "quality_preprocessing_ms": 600.3,
           "status": "READY",
+          "single_image_checks": {
+            "manufacturer_name": true,
+            "net_quantity": true,
+            "mrp": true
+          },
           "field_evidence": {
             "product_name": {
               "status": "EVIDENCE_INSUFFICIENT",
               "line_count": 0
             },
             "manufacturer_name": {
-              "status": "DETECTED",
+              "status": "MANUAL_CHECK",
               "line_count": 1
             },
             "net_quantity": {
@@ -1655,22 +1726,22 @@
               "line_count": 2
             },
             "mrp": {
-              "status": "MANUAL_CHECK",
+              "status": "DETECTED",
               "line_count": 2
             }
           },
           "engine": "PaddleOCR 3.8 (PP-OCRv5 mobile) + RapidOCR",
           "cache_hits": 0,
           "retries": [],
-          "refinement_ms": 14611.7,
+          "refinement_ms": 39990.6,
           "rotation_ms": 0.0,
-          "script_ms": 365.5,
-          "detection_ms": 589.3,
-          "recognition_ms": 8543.0,
-          "ocr_wall_ms": 30203.7,
-          "declaration_ms": 30.0,
-          "serialization_ms": 0.3,
-          "total_ms": 30495.4
+          "script_ms": 0.0,
+          "detection_ms": 1113.4,
+          "recognition_ms": 13868.0,
+          "ocr_wall_ms": 72368.6,
+          "declaration_ms": 79.0,
+          "serialization_ms": 0.6,
+          "total_ms": 73089.6
         }
       ],
       "image_paths": [
@@ -1678,15 +1749,15 @@
         "backend/storage/inspections/NYV-20261216-7AB4E8/raw/IMG-00DD8CC2_back.png"
       ],
       "retake_flagged_in_product": 0,
-      "mean_ocr_confidence": 89.07,
+      "mean_ocr_confidence": 89.14,
       "scripts_detected": [
         "latin"
       ],
       "timings_ms": {
-        "preprocess_ms": 607.0,
-        "ocr_ms": 39751.6,
-        "rule_engine_ms": 1.0,
-        "total_ms": 40359.6
+        "preprocess_ms": 1040.4,
+        "ocr_ms": 99121.3,
+        "rule_engine_ms": 7.9,
+        "total_ms": 100169.6
       },
       "product_accuracy_pct": 100.0,
       "matched_of_evaluated": "4/4",
@@ -1726,9 +1797,12 @@
         {
           "image_id": "R1-IMG-24",
           "side": "front",
-          "decode_validate_ms": 4.8,
-          "quality_preprocessing_ms": 115.4,
+          "decode_validate_ms": 10.2,
+          "quality_preprocessing_ms": 247.8,
           "status": "READY",
+          "single_image_checks": {
+            "product_name": true
+          },
           "field_evidence": {
             "product_name": {
               "status": "DETECTED",
@@ -1753,22 +1827,27 @@
             "front_badge_green_clahe",
             "front_dark_headline_rescue"
           ],
-          "refinement_ms": 3187.3,
+          "refinement_ms": 7987.2,
           "rotation_ms": 0.0,
           "script_ms": 0.0,
-          "detection_ms": 355.5,
-          "recognition_ms": 688.3,
-          "ocr_wall_ms": 4264.8,
-          "declaration_ms": 1.9,
-          "serialization_ms": 0.2,
-          "total_ms": 4391.8
+          "detection_ms": 567.0,
+          "recognition_ms": 704.1,
+          "ocr_wall_ms": 9330.5,
+          "declaration_ms": 5.9,
+          "serialization_ms": 0.8,
+          "total_ms": 9608.5
         },
         {
           "image_id": "R1-IMG-25",
           "side": "back",
-          "decode_validate_ms": 18.5,
-          "quality_preprocessing_ms": 372.2,
+          "decode_validate_ms": 28.6,
+          "quality_preprocessing_ms": 773.2,
           "status": "READY",
+          "single_image_checks": {
+            "manufacturer_name": true,
+            "net_quantity": true,
+            "consumer_care_phone": true
+          },
           "field_evidence": {
             "product_name": {
               "status": "EVIDENCE_INSUFFICIENT",
@@ -1790,22 +1869,23 @@
           "engine": "PaddleOCR 3.8 (PP-OCRv5 mobile)",
           "cache_hits": 0,
           "retries": [],
-          "refinement_ms": 12548.4,
+          "refinement_ms": 28928.9,
           "rotation_ms": 0.0,
           "script_ms": 0.0,
-          "detection_ms": 537.5,
-          "recognition_ms": 4095.3,
-          "ocr_wall_ms": 17259.2,
-          "declaration_ms": 10.6,
-          "serialization_ms": 0.5,
-          "total_ms": 17667.7
+          "detection_ms": 2644.0,
+          "recognition_ms": 13444.2,
+          "ocr_wall_ms": 45393.0,
+          "declaration_ms": 32.9,
+          "serialization_ms": 1.1,
+          "total_ms": 46278.4
         },
         {
           "image_id": "R1-IMG-26",
           "side": "side",
-          "decode_validate_ms": 7.3,
-          "quality_preprocessing_ms": 169.8,
+          "decode_validate_ms": 22.6,
+          "quality_preprocessing_ms": 430.9,
           "status": "READY",
+          "single_image_checks": {},
           "field_evidence": {
             "product_name": {
               "status": "EVIDENCE_INSUFFICIENT",
@@ -1827,15 +1907,15 @@
           "engine": "PaddleOCR 3.8 (PP-OCRv5 mobile) + RapidOCR",
           "cache_hits": 0,
           "retries": [],
-          "refinement_ms": 7288.9,
+          "refinement_ms": 7504.6,
           "rotation_ms": 0.0,
-          "script_ms": 519.1,
-          "detection_ms": 509.2,
-          "recognition_ms": 9986.6,
-          "ocr_wall_ms": 24410.0,
-          "declaration_ms": 24.2,
-          "serialization_ms": 0.3,
-          "total_ms": 24621.7
+          "script_ms": 0.2,
+          "detection_ms": 470.2,
+          "recognition_ms": 8433.4,
+          "ocr_wall_ms": 30001.1,
+          "declaration_ms": 48.1,
+          "serialization_ms": 0.7,
+          "total_ms": 30531.4
         }
       ],
       "image_paths": [
@@ -1844,15 +1924,15 @@
         "backend/storage/inspections/NYV-20261216-8871DD/raw/IMG-1AFB0076_side.png"
       ],
       "retake_flagged_in_product": 0,
-      "mean_ocr_confidence": 86.19,
+      "mean_ocr_confidence": 86.55,
       "scripts_detected": [
         "latin"
       ],
       "timings_ms": {
-        "preprocess_ms": 657.4,
-        "ocr_ms": 45918.4,
-        "rule_engine_ms": 1.0,
-        "total_ms": 46576.8
+        "preprocess_ms": 1451.9,
+        "ocr_ms": 84689.8,
+        "rule_engine_ms": 4.0,
+        "total_ms": 86145.7
       },
       "product_accuracy_pct": 100.0,
       "matched_of_evaluated": "4/4",
@@ -1892,9 +1972,13 @@
         {
           "image_id": "R1-IMG-27",
           "side": "front",
-          "decode_validate_ms": 9.4,
-          "quality_preprocessing_ms": 174.4,
+          "decode_validate_ms": 22.2,
+          "quality_preprocessing_ms": 483.7,
           "status": "READY",
+          "single_image_checks": {
+            "net_quantity": true,
+            "product_name": true
+          },
           "field_evidence": {
             "product_name": {
               "status": "DETECTED",
@@ -1910,22 +1994,23 @@
           "retries": [
             "front_badge_green_clahe"
           ],
-          "refinement_ms": 1388.7,
+          "refinement_ms": 2898.0,
           "rotation_ms": 0.0,
-          "script_ms": 428.9,
-          "detection_ms": 422.7,
-          "recognition_ms": 1324.2,
-          "ocr_wall_ms": 4275.6,
-          "declaration_ms": 4.2,
-          "serialization_ms": 0.4,
-          "total_ms": 4471.1
+          "script_ms": 0.0,
+          "detection_ms": 397.4,
+          "recognition_ms": 609.1,
+          "ocr_wall_ms": 6265.5,
+          "declaration_ms": 5.9,
+          "serialization_ms": 0.5,
+          "total_ms": 6792.5
         },
         {
           "image_id": "R1-IMG-28",
           "side": "back",
-          "decode_validate_ms": 9.7,
-          "quality_preprocessing_ms": 245.2,
+          "decode_validate_ms": 15.1,
+          "quality_preprocessing_ms": 457.0,
           "status": "READY",
+          "single_image_checks": {},
           "field_evidence": {
             "product_name": {
               "status": "EVIDENCE_INSUFFICIENT",
@@ -1941,15 +2026,15 @@
           "retries": [
             "unenhanced_crop_party_rescue"
           ],
-          "refinement_ms": 26780.8,
+          "refinement_ms": 34915.6,
           "rotation_ms": 0.0,
-          "script_ms": 2947.9,
-          "detection_ms": 516.3,
-          "recognition_ms": 10941.6,
-          "ocr_wall_ms": 44406.4,
-          "declaration_ms": 12.9,
-          "serialization_ms": 0.2,
-          "total_ms": 44681.5
+          "script_ms": 2455.2,
+          "detection_ms": 470.1,
+          "recognition_ms": 11035.4,
+          "ocr_wall_ms": 54254.0,
+          "declaration_ms": 17.8,
+          "serialization_ms": 0.3,
+          "total_ms": 54776.4
         }
       ],
       "image_paths": [
@@ -1957,15 +2042,15 @@
         "backend/storage/inspections/NYV-20261214-E3B9BA/raw/IMG-2B64FADC_back.png"
       ],
       "retake_flagged_in_product": 0,
-      "mean_ocr_confidence": 82.6,
+      "mean_ocr_confidence": 82.67,
       "scripts_detected": [
         "latin"
       ],
       "timings_ms": {
-        "preprocess_ms": 419.6,
-        "ocr_ms": 48671.2,
+        "preprocess_ms": 940.7,
+        "ocr_ms": 60507.7,
         "rule_engine_ms": 1.0,
-        "total_ms": 49091.8
+        "total_ms": 61449.4
       },
       "product_accuracy_pct": 100.0,
       "matched_of_evaluated": "2/2",
@@ -1993,9 +2078,12 @@
         {
           "image_id": "R1-IMG-29",
           "side": "front",
-          "decode_validate_ms": 16.1,
-          "quality_preprocessing_ms": 636.6,
+          "decode_validate_ms": 43.1,
+          "quality_preprocessing_ms": 1274.4,
           "status": "READY",
+          "single_image_checks": {
+            "product_name": true
+          },
           "field_evidence": {
             "product_name": {
               "status": "MANUAL_CHECK",
@@ -2020,22 +2108,25 @@
             "front_badge_green_clahe",
             "front_dark_headline_rescue"
           ],
-          "refinement_ms": 13153.8,
+          "refinement_ms": 17191.3,
           "rotation_ms": 0.0,
           "script_ms": 0.0,
-          "detection_ms": 536.0,
-          "recognition_ms": 923.9,
-          "ocr_wall_ms": 14729.3,
-          "declaration_ms": 3.2,
-          "serialization_ms": 0.4,
-          "total_ms": 15392.5
+          "detection_ms": 480.0,
+          "recognition_ms": 318.3,
+          "ocr_wall_ms": 18328.9,
+          "declaration_ms": 8.2,
+          "serialization_ms": 0.7,
+          "total_ms": 19677.0
         },
         {
           "image_id": "R1-IMG-30",
           "side": "back",
-          "decode_validate_ms": 19.3,
-          "quality_preprocessing_ms": 673.9,
+          "decode_validate_ms": 48.4,
+          "quality_preprocessing_ms": 1169.2,
           "status": "READY",
+          "single_image_checks": {
+            "manufacturer_name": true
+          },
           "field_evidence": {
             "product_name": {
               "status": "EVIDENCE_INSUFFICIENT",
@@ -2057,22 +2148,26 @@
           "engine": "PaddleOCR 3.8 (PP-OCRv5 mobile) + RapidOCR",
           "cache_hits": 0,
           "retries": [],
-          "refinement_ms": 7766.9,
+          "refinement_ms": 11832.2,
           "rotation_ms": 0.0,
           "script_ms": 0.0,
-          "detection_ms": 396.4,
-          "recognition_ms": 2412.0,
-          "ocr_wall_ms": 13131.6,
-          "declaration_ms": 9.3,
-          "serialization_ms": 0.3,
-          "total_ms": 13845.8
+          "detection_ms": 407.9,
+          "recognition_ms": 1871.8,
+          "ocr_wall_ms": 19652.4,
+          "declaration_ms": 13.7,
+          "serialization_ms": 0.6,
+          "total_ms": 20897.8
         },
         {
           "image_id": "R1-IMG-31",
           "side": "side",
-          "decode_validate_ms": 18.2,
-          "quality_preprocessing_ms": 630.0,
+          "decode_validate_ms": 26.9,
+          "quality_preprocessing_ms": 785.1,
           "status": "READY",
+          "single_image_checks": {
+            "mrp": true,
+            "consumer_care_phone": true
+          },
           "field_evidence": {
             "product_name": {
               "status": "MANUAL_CHECK",
@@ -2096,15 +2191,15 @@
           "retries": [
             "consumer_care_polarity_rescue"
           ],
-          "refinement_ms": 11736.4,
+          "refinement_ms": 28297.8,
           "rotation_ms": 0.0,
-          "script_ms": 1006.0,
-          "detection_ms": 420.1,
-          "recognition_ms": 3466.5,
-          "ocr_wall_ms": 19968.3,
-          "declaration_ms": 1424.8,
-          "serialization_ms": 0.4,
-          "total_ms": 22056.4
+          "script_ms": 0.0,
+          "detection_ms": 380.2,
+          "recognition_ms": 2743.5,
+          "ocr_wall_ms": 39375.3,
+          "declaration_ms": 3592.0,
+          "serialization_ms": 0.7,
+          "total_ms": 43787.8
         }
       ],
       "image_paths": [
@@ -2118,10 +2213,10 @@
         "latin"
       ],
       "timings_ms": {
-        "preprocess_ms": 1940.5,
-        "ocr_ms": 47816.1,
-        "rule_engine_ms": 0.9,
-        "total_ms": 49757.5
+        "preprocess_ms": 3228.7,
+        "ocr_ms": 77328.4,
+        "rule_engine_ms": 3.3,
+        "total_ms": 80560.4
       },
       "product_accuracy_pct": 100.0,
       "matched_of_evaluated": "4/4",
@@ -2161,9 +2256,14 @@
         {
           "image_id": "R1-IMG-32",
           "side": "front",
-          "decode_validate_ms": 14.8,
-          "quality_preprocessing_ms": 889.0,
+          "decode_validate_ms": 44.1,
+          "quality_preprocessing_ms": 1708.1,
           "status": "READY",
+          "single_image_checks": {
+            "product_name": true,
+            "net_quantity": true,
+            "mrp": false
+          },
           "field_evidence": {
             "product_name": {
               "status": "DETECTED",
@@ -2181,22 +2281,23 @@
           "engine": "PaddleOCR 3.8 (PP-OCRv5 mobile) + RapidOCR",
           "cache_hits": 0,
           "retries": [],
-          "refinement_ms": 3641.7,
-          "rotation_ms": 1330.2,
+          "refinement_ms": 8973.2,
+          "rotation_ms": 2915.8,
           "script_ms": 0.0,
-          "detection_ms": 514.9,
-          "recognition_ms": 229.2,
-          "ocr_wall_ms": 7116.2,
-          "declaration_ms": 0.7,
-          "serialization_ms": 0.7,
-          "total_ms": 8029.5
+          "detection_ms": 360.0,
+          "recognition_ms": 148.7,
+          "ocr_wall_ms": 14633.5,
+          "declaration_ms": 2.9,
+          "serialization_ms": 0.3,
+          "total_ms": 16407.3
         },
         {
           "image_id": "R1-IMG-33",
           "side": "back",
-          "decode_validate_ms": 13.6,
-          "quality_preprocessing_ms": 799.6,
+          "decode_validate_ms": 35.9,
+          "quality_preprocessing_ms": 1874.6,
           "status": "READY",
+          "single_image_checks": {},
           "field_evidence": {
             "product_name": {
               "status": "EVIDENCE_INSUFFICIENT",
@@ -2216,22 +2317,23 @@
           "retries": [
             "unenhanced_crop_party_rescue"
           ],
-          "refinement_ms": 5691.4,
-          "rotation_ms": 1127.9,
+          "refinement_ms": 10759.1,
+          "rotation_ms": 2405.2,
           "script_ms": 0.0,
-          "detection_ms": 258.9,
-          "recognition_ms": 108.7,
-          "ocr_wall_ms": 8543.4,
+          "detection_ms": 347.6,
+          "recognition_ms": 96.6,
+          "ocr_wall_ms": 16231.5,
           "declaration_ms": 0.5,
           "serialization_ms": 0.2,
-          "total_ms": 9365.9
+          "total_ms": 18174.7
         },
         {
           "image_id": "R1-IMG-34",
           "side": "side",
-          "decode_validate_ms": 21.8,
-          "quality_preprocessing_ms": 1033.9,
+          "decode_validate_ms": 16.7,
+          "quality_preprocessing_ms": 1476.9,
           "status": "READY",
+          "single_image_checks": {},
           "field_evidence": {
             "product_name": {
               "status": "EVIDENCE_INSUFFICIENT",
@@ -2242,22 +2344,22 @@
               "line_count": 1
             },
             "mrp": {
-              "status": "DETECTED",
+              "status": "MANUAL_CHECK",
               "line_count": 2
             }
           },
           "engine": "PaddleOCR 3.8 (PP-OCRv5 mobile) + RapidOCR",
           "cache_hits": 0,
           "retries": [],
-          "refinement_ms": 5092.7,
-          "rotation_ms": 1176.3,
+          "refinement_ms": 7810.2,
+          "rotation_ms": 2836.0,
           "script_ms": 0.0,
-          "detection_ms": 291.7,
-          "recognition_ms": 124.4,
-          "ocr_wall_ms": 8330.0,
-          "declaration_ms": 1.4,
-          "serialization_ms": 0.5,
-          "total_ms": 9399.3
+          "detection_ms": 371.8,
+          "recognition_ms": 90.7,
+          "ocr_wall_ms": 13837.3,
+          "declaration_ms": 1.1,
+          "serialization_ms": 0.4,
+          "total_ms": 15374.9
         }
       ],
       "image_paths": [
@@ -2271,10 +2373,10 @@
         "latin"
       ],
       "timings_ms": {
-        "preprocess_ms": 2722.5,
-        "ocr_ms": 23981.2,
-        "rule_engine_ms": 1.7,
-        "total_ms": 26705.4
+        "preprocess_ms": 5059.6,
+        "ocr_ms": 44690.4,
+        "rule_engine_ms": 2.5,
+        "total_ms": 49752.5
       },
       "product_accuracy_pct": 100.0,
       "matched_of_evaluated": "3/3",
@@ -2308,9 +2410,13 @@
         {
           "image_id": "R1-IMG-35",
           "side": "front",
-          "decode_validate_ms": 22.1,
-          "quality_preprocessing_ms": 480.4,
+          "decode_validate_ms": 20.3,
+          "quality_preprocessing_ms": 520.4,
           "status": "READY",
+          "single_image_checks": {
+            "product_name": true,
+            "net_quantity": true
+          },
           "field_evidence": {
             "product_name": {
               "status": "DETECTED",
@@ -2335,30 +2441,34 @@
             "front_badge_green_clahe",
             "front_dark_headline_rescue"
           ],
-          "refinement_ms": 7007.6,
+          "refinement_ms": 12170.4,
           "rotation_ms": 0.0,
           "script_ms": 0.0,
-          "detection_ms": 748.2,
-          "recognition_ms": 1151.3,
-          "ocr_wall_ms": 8994.1,
-          "declaration_ms": 2.9,
-          "serialization_ms": 0.3,
-          "total_ms": 9511.5
+          "detection_ms": 755.5,
+          "recognition_ms": 1349.6,
+          "ocr_wall_ms": 14447.0,
+          "declaration_ms": 3.4,
+          "serialization_ms": 0.4,
+          "total_ms": 15012.5
         },
         {
           "image_id": "R1-IMG-36",
           "side": "back",
-          "decode_validate_ms": 8.1,
-          "quality_preprocessing_ms": 199.7,
+          "decode_validate_ms": 12.2,
+          "quality_preprocessing_ms": 340.6,
           "status": "READY",
+          "single_image_checks": {
+            "consumer_care_phone": true,
+            "manufacturer_name": true
+          },
           "field_evidence": {
             "product_name": {
               "status": "EVIDENCE_INSUFFICIENT",
               "line_count": 0
             },
             "manufacturer_name": {
-              "status": "EVIDENCE_INSUFFICIENT",
-              "line_count": 0
+              "status": "MANUAL_CHECK",
+              "line_count": 1
             },
             "net_quantity": {
               "status": "DETECTED",
@@ -2372,15 +2482,15 @@
           "engine": "PaddleOCR 3.8 (PP-OCRv5 mobile)",
           "cache_hits": 0,
           "retries": [],
-          "refinement_ms": 5452.5,
+          "refinement_ms": 10018.3,
           "rotation_ms": 0.0,
-          "script_ms": 1244.2,
-          "detection_ms": 458.5,
-          "recognition_ms": 9168.4,
-          "ocr_wall_ms": 15169.3,
-          "declaration_ms": 15.6,
-          "serialization_ms": 0.4,
-          "total_ms": 15400.5
+          "script_ms": 0.1,
+          "detection_ms": 664.6,
+          "recognition_ms": 8464.0,
+          "ocr_wall_ms": 19267.0,
+          "declaration_ms": 17.8,
+          "serialization_ms": 0.3,
+          "total_ms": 19667.0
         }
       ],
       "image_paths": [
@@ -2388,18 +2498,18 @@
         "backend/storage/inspections/NYV-20261218-2C1E1D/raw/IMG-C54AC48F_back.png"
       ],
       "retake_flagged_in_product": 0,
-      "mean_ocr_confidence": 93.86,
+      "mean_ocr_confidence": 94.03,
       "scripts_detected": [
         "latin"
       ],
       "timings_ms": {
-        "preprocess_ms": 680.1,
-        "ocr_ms": 24145.8,
-        "rule_engine_ms": 1.0,
-        "total_ms": 24826.9
+        "preprocess_ms": 861.0,
+        "ocr_ms": 33693.5,
+        "rule_engine_ms": 1.1,
+        "total_ms": 34555.6
       },
-      "product_accuracy_pct": 75.0,
-      "matched_of_evaluated": "3/4",
+      "product_accuracy_pct": 100.0,
+      "matched_of_evaluated": "4/4",
       "field_checks": {
         "product_name": {
           "expected": "DESI NUTRI MULTI MILLET KHICHDI",
@@ -2421,9 +2531,9 @@
         },
         "manufacturer_name": {
           "expected": "DESINUTRI FOODS PRIVATE LIMITED",
-          "predicted": null,
-          "matched": false,
-          "legacy_match": false
+          "predicted": "DESINUTRI FOODS PRIVATE LIMITED",
+          "matched": true,
+          "legacy_match": true
         }
       }
     },
@@ -2436,9 +2546,12 @@
         {
           "image_id": "R1-IMG-37",
           "side": "front",
-          "decode_validate_ms": 16.8,
-          "quality_preprocessing_ms": 846.4,
+          "decode_validate_ms": 37.1,
+          "quality_preprocessing_ms": 1517.9,
           "status": "READY",
+          "single_image_checks": {
+            "product_name": false
+          },
           "field_evidence": {
             "product_name": {
               "status": "MANUAL_CHECK",
@@ -2450,15 +2563,15 @@
           "retries": [
             "front_dark_headline_rescue"
           ],
-          "refinement_ms": 7257.2,
+          "refinement_ms": 15773.9,
           "rotation_ms": 0.0,
           "script_ms": 0.0,
-          "detection_ms": 542.9,
-          "recognition_ms": 347.5,
-          "ocr_wall_ms": 9930.3,
-          "declaration_ms": 1.3,
-          "serialization_ms": 0.2,
-          "total_ms": 10803.1
+          "detection_ms": 457.5,
+          "recognition_ms": 189.0,
+          "ocr_wall_ms": 18513.3,
+          "declaration_ms": 4.3,
+          "serialization_ms": 0.3,
+          "total_ms": 20137.8
         }
       ],
       "image_paths": [
@@ -2470,10 +2583,10 @@
         "latin"
       ],
       "timings_ms": {
-        "preprocess_ms": 846.4,
-        "ocr_ms": 9928.4,
-        "rule_engine_ms": 0.6,
-        "total_ms": 10775.4
+        "preprocess_ms": 1517.9,
+        "ocr_ms": 18510.3,
+        "rule_engine_ms": 1.9,
+        "total_ms": 20030.1
       },
       "product_accuracy_pct": 0.0,
       "matched_of_evaluated": "0/1",

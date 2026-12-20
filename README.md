@@ -1,36 +1,71 @@
 # NYAYA VISION
 
 **Team:** NYAYA TECH  
+**Tagline:** *Capture. Extract. Verify. Comply.*  
+**Conversational Assistant:** *NYAYA SAHAYAK*  
 **Domain:** AI-Powered Legal Metrology & Packaged Commodity Compliance Screening (`Legal Metrology Act, 2009` & `Legal Metrology (Packaged Commodities) Rules, 2011`)
 
-NYAYA VISION is a locally runnable, full-stack compliance inspection platform that accepts multi-surface product photographs, runs OpenCV quality assessment and local offline OCR, extracts statutory declarations, evaluates rules pinned to versioned Gazette snapshots, renders zoomable highlighted evidence traces, records reviewer decisions, and generates **PDF** and **editable DOCX** inspection dossiers.
+NYAYA VISION is a locally runnable, full-stack compliance inspection platform that accepts multi-surface product photographs, runs OpenCV quality assessment and local offline multi-engine OCR (`PaddleOCR PP-OCRv5`, `RapidOCR`, and `EasyOCR`), extracts statutory declarations across English/Hindi/Telugu packaging, evaluates explainable Legal Metrology rules pinned to versioned Gazette snapshots, renders zoomable highlighted evidence traces, records independent reviewer decisions, logs consumer suspicious-product reports, tracks brand/category analytics, and generates **PDF** and **editable DOCX** inspection dossiers.
 
-> **Legal Safety Notice:** Automated OCR extraction and technical compliance findings constitute preliminary screening support—**not** an official Government of India compliance certificate or binding determination. Rules pending formal legal verification against preserved official Gazette PDFs are explicitly labeled `PENDING_LEGAL_REVIEW`.
+> **Legal Safety Notice:** Automated OCR extraction and technical compliance findings constitute preliminary screening support — **not** an official Government of India compliance certificate or binding legal determination. Rules pending formal verification by qualified legal counsel against preserved official Gazette PDFs are explicitly labeled `PENDING_LEGAL_REVIEW`.
 
 ---
 
-## Architecture & Technology Stack
+## Architecture Diagram
+
+```mermaid
+flowchart LR
+    Web["React 19 + TS + Vite<br/>EN / TE / HI + TTS + 5-Step Onboarding<br/>360px Mobile & Desktop"] --> API["FastAPI + Security Layer<br/>Argon2 + JWT HS256 + Sliding-Window HTTP 429<br/>Consumer / Viewer / Inspector / Reviewer / Admin"]
+    API --> Vision["OpenCV Quality & Preprocessing<br/>+ Multi-Engine OCR (Paddle / Rapid / EasyOCR)"]
+    Vision --> Engine["Declaration Normalizer &<br/>Explainable Rule Engine (14 Active Rules)"]
+    Engine --> Outputs["ReportLab PDF (<5s) / DOCX,<br/>Analytics, Consumer Triage & Audit Logs"]
+    API --> DB["MongoDB (nyaya_vision) + Isolated Local Storage"]
+```
+
+Detailed component architecture and module contracts are documented in [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md).
+
+---
+
+## Technology Stack
 
 | Layer | Technology |
 |---|---|
-| **Frontend UI** | React 19, TypeScript, Vite 6, Tailwind CSS 4, Recharts, Lucide Icons (`http://localhost:5173`) |
-| **Backend API** | Python 3.11+, FastAPI, Pydantic v2, Uvicorn (`http://127.0.0.1:8000`) |
+| **Frontend UI** | React 19, TypeScript, Vite 6, Tailwind CSS 4, Recharts, Lucide Icons (`http://localhost:5173`), shared EN/TE/HI translations, Web Speech + backend TTS, 5-step onboarding |
+| **Backend API** | Python 3.11–3.13, FastAPI, Pydantic v2, Uvicorn (`http://127.0.0.1:8000`) |
 | **Database** | MongoDB Community Edition (`mongodb://localhost:27017`, DB `nyaya_vision`) |
-| **Computer Vision** | OpenCV (`opencv-python-headless`), Pillow, NumPy (EXIF orientation, cropping, denoising, CLAHE, deskewing, Laplacian blur & contrast metrics) |
-| **Offline OCR** | RapidOCR (`rapidocr-onnxruntime` PP-OCRv4 ONNX — zero cloud APIs) + `rapidfuzz` |
-| **Reports** | ReportLab (`PDF`) & `python-docx` (editable `DOCX`) with annotated evidence plates & supporting photo attachments |
-| **Security & RBAC** | JWT HS256 (JTI revocation), Argon2 password hashing, MIME magic-byte upload validation, 4-role RBAC |
-
-Detailed architecture documentation is in [ARCHITECTURE.md](file:///c:/Users/vanip/Downloads/NYAYAVISION/docs/ARCHITECTURE.md).
+| **Computer Vision** | OpenCV (`opencv-python-headless`), Pillow, NumPy (EXIF orientation, blur, exposure/glare, contrast, skew, safe perspective checks) |
+| **Offline OCR** | `PaddleOCR` (`PP-OCRv5` via isolated worker), `RapidOCR` (`rapidocr-onnxruntime`), `EasyOCR` (`en`, `hi`, `te`), `rapidfuzz` |
+| **Reports** | ReportLab (`PDF` under 5 seconds target) & `python-docx` (editable `DOCX`) with annotated evidence plates & location provenance |
+| **Security & RBAC** | `Argon2` password hashing (`argon2-cffi`), JWT `HS256` with `JTI` revocation, MIME magic-byte upload validation, sliding-window HTTP `429` rate limiting, `audit_logs`, 5-role RBAC |
 
 ---
 
-## Quick Start (Local Demo)
+## Prerequisites & One-Command Setup
 
-Follow **[SETUP.md](file:///c:/Users/vanip/Downloads/NYAYAVISION/SETUP.md)** for full fresh-clone prerequisites, or launch directly once Python 3.11+, Node.js 20+, and MongoDB Community Edition are installed:
+### Prerequisites
+- **Python** `3.11` – `3.13`
+- **Node.js & npm** `20.x` or `22.x`
+- **MongoDB Community Edition** `7.x` or `8.x` (running on `127.0.0.1:27017`), **or** Docker + Docker Compose
 
-- **Windows:** Double-click `start_windows.bat` or run `.\start_windows.ps1`
-- **Linux:** Run `chmod +x start_linux.sh && ./start_linux.sh`
+### Option A: One-Command Native Setup
+- **Windows:** Double-click `start_windows.bat` or run:
+  ```powershell
+  .\start_windows.ps1
+  # Non-destructive health verification:
+  .\start_windows.ps1 -SmokeTest
+  ```
+- **Linux / macOS:**
+  ```bash
+  chmod +x start_linux.sh && ./start_linux.sh
+  # Non-destructive health verification:
+  ./start_linux.sh --smoke-test
+  ```
+
+### Option B: Docker Compose Setup
+```bash
+docker compose up --build
+```
+*(Starts `mongodb`, `backend` on `:8000`, and `frontend` on `:5173` with container healthchecks. Refer to [SETUP.md](SETUP.md) for manual fresh-clone setup.)*
 
 Default local URLs:
 - **Web Interface:** `http://localhost:5173`
@@ -39,45 +74,65 @@ Default local URLs:
 
 ---
 
+## Environment Variables (`backend/.env`)
+
+Copy [backend/.env.example](backend/.env.example) to `backend/.env` before startup (never commit `.env` or secrets):
+- `APP_ENV`, `MONGODB_URI`, `MONGODB_DB` — Environment & MongoDB connection (`nyaya_vision`).
+- `JWT_SECRET_KEY`, `JWT_ALGORITHM`, `ACCESS_TOKEN_EXPIRE_MINUTES` — Signing secret (required non-placeholder `>= 32` chars in `production`/`staging`).
+- `ENABLE_DEV_USER_SEED`, `ENABLE_DEMO_LOGIN_HINT`, `DEMO_CREDENTIALS_JSON` — Must remain `false` outside local dev tests.
+- `CORS_ORIGINS`, `MAX_IMAGE_SIZE_BYTES`, `MIN_IMAGE_DIMENSION_PX`, `MAX_IMAGE_DIMENSION_PX`, `MAX_IMAGES_PER_SCAN` — CORS & upload bounds.
+- `OCR_LOW_CONFIDENCE_THRESHOLD`, `TESSERACT_CMD` — OCR thresholds and optional binary path.
+- `RATE_LIMIT_ENABLED`, `RATE_LIMIT_WINDOW_SECONDS`, `RATE_LIMIT_AUTH_PER_MIN`, `RATE_LIMIT_SCAN_PER_MIN`, `RATE_LIMIT_REPORT_PER_MIN`, `RATE_LIMIT_CONSUMER_PER_MIN`, `RATE_LIMIT_SAHAYAK_PER_MIN` — Sliding-window rate limiting (`HTTP 429` + `Retry-After`).
+- `LLM_PROVIDER`, `LLM_API_KEY`, `LLM_MODEL`, `LLM_BASE_URL` — Optional NYAYA SAHAYAK cloud LLM configuration (runs offline in local grounded RAG mode when unset).
+
+---
+
 ## Role-Based Access Control (RBAC)
 
-Users authenticate via JWT + Argon2 credentials provisioned in MongoDB (initial local admin/inspector/reviewer/viewer accounts can be managed via `backend/scripts/init_db.py` and the Admin portal):
-
-| Role | Permissions |
+| Role | Scope & Permissions |
 |---|---|
-| **Administrator** | Full access: users, legal rules & snapshots, inspections, reports, settings |
-| **Inspector** | Upload product scans, run OCR & rule checks, add comments/notes, generate reports |
-| **Reviewer** | Override finding verification status, approve/return/reopen inspections, generate reports |
-| **Viewer** | Read-only access to dashboard analytics, inspections, products, rules, and reports |
+| **Consumer (`consumer`)** | Submit suspicious-product reports (`POST /api/v1/consumer-reports`), view own reports (`HTTP 403` on other consumers' reports or private inspections), use NYAYA SAHAYAK |
+| **Viewer (`viewer`)** | Read-only analytics/product/rule views where permitted; can also submit/view own consumer reports; barred from Inspector/Reviewer/Admin mutations (`HTTP 403`) |
+| **Inspector (`inspector`)** | Capture/upload multi-surface scans (with honest `LocationCapture` metadata), run OCR & rules, manage escalated consumer reports, generate PDF/DOCX reports (`HTTP 403` on Reviewer-only approval of own inspections) |
+| **Reviewer (`reviewer`)** | Claim unassigned `IN_REVIEW` scans, verify findings against evidence bounding boxes, approve/return/reopen inspections, generate reports; never auto-promoted to Admin |
+| **Admin (`admin`)** | Provisioned explicitly via `python backend/scripts/create_admin.py` (refuses promoting existing Reviewer accounts); manages rule snapshots & views complete protected `audit_logs` (`GET /api/v1/admin/audit-logs`) |
 
 ---
 
-## Core Modules
+## Run, Test & Build Commands
 
-1. **Multi-Surface Image Upload & OpenCV Quality Engine (`/scan`)**: Upload up to 6 surfaces (`front`, `back`, `left`, `right`, `top`, `bottom`), optional PDP crop, DPI/PDP physical calibration, blur/brightness/glare/contrast metrics, SHA-256 duplicate prevention, unmodified raw retention.
-2. **Local OCR & Declaration Extractor (`/inspections/:scanId/ocr`)**: Line-level bounding boxes, extraction across Product Name, MRP (+ inclusive tax phrase), Net Quantity (+ prohibited qualifier checks), Unit Sale Price, MFD/PKD date, Best Before, Manufacturer/Packer/Importer address (+ 6-digit PIN), Consumer Care, Country of Origin, cross-side conflict flags, and separate manual corrections.
-3. **Versioned Legal Metrology Knowledge Base (`/rules`, `/admin`)**: Stores official Gazette notifications & PDFs (`LM Act 2009`, `PCR 2011` and amendments up to 2025 Second Amendment `G.S.R. 881(E)`), effective-date filtering, and immutable scan rule snapshots.
-4. **Evidence & Legal Traceability Viewer (`/inspections/:scanId/evidence`)**: Zoomable/pannable original & preprocessed canvases with color-coded bounding boxes (`Verified`, `Potential Issue`, `Unreadable`, `Review Required`), inspector comments, and full review history.
-5. **PDF & Editable DOCX Compliance Reports**: Versioned (`v1`, `v2`, ...) multi-section reports distinguishing **Automated** vs. **Reviewer-Confirmed** findings, supporting photo attachments, annotated evidence images, Gazette citations, and explicit non-certificate disclaimers.
-6. **Live Dashboard, Inspection Management & Product Repository (`/`, `/inspections`, `/products`)**: Real-time MongoDB aggregations, Recharts charts, paginated multi-filter search, audit ledger, and per-product scan/report history.
-
----
-
-## Real-World Product Scanning & Verification Testing
-
-Upload **original photographs of real Indian market products** (such as Lay's, Parle-G, Britannia, Amul, Tata, Fortune, or Aashirvaad) in the **Scan & Upload** workspace (`backend/tests/sample_dataset/` holds documentation on capturing front/back/side photographs and recording image provenance — never synthetic packaging).
-
-Run the isolated automated verification suite (creates `TEST`-isolated records in memory and cleans them up on teardown):
-```bash
-# Backend unit, security, OCR, KB, RBAC, report & E2E tests
+### Backend Tests & Coverage
+```powershell
 cd backend
 .\.venv\Scripts\python.exe -m pytest -v
+.\.venv\Scripts\python.exe -m pytest --cov=app --cov-report=term-missing -v
+```
 
-# Frontend TypeScript & production build check
-cd ../frontend
+### Benchmark & Evaluation Scripts
+```powershell
+cd backend
+.\.venv\Scripts\python.exe eval/evaluate_r1_accuracy.py --fresh
+.\.venv\Scripts\python.exe eval/evaluate_r2_rules.py
+.\.venv\Scripts\python.exe eval/evaluate_sahayak_conversations.py
+```
+
+### Frontend Typecheck, Build & Browser Verification
+```powershell
+cd frontend
 npm run typecheck
 npm run build
+npm run test:r1
+node r5.browser.mjs
 ```
+
+---
+
+## Troubleshooting
+
+- **MongoDB Connection Refused:** Confirm `MongoDB` (`mongod` on `127.0.0.1:27017`) is running and matches `MONGODB_URI` in `backend/.env`.
+- **Port `8000` or `5173` Already in Use:** Stop stale `uvicorn` / `vite` processes before running `start_windows.ps1` or `start_linux.sh`.
+- **Vite API Proxy:** Dev UI proxies `/api/*` to `http://127.0.0.1:8000`; set `VITE_API_PROXY_TARGET` if running backend elsewhere.
+- **No Device TTS Voice in Headless / Minimal Environments:** NYAYA VISION falls back cleanly to `/api/v1/sahayak/tts` or displays an accessible visual fallback banner without crashing.
 
 ---
 
@@ -87,22 +142,23 @@ npm run build
 NYAYAVISION/
 ├── backend/
 │   ├── app/
-│   │   ├── api/v1/          # FastAPI endpoints (auth, rules, inspections, ocr, evidence, reports, analytics, products, admin)
-│   │   ├── core/            # Config (.env), MongoDB indexes, JWT & Argon2 security
-│   │   ├── knowledge_base/  # Gazette PDFs, manifest, MVP rules JSON, idempotent seeder
-│   │   ├── schemas/         # Pydantic v2 request/response contracts
-│   │   └── services/        # OpenCV, RapidOCR, rule engine, annotator, PDF/DOCX builder, storage
-│   ├── scripts/             # Standalone init_db.py & seed_rules.py scripts
-│   ├── storage/             # Local scan image & report storage (ignored in git)
-│   ├── tests/               # Pytest suites + sample_dataset/
-│   ├── .env.example         # Backend configuration template
+│   │   ├── api/v1/          # auth, rules, inspections, ocr, evidence, reports, analytics, products, consumer_reports, admin, sahayak
+│   │   ├── core/            # config (.env), MongoDB indexes, Argon2/JWT security, rate_limit, categories, datetime_utils
+│   │   ├── knowledge_base/  # Gazette PDFs, manifest, Legal Metrology rules JSON, idempotent seeder
+│   │   ├── schemas/         # Pydantic v2 contracts
+│   │   └── services/        # preprocessing, Paddle/Rapid/EasyOCR, declarations, evidence/rule engine, PDF/DOCX reports, analytics, consumer reports, sahayak
+│   ├── eval/                # R1, R2 & NYAYA SAHAYAK evaluation scripts & manifests
+│   ├── scripts/             # init_db.py, seed_rules.py, create_admin.py
+│   ├── storage/             # Local isolated scan, report, and consumer report storage (gitignored)
+│   ├── tests/               # Pytest automated test suite
+│   ├── .env.example
 │   └── requirements.txt
 ├── frontend/
-│   ├── src/                 # React pages, API clients, reusable UI & report components
-│   ├── .env.example         # Frontend Vite proxy config template
+│   ├── src/                 # Pages, API clients, EN/TE/HI i18n, TTS, 5-step onboarding, components
+│   ├── r5.browser.mjs       # Playwright R5 localization, TTS, onboarding, WCAG & 360px responsive suite
 │   └── package.json
-├── docs/ARCHITECTURE.md
-├── .gitignore
+├── docs/                    # Architecture, Gazette legal audit, evaluation & Phase-2 acceptance reports
+├── docker-compose.yml
 ├── README.md
 ├── SETUP.md
 ├── start_windows.ps1

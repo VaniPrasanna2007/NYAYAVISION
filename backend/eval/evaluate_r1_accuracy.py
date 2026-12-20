@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import argparse
+import uuid
 import hashlib
 import io
 import json
@@ -104,7 +105,8 @@ def _evaluate_hindi_telugu_probes() -> Dict[str, Any]:
     if not (caps.get("hindi_supported") and caps.get("telugu_supported") and font_path.exists()):
         return {"hindi": {"supported": False}, "telugu": {"supported": False}}
     fnt = ImageFont.truetype(str(font_path), 34)
-    d = storage_service.get_scan_dirs("EVALR1-ML-PROBE")
+    probe_id = f"EVALR1-ML-{uuid.uuid4().hex}"
+    d = storage_service.get_scan_dirs(probe_id)
     out: Dict[str, Any] = {}
     try:
         for tag, langs, line1, line2 in [
@@ -151,7 +153,7 @@ def _evaluate_hindi_telugu_probes() -> Dict[str, Any]:
                 "duration_ms": ms,
             }
     finally:
-        storage_service.delete_scan_storage("EVALR1-ML-PROBE")
+        storage_service.delete_scan_storage(probe_id)
     return out
 
 
@@ -159,7 +161,11 @@ def main() -> int:
     parser = argparse.ArgumentParser(description="NYAYA VISION R1 OCR Benchmark Evaluator")
     parser.add_argument("--fresh", action="store_true", help="Ignore resume checkpoint & bypass OCR cache for cold timing")
     parser.add_argument("--no-resume", action="store_true", help="Do not reuse prior JSONL checkpoint")
+    parser.add_argument("--output-dir", type=Path, help="New isolated directory for report, checkpoints and OCR evidence")
     args, _ = parser.parse_known_args()
+    output = args.output_dir or Path(__file__).parent
+    if args.output_dir:
+        output.mkdir(parents=True, exist_ok=False)
 
     manifest_path = Path(__file__).parent / "r1_dataset_manifest.json"
     manifest_bytes = manifest_path.read_bytes()
@@ -186,7 +192,7 @@ def main() -> int:
     mvp_data = json.loads((settings.KNOWLEDGE_BASE_DIR / "mvp_rules_subset.json").read_text(encoding="utf-8"))
     rules = [{**r, "version": r.get("version", 1)} for r in mvp_data["rules"]]
 
-    ckpt_path = Path(__file__).parent / "r1_eval_checkpoint.jsonl"
+    ckpt_path = output / "r1_eval_checkpoint.jsonl"
     cached_products: Dict[str, Dict[str, Any]] = {}
     if not args.fresh and not args.no_resume and ckpt_path.exists():
         for raw_ln in ckpt_path.read_text(encoding="utf-8").splitlines():
@@ -226,7 +232,7 @@ def main() -> int:
         retake_item = 0
 
         from app.services import storage_service
-        eval_scan_id = f"EVALR1-{pid}"
+        eval_scan_id = f"EVALR1-{uuid.uuid4().hex}"
         dirs = storage_service.get_scan_dirs(eval_scan_id)
 
         try:
@@ -282,6 +288,17 @@ def main() -> int:
                 ocr_res = extract_ocr_for_image(rec, use_cache=(not args.fresh))
                 extraction = time.perf_counter()
                 declarations = consolidate_declarations_across_sides([ocr_res], [rec])
+                timing["single_image_checks"] = {}
+                for key, expected in item.get("ground_truth", {}).items():
+                    refs = item.get("annotation_sources_for_review", {}).get(key, [])
+                    if not expected or image_id not in refs:
+                        continue
+                    if key.startswith("consumer_care_"):
+                        value = declarations["consumer_care"].subfields.get(key)
+                    else:
+                        field = declarations.get(key)
+                        value = (field.normalized_value or field.extracted_value) if field else None
+                    timing["single_image_checks"][key] = _match_field(key, str(expected), str(value or ""))
                 timing["field_evidence"] = {
                     k: dict(status=v.r1_status, line_count=sum(len(o.line_ids) for o in v.occurrences))
                     for k,v in declarations.items() if k in item.get("ground_truth", {}) or
@@ -304,6 +321,11 @@ def main() -> int:
                 ocr_results.append(ocr_res)
                 ocr_ms_item += float(ocr_res.ocr_duration_ms or 0.0)
 
+            if args.output_dir:
+                (output / f"{pid}.json").write_text(json.dumps({
+                    "ocr": [r.model_dump(mode="json") for r in ocr_results],
+                    "images": [r.model_dump(mode="json") for r in img_records],
+                }), encoding="utf8")
             consolidated = consolidate_declarations_across_sides(ocr_results, img_records) if ocr_results else {}
 
             t_r = time.perf_counter()
@@ -423,6 +445,8 @@ def main() -> int:
     summary = summarize(manifest, product_results)
     samples = [i["total_ms"] for p in product_results for i in p["image_timings"]
                if i["status"]=="READY" and not i["cache_hits"]]
+    if args.fresh and (len(samples) != len(verified) or len(product_results) != len(manifest["products"])):
+        raise RuntimeError("Incomplete uncached run. Inspect checkpoint retakes and cache hits before reporting latency.")
     warm = samples[1:]
     latency = dict(cpu=platform.processor(), device="CPU", samples=len(samples), cold_ms=samples[0] if samples else None,
                    warm_mean_ms=round(statistics.mean(warm),1) if warm else None,
@@ -478,7 +502,7 @@ def main() -> int:
         "failure_cases": failure_cases,
         "products": product_results,
     }
-    out_path = Path(__file__).parent / "r1_eval_report.json"
+    out_path = output / "r1_eval_report.json"
     out_path.write_text(json.dumps(report, indent=2), encoding="utf-8")
     print(json.dumps({k: v for k, v in report.items() if k != "products"}, indent=2))
     return 0

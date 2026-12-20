@@ -156,6 +156,11 @@ def ensure_actor_can_access_inspection(doc: Dict[str, Any], actor_user: Optional
                 status_code=status.HTTP_403_FORBIDDEN,
                 detail="Access denied: inspection is assigned to another reviewer.",
             )
+    elif actor_user.role == UserRole.CONSUMER:
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail="Access denied: Consumer accounts cannot access internal inspection records.",
+        )
 
 
 async def require_scan_access(
@@ -366,6 +371,7 @@ async def create_product_scan(
         "product_context": metadata.product_context.model_dump(mode="json"),
         "calibration": metadata.calibration.model_dump(mode="json"),
         "provenance": metadata.provenance.model_dump(mode="json") if metadata.provenance else None,
+        "location": metadata.location.model_dump(mode="json") if metadata.location else None,
         "images": [r.model_dump(mode="json") for r in image_records],
         "overall_image_quality_score": overall_score,
         "overall_readability_status": overall_readability.value,
@@ -434,10 +440,16 @@ async def create_product_scan(
     await product_service.sync_product_with_inspection(db, scan_id)
     await db.audit_logs.insert_one({
         "actor_email": actor_email,
+        "actor_role": actor_user.role.value,
         "action": "SCAN_UPLOADED",
         "resource_type": "inspection",
         "resource_id": scan_id,
-        "details": {"inspection_id": inspection_id, "product_id": product_id, "image_count": len(image_records)},
+        "details": {
+            "inspection_id": inspection_id,
+            "product_id": product_id,
+            "image_count": len(image_records),
+            "location_status": metadata.location.permission_status if metadata.location else "not_requested",
+        },
         "timestamp": now,
     })
 

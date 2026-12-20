@@ -689,7 +689,7 @@ async def stream_live_pipeline(
                         stage_a_decl_doc = {k: v.model_dump(mode="json") for k, v in stage_a_decl_map.items()}
                         missing_after_a = {
                             k
-                            for k in ("product_name", "manufacturer_name", "manufacturer_address", "net_quantity", "mrp", "mfg_pack_date", "best_before_expiry", "consumer_care")
+                            for k in ("product_name", "manufacturer_name", "manufacturer_address", "net_quantity", "mrp", "unit_sale_price", "mfg_pack_date", "best_before_expiry", "consumer_care", "packer_details")
                             if not stage_a_decl_map.get(k) or not stage_a_decl_map[k].extracted_value or float(stage_a_decl_map[k].confidence or 0.0) < settings.OCR_LOW_CONFIDENCE_THRESHOLD
                         }
 

@@ -171,6 +171,19 @@ class InspectionTransitionRequest(BaseModel):
     reason: str = Field(..., min_length=3, max_length=500)
 
 
+class LocationCapture(BaseModel):
+    """Honest optional geolocation metadata captured at inspection time (never fabricated)."""
+
+    latitude: Optional[float] = Field(default=None, ge=-90.0, le=90.0)
+    longitude: Optional[float] = Field(default=None, ge=-180.0, le=180.0)
+    accuracy_meters: Optional[float] = Field(default=None, ge=0.0, le=100000.0)
+    location_label: Optional[str] = Field(default=None, max_length=200)
+    permission_status: str = Field(
+        default="not_requested",
+        pattern=r"^(granted|denied|unavailable|not_requested)$",
+    )
+
+
 class ScanCreateMetadata(BaseModel):
     product_id: Optional[str] = None
     product_context: ProductContextInput
@@ -185,6 +198,7 @@ class ScanCreateMetadata(BaseModel):
     batch_position: Optional[int] = Field(default=None, ge=1, le=200)
     batch_name: Optional[str] = Field(default=None, max_length=160)
     provenance: Optional[ImageProvenance] = None
+    location: Optional[LocationCapture] = None
 
 
 class ImageQualityMetrics(BaseModel):
@@ -283,6 +297,7 @@ class InspectionScanResponse(BaseModel):
     product_context: ProductContextInput
     calibration: CalibrationInput
     provenance: Optional[ImageProvenance] = None
+    location: Optional[LocationCapture] = None
     images: List[ScanImageRecord]
     overall_image_quality_score: float
     overall_readability_status: ReadabilityStatus

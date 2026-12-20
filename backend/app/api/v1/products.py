@@ -19,7 +19,7 @@ async def list_products(
     page: int = Query(default=1, ge=1),
     page_size: int = Query(default=10, ge=1, le=100),
     include_test: bool = Query(default=False),
-    _: UserPublic = Depends(get_current_user),
+    _: UserPublic = Depends(require_roles([UserRole.INSPECTOR, UserRole.REVIEWER, UserRole.VIEWER, UserRole.ADMIN])),
     db: AsyncIOMotorDatabase = Depends(get_database),
 ) -> PaginatedProductsResponse:
     return await product_service.list_products(db, search=search, category=category, page=page, page_size=page_size, include_test=include_test)
@@ -37,7 +37,7 @@ async def create_product(
 @router.get("/{product_id}", response_model=ProductResponse)
 async def get_product(
     product_id: str,
-    _: UserPublic = Depends(get_current_user),
+    _: UserPublic = Depends(require_roles([UserRole.INSPECTOR, UserRole.REVIEWER, UserRole.VIEWER, UserRole.ADMIN])),
     db: AsyncIOMotorDatabase = Depends(get_database),
 ) -> ProductResponse:
     return await product_service.get_product(db, product_id)

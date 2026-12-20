@@ -36,6 +36,14 @@ export interface ImageProvenance {
   manually_verified: boolean;
 }
 
+export interface LocationCapture {
+  latitude?: number | null;
+  longitude?: number | null;
+  accuracy_meters?: number | null;
+  location_label?: string | null;
+  permission_status: 'granted' | 'denied' | 'unavailable' | 'not_requested';
+}
+
 export interface CropRegion {
   x: number;
   y: number;

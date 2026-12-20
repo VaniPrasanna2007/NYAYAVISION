@@ -30,10 +30,12 @@ async function jsonReq<T>(path: string, init: RequestInit = {}): Promise<T> {
 }
 
 export const analyticsApi = {
-  getOverview: (params?: { date_from?: string; date_to?: string }) => {
+  getOverview: (params?: { date_from?: string; date_to?: string; category?: string; brand?: string }) => {
     const qs = new URLSearchParams();
     if (params?.date_from) qs.set('date_from', params.date_from);
     if (params?.date_to) qs.set('date_to', params.date_to);
+    if (params?.category) qs.set('category', params.category);
+    if (params?.brand) qs.set('brand', params.brand);
     const suffix = qs.toString() ? `?${qs.toString()}` : '';
     return jsonReq<DashboardOverviewResponse>(`/analytics/overview${suffix}`);
   },

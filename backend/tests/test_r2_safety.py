@@ -31,6 +31,42 @@ def test_uncertain_price_cannot_be_an_issue(conf,status):
     assert exp["expected_requirement"] == RULES["LM-PCR-R6-1E"]["legal_requirement"]
 
 
+def test_conflicting_mrp_needs_two_independent_printed_prices():
+    doc = _build_scan_doc(CASES[15])
+    field = doc["extracted_declarations"]["mrp"]
+    assert evaluate(doc)["r2_classification"] == "CONFLICT_DETECTED"
+    field["extracted_value"] = "MRP Rs. 10"
+    field["occurrences"] = [
+        dict(image_id=im["image_id"], side=im["side"], bbox=field["primary_bbox"],
+             raw_text=f"MRP Rs. {price}", confidence=92)
+        for im, price in zip(doc["images"], [10, 20])]
+    result = evaluate(doc)
+    assert result["issue_code"] == "CONFLICTING_PRICE"
+    assert supported_issue(result, doc)
+    assert len(result["additional_occurrences"]) == 2
+    second = field["occurrences"][1]
+    for key, value in [("raw_text", "MRP Rs. 10.00"), ("raw_text", "Offer Rs. 20"),
+                       ("confidence", 87), ("side", "front"), ("bbox", [1,1,1,1])]:
+        before = second[key]
+        second[key] = value
+        assert not supported_issue(evaluate(doc), doc)
+        second[key] = before
+    doc["images"][1]["quality"]["retake_required"] = True
+    assert not supported_issue(evaluate(doc), doc)
+    field["confidence"] = 86
+    assert evaluate(doc)["r2_classification"] == "MANUAL_CHECK"
+
+
+def test_marketer_cannot_substantiate_manufacturer_address_issue():
+    doc = _build_scan_doc(CASES[13])
+    doc["extracted_declarations"]["manufacturer_name"] = {
+        "status": "NEEDS_MANUAL_REVIEW", "extracted_value": "Marketed by Example Ltd",
+        "meta": {"role_evidence": "MARKETER_ONLY"}}
+    result = evaluate(doc, "LM-PCR-R6-1A")
+    assert result["r2_classification"] == "MANUAL_CHECK"
+    assert not supported_issue(result, doc)
+
+
 def test_bad_quantity_cannot_exempt_unit_price():
     doc = _build_scan_doc(CASES[5])
     assert evaluate(doc,"LM-PCR-R6-11")["r2_classification"] == "NOT_APPLICABLE"

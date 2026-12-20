@@ -32,6 +32,11 @@ const ROLE_PERMISSIONS: Record<UserRole, string[]> = {
     'Read-only access to authorized dashboard metrics, inspections, evidence & products',
     'View preserved official Legal Metrology source documents',
   ],
+  consumer: [
+    'Use NYAYA SAHAYAK multilingual label assistant (English, Telugu, Hindi)',
+    'Submit suspicious packaged commodity reports and track own submission status',
+    'View public Legal Metrology provisions (isolated from private inspection records)',
+  ],
 };
 
 export const ProfilePage: React.FC<Props> = ({ user, onUserUpdated }) => {
